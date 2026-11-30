@@ -82,7 +82,7 @@ function SelfGrade({ onGrade, onNext, hinted }) {
       <Txt muted style={{ fontSize: 12, marginBottom: 6 }}>Sois honnête : ta réponse était…</Txt>
       <Row style={{ flexWrap: 'nowrap' }}>
         <Btn flex small kind="sec" label="❌ Fausse" onPress={() => g(false)} />
-        <Btn flex small kind="sec" label="🤔 Incomplète" onPress={() => g(true, true)} />
+        <Btn flex small kind="sec" label="🤔 Moyen" onPress={() => g(true, true)} />
         <Btn flex small label={hinted ? '✅ Juste (indice)' : '✅ Juste'} onPress={() => g(true, hinted)} />
       </Row>
     </View>

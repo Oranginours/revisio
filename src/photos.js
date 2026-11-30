@@ -257,7 +257,7 @@ function PhotoEditor({ ch, pid, onClose }) {
   const [, tick] = useState(0);
   const shotRef = useRef(null);
   const st = useRef({});
-  st.current = { tool, marks };
+  st.current.tool = tool; st.current.marks = marks;
   const load = async () => {
     const u = await photoUri(pid);
     setUri(u);

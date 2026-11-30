@@ -1,18 +1,20 @@
 // Les outils d'un chapitre : fiches, quiz, vrai/faux, ordre, exercices, rédaction, bilan.
 import React, { useMemo, useState, useRef } from 'react';
 import { View, Text, Pressable, Animated, Alert, PanResponder } from 'react-native';
-import { useApp, Card, H2, Txt, Rich, Btn, Row, Opt, Fb, Note, Progress, Input, Err, FadeIn, ask } from './ui';
+import { useApp, Card, H2, Txt, Rich, Btn, Row, Opt, Fb, Note, Progress, Input, Err, FadeIn, ask, toast } from './ui';
 import { shuffle, items, mastery, grade, num, promptCorrect, promptExplain, pickPhrase, today } from './logic';
 import { S, commit, matOf } from './store';
 import { gemini } from './ai';
 import { ChapterGrades } from './school';
 import { addXp } from './progress';
+import { idOf, report, EditItem, QualityCard } from './quality';
+import { VocabAdd, VocabList, VocWrite, VocQuiz, DirSeg, liveVocab, pickDir, voc } from './vocab';
 
 /* ---------- une question (fiche, QCM ou vrai/faux) ---------- */
 // it = { t: 'v'|'q'|'f', x, id?, ch? }. onSkip : marque la question « pas à apprendre ».
 const TYPE = { v: '🃏 Fiche', q: '❓ QCM', f: '⚖️ Vrai ou faux' };
 export function Item({ it, onGrade, onNext, onSkip }) {
-  const { C } = useApp();
+  const { C, setModal } = useApp();
   const [flip, setFlip] = useState(false);
   const [ans, setAns] = useState(null);
   const [expl, setExpl] = useState(null);
@@ -33,6 +35,8 @@ export function Item({ it, onGrade, onNext, onSkip }) {
     },
     onPanResponderTerminate: () => Animated.spring(dragX, { toValue: 0, useNativeDriver: false }).start(),
   })).current;
+  // fiches : sens de la carte (mot → sens ou sens → mot), selon le réglage du chapitre
+  const rev = useMemo(() => (it.rev !== undefined ? it.rev : it.t === 'v' && it.ch && it.ch.voc && it.ch.voc.dir && it.ch.voc.dir !== 'mot' ? pickDir(it.ch) === 'sens' : false), [it]);
   const order = useMemo(() => (it.t === 'q' ? shuffle(it.x.choix.map((_, i) => i)) : []), [it]);
   const x = it.x;
   // une formulation différente à chaque fois, pour la même réponse
@@ -51,16 +55,24 @@ export function Item({ it, onGrade, onNext, onSkip }) {
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
         <Text style={{ flex: 1, color: C.muted, fontWeight: '700', fontSize: 13 }}>{TYPE[it.t]}{it.x && it.x.nv === today() ? '  ·  ✨ Nouvelle' : ''}</Text>
-        {onSkip ? <Pressable onPress={() => setMenu(!menu)} hitSlop={12} style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 14, backgroundColor: menu ? C.priSoft : 'transparent' }}>
+        {onSkip || it.ch ? <Pressable onPress={() => setMenu(!menu)} hitSlop={12} style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 14, backgroundColor: menu ? C.priSoft : 'transparent' }}>
           <Text style={{ color: C.muted, fontSize: 20, fontWeight: '800', lineHeight: 22 }}>⋯</Text>
         </Pressable> : null}
       </View>
       {menu && (
         <FadeIn from={-6}>
-          <Pressable onPress={() => { setMenu(false); onSkip(); }} style={{ backgroundColor: C.priSoft, borderRadius: 14, padding: 12, marginBottom: 8 }}>
+          {it.ch && idOf(it) ? <Pressable onPress={() => { setMenu(false); report(it.ch, idOf(it)); if (onSkip) onSkip(); else onNext(); toast("🚩 Signalé : retiré de tes révisions, et l'IA évitera ce genre d'erreur"); }} style={{ backgroundColor: C.badSoft, borderRadius: 14, padding: 12, marginBottom: 8 }}>
+            <Text style={{ color: C.bad, fontWeight: '700' }}>🚩 C'est faux / pas dans mon cours</Text>
+            <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>Retiré de tes révisions (tu peux le corriger ou le remettre dans Bilan).</Text>
+          </Pressable> : null}
+          {it.ch && idOf(it) ? <Pressable onPress={() => { setMenu(false); setModal(<EditItem ch={it.ch} id={idOf(it)} />); }} style={{ backgroundColor: C.priSoft, borderRadius: 14, padding: 12, marginBottom: 8 }}>
+            <Text style={{ color: C.priInk, fontWeight: '700' }}>✏️ Corriger moi-même</Text>
+            <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>Change la question, la réponse ou la définition.</Text>
+          </Pressable> : null}
+          {onSkip ? <Pressable onPress={() => { setMenu(false); onSkip(); }} style={{ backgroundColor: C.priSoft, borderRadius: 14, padding: 12, marginBottom: 8 }}>
             <Text style={{ color: C.priInk, fontWeight: '700' }}>🚫 Le prof a dit de ne pas l'apprendre</Text>
             <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>Elle ne te sera plus posée (tu peux la rétablir dans Bilan).</Text>
-          </Pressable>
+          </Pressable> : null}
         </FadeIn>
       )}
     </View>
@@ -78,11 +90,12 @@ export function Item({ it, onGrade, onNext, onSkip }) {
         <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: dragX }, { rotate: dragX.interpolate({ inputRange: [-300, 0, 300], outputRange: ['-12deg', '0deg', '12deg'] }) }] }}>
         <Pressable onPress={turn} style={{ height: 230, marginVertical: 8 }}>
           <Animated.View style={[face, { backgroundColor: C.pri, transform: [{ perspective: 1000 }, { rotateY: front }] }]}>
-            <Rich style={{ color: '#fff', fontSize: 23, fontWeight: '800', textAlign: 'center', lineHeight: 30 }}>{x.terme}</Rich>
+            <Rich style={{ color: '#fff', fontSize: rev ? 18 : 23, fontWeight: '800', textAlign: 'center', lineHeight: rev ? 25 : 30 }}>{rev ? x.def : x.terme}</Rich>
             <Text style={{ color: '#fff', opacity: 0.75, marginTop: 14, fontSize: 13, fontWeight: '600' }}>Touche pour retourner ↻</Text>
           </Animated.View>
           <Animated.View style={[face, { backgroundColor: C.priSoft, transform: [{ perspective: 1000 }, { rotateY: back }] }]}>
-            <Rich style={{ fontSize: 17, textAlign: 'center', lineHeight: 25 }}>{x.def}</Rich>
+            <Rich style={{ fontSize: rev ? 23 : 17, fontWeight: rev ? '800' : '400', textAlign: 'center', lineHeight: rev ? 30 : 25 }}>{rev ? x.terme : x.def}</Rich>
+            {x.src ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 10, textAlign: 'center' }} numberOfLines={2}>📄 « {String(x.src).replace(/<[^>]+>/g, '')} »</Text> : null}
           </Animated.View>
           <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 14, left: 14, backgroundColor: C.ok, borderRadius: 12, paddingVertical: 6, paddingHorizontal: 12, opacity: dragX.interpolate({ inputRange: [0, 90], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
             <Text style={{ color: '#fff', fontWeight: '900' }}>✓ Je savais</Text>
@@ -115,6 +128,7 @@ export function Item({ it, onGrade, onNext, onSkip }) {
           <Fb ok={ok}>
             <Text style={{ fontSize: 17, fontWeight: '800', color: ok ? C.ok : C.bad, marginBottom: 4 }}>{ok ? pickPhrase('🎉 Bien joué !', ['💪 Exactement !', '🔥 Parfait !', '✨ Bonne réponse !']) : it.t === 'f' ? (x.vrai ? '💡 C\'était vrai' : '💡 C\'était faux') : '💡 Pas tout à fait'}</Text>
             {x.expl ? <Rich style={{ fontSize: 15 }}>{x.expl}</Rich> : null}
+            {x.src ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 6, fontStyle: 'italic' }}>📄 Dans tes notes : « {String(x.src).replace(/<[^>]+>/g, '')} »</Text> : null}
           </Fb>
           {!ok && !expl && <Btn kind="sec" small label="🤖 Explique-moi autrement" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={explain} />}
           {expl && <FadeIn><View style={{ backgroundColor: C.priSoft, borderRadius: 16, padding: 14, marginTop: 10 }}>
@@ -131,8 +145,13 @@ export function skipItem(ch, id) { ch.skip = ch.skip || {}; ch.skip[id] = true; 
 
 /* ---------- Cours ---------- */
 // Appui long sur une partie ou un mot : « le prof a dit de ne pas l'apprendre »
-function askSkip(ch, id, name) {
+function askSkip(ch, id, name, setModal) {
   ch.skip = ch.skip || {};
+  if (setModal && id[0] === 'v' && !ch.skip[id]) {
+    ask(name, 'Que veux-tu faire ?', [{ text: 'Annuler', style: 'cancel' }, { text: '✏️ Corriger', onPress: () => setModal(<EditItem ch={ch} id={id} />) },
+      { text: '🚫 Pas à apprendre', style: 'destructive', onPress: () => { ch.skip[id] = true; commit(); } }]);
+    return;
+  }
   if (ch.skip[id]) {
     ask('Rétablir ?', `« ${name} » sera de nouveau à apprendre.`, [{ text: 'Annuler', style: 'cancel' }, { text: 'Rétablir', onPress: () => { delete ch.skip[id]; commit(); } }]);
   } else {
@@ -140,12 +159,13 @@ function askSkip(ch, id, name) {
   }
 }
 export function TCours({ ch }) {
-  const { C } = useApp(); const p = ch.pack;
+  const { C, setModal } = useApp(); const p = ch.pack;
   const sk = ch.skip || {};
   const plain = (t) => String(t).replace(/<[^>]+>/g, '');
   const hidden = p.resume.map((r, i) => ({ r, i })).filter((o) => sk['r' + o.i]);
   return (
     <View>
+      {ch.focus ? <Note><Txt bold>🎯 À apprendre seulement</Txt><Txt>{ch.focus}</Txt></Note> : null}
       {ch.consigne ? <Note><Txt bold>🚫 À ne pas apprendre</Txt><Txt>{ch.consigne}</Txt></Note> : null}
       {p.alertes.map((a, i) => <Note key={i}><Rich style={{ fontSize: 15 }}>{'⚠️ ' + a}</Rich></Note>)}
       {p.resume.map((r, i) => sk['r' + i] ? null : (
@@ -175,7 +195,7 @@ export function TCours({ ch }) {
         </Card>
       )}
       {p.vocab.length > 0 && <Card><H2>📖 Vocabulaire</H2>{p.vocab.map((v, i) => (
-        <Pressable key={i} onLongPress={() => askSkip(ch, 'v' + i, plain(v.terme))} delayLongPress={450}
+        <Pressable key={i} onLongPress={() => askSkip(ch, 'v' + i, plain(v.terme), setModal)} delayLongPress={450}
           style={{ paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderColor: C.line, opacity: sk['v' + i] ? 0.35 : 1 }}>
           <Rich style={{ textDecorationLine: sk['v' + i] ? 'line-through' : 'none' }}>{`<b>${v.terme}</b> : ${v.def}`}</Rich>
         </Pressable>
@@ -190,34 +210,57 @@ export function TCours({ ch }) {
           ))}
         </Card>
       )}
-      {!p.resume.length && !p.vocab.length && <Card><Txt muted>Pas encore de cours. Ajoute tes notes avec 📷 en haut.</Txt></Card>}
-      <Txt muted center style={{ marginTop: 4, fontSize: 12 }}>Astuce : appuie longtemps sur une partie ou un mot que le prof a dit de ne pas apprendre.</Txt>
+      {!p.resume.length && !p.vocab.length && <Card><Txt muted>Pas encore de cours. Ajoute tes notes avec 📷 en haut.</Txt>
+        <Btn kind="sec" small label="📒 Ou ajoute une liste de vocabulaire" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={() => setModal(<VocabAdd ch={ch} />)} /></Card>}
+      <Txt muted center style={{ marginTop: 4, fontSize: 12 }}>Astuce : appuie longtemps sur une partie ou un mot pour le corriger ou dire que le prof a dit de ne pas l'apprendre.</Txt>
     </View>
   );
 }
 
 /* ---------- Fiches + association ---------- */
 export function TFiches({ ch }) {
-  const { C } = useApp(); const V = ch.pack.vocab;
-  const live = () => V.map((_, i) => i).filter((i) => !(ch.skip || {})['v' + i]);
-  const [deck, setDeck] = useState(() => shuffle(live()));
+  const { C, setModal } = useApp(); const V = ch.pack.vocab;
+  const live = () => liveVocab(ch);
+  const [deck, setDeck] = useState(() => shuffle(live()).map((i) => ({ i, rev: pickDir(ch) === 'sens' })));
   const [known, setKnown] = useState(0);
   const [n, setN] = useState(0);
+  const v = voc(ch);
+  const redeal = () => { setDeck(shuffle(live()).map((i) => ({ i, rev: pickDir(ch) === 'sens' }))); setKnown(0); setN((k) => k + 1); };
+  const top = (
+    <Card>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <H2 style={{ marginBottom: 0 }}>📒 Mon vocabulaire</H2>
+          <Txt muted style={{ fontSize: 12 }}>{V.length} mot{V.length > 1 ? 's' : ''}{v.locked ? ' · 🔒 seulement ma liste' : ''}{V.some((x) => !x.me) ? ` · ${V.filter((x) => !x.me).length} ajoutés par l'IA` : ''}</Txt>
+        </View>
+      </View>
+      <Row style={{ marginTop: 10 }}>
+        <Btn small label="＋ Ajouter ma liste" onPress={() => setModal(<VocabAdd ch={ch} />)} />
+        {V.length > 0 && <Btn small kind="sec" label="📝 Gérer mes mots" onPress={() => setModal(<VocabList ch={ch} />)} />}
+      </Row>
+    </Card>
+  );
+  if (!V.length) return <View>{top}<Card><Txt muted>Pas encore de vocabulaire. Tape ou prends en photo ta liste : tu apprendras exactement ces mots, et rien d'autre.</Txt></Card></View>;
+  const cur = deck[0] && V[deck[0].i] ? deck[0] : null;
   return (
     <View>
+      {top}
       <Card>
         <H2>🃏 Flashcards</H2>
+        <DirSeg ch={ch} onChange={redeal} />
         <Progress value={(known / Math.max(1, live().length)) * 100} />
         <Txt muted>{known} / {live().length} cartes sues</Txt>
-        {deck.length ? (
-          <Item key={n} it={{ t: 'v', x: V[deck[0]], ch }} onSkip={() => { skipItem(ch, 'v' + deck[0]); setDeck(deck.slice(1)); setN((k) => k + 1); }}
-            onGrade={(ok) => { const i = deck[0]; grade(ch, 'v' + i, ok); commit(); const rest = deck.slice(1); if (ok) setKnown((k) => k + 1); else rest.splice(Math.min(3, rest.length), 0, i); setDeck(rest); }}
+        {cur ? (
+          <Item key={n} it={{ t: 'v', x: V[cur.i], ch, id: 'v' + cur.i, rev: cur.rev }} onSkip={() => { skipItem(ch, 'v' + cur.i); setDeck(deck.slice(1)); setN((k) => k + 1); }}
+            onGrade={(ok) => { const i = cur.i; grade(ch, 'v' + i, ok); commit(); const rest = deck.slice(1); if (ok) setKnown((k) => k + 1); else rest.splice(Math.min(3, rest.length), 0, cur); setDeck(rest); }}
             onNext={() => setN((k) => k + 1)} />
         ) : (
-          <View style={{ marginTop: 10 }}><Txt>🎉 Toutes les cartes sont sues.</Txt><Btn label="Recommencer" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={() => { setDeck(shuffle(live())); setKnown(0); }} /></View>
+          <View style={{ marginTop: 10 }}><Txt>🎉 Toutes les cartes sont sues.</Txt><Btn label="Recommencer" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={redeal} /></View>
         )}
       </Card>
-      <Match V={V} ids={live()} />
+      <VocWrite ch={ch} />
+      <VocQuiz ch={ch} />
+      {live().length >= 2 && <Match V={V} ids={live()} />}
     </View>
   );
 }
@@ -454,6 +497,7 @@ export function TBilan({ ch }) {
   return (
     <View>
       <ChapterGrades ch={ch} />
+      <QualityCard ch={ch} />
       <Card>
         <H2>📊 Où j'en suis</H2>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

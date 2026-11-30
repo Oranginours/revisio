@@ -1,7 +1,7 @@
 // Toutes les données de l'appli, enregistrées sur le téléphone (marche hors ligne).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_MODEL } from './ai';
-import { isArchived } from './logic';
+import { isArchived, bindStore } from './logic';
 
 const KEY = 'revisions_v1';
 
@@ -16,6 +16,8 @@ export const S = {
   jobs: [], // générations en arrière-plan (voir jobs.js)
   cls: { id: '', name: '', code: '', auto: true }, // ma classe (voir classe.js)
 };
+
+bindStore(S);
 
 export async function load() {
   try {

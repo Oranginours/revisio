@@ -2,7 +2,8 @@
 // aux chapitres en cours (en priorité ceux dont le DS approche), ou reformule quand il y en a déjà beaucoup.
 import { S, commit, activeChs } from './store';
 import { gemini } from './ai';
-import { normPack, mergePack, promptMore, promptVariants, applyVariants, weight, today, shuffle } from './logic';
+import { normPack, mergePack, promptMore, promptVariants, applyVariants, weight, today, shuffle, startBatch, uid } from './logic';
+import { quality, courseText } from './jobs';
 import { toast } from './ui';
 
 let running = false;
@@ -37,7 +38,11 @@ export async function dailyFresh(force) {
           const r = await gemini({ apiKey: S.settings.apiKey, model: S.settings.model, prompt: promptVariants(ch, qIdx, fIdx) });
           varied += applyVariants(ch, r);
         } else {
-          const add = normPack(await gemini({ apiKey: S.settings.apiKey, model: S.settings.model, prompt: promptMore(ch, matName(ch), 'daily') }));
+          let add = normPack(await gemini({ apiKey: S.settings.apiKey, model: S.settings.model, prompt: promptMore(ch, matName(ch), 'daily') }));
+          add = { ...add, vocab: [], exercices: [] };
+          const b = 'd' + uid();
+          add = await quality({ id: b }, ch, add, { existing: ch.pack, matiere: matName(ch), course: courseText(ch) });
+          if (add.qcm.length + add.vf.length) startBatch(ch, b, 'Questions du jour');
           add.qcm.forEach((q) => { q.nv = t; });
           add.vf.forEach((q) => { q.nv = t; });
           const n = add.qcm.length + add.vf.length;

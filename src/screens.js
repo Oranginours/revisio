@@ -4,6 +4,7 @@ import { View, Text, Pressable, Alert, Switch, Linking, ScrollView } from 'react
 import * as Updates from 'expo-updates';
 import { useApp, Card, H2, Txt, Btn, Row, Chip, Dot, DsBadge, Progress, Label, Input, Err, IconBtn, FadeIn, Pop, toast, ACCENTS, makeTheme, ask, isWeb } from './ui';
 import { planFor, today, addDays, diffDays, fmtDate, longDate, dayLetter, isArchived, items, mastery, grade, buildSession, randomItems, errorItems, dsInfo, normPack, mergePack, promptMore, promptVariants, applyVariants } from './logic';
+import { ReviewBanner, QualitySettings } from './quality';
 import { gemini, PROVIDERS, providerOf, keyList, syncKeys } from './ai';
 import { askPermission, reschedule, testNotification } from './notifs';
 import { Item, skipItem, TCours, TFiches, TPractice, TOrdre, TExos, TRedac, TBilan } from './tabs';
@@ -391,7 +392,7 @@ const TABS = [['cours', '📘 Cours'], ['fiches', '🃏 Fiches'], ['quiz', '❓ 
 export function Chapter({ id, tab, setTab }) {
   const { C, setModal, runAI, go } = useApp();
   const ch = S.chs[id], m = matOf(ch), p = ch.pack;
-  const tabs = TABS.filter(([k]) => (k === 'ordre' ? p.ordres.length : k === 'redac' ? p.ouvertes.length : k === 'vf' ? p.vf.length : k === 'fiches' ? p.vocab.length : k === 'quiz' ? p.qcm.length : true));
+  const tabs = TABS.filter(([k]) => (k === 'ordre' ? p.ordres.length : k === 'redac' ? p.ouvertes.length : k === 'vf' ? p.vf.length : k === 'fiches' ? true : k === 'quiz' ? p.qcm.length : true));
   const cur = tabs.some((t) => t[0] === tab) ? tab : 'cours';
   const more = (kind) => {
     if (!S.settings.apiKey) return toast("Ajoute d'abord une clé IA dans ⚙️ Réglages.", 'bad');
@@ -412,6 +413,7 @@ export function Chapter({ id, tab, setTab }) {
   return (
     <View>
       <JobBanner chId={ch.id} />
+      {!jobFor(ch.id) && <ReviewBanner ch={ch} />}
       <ClassNotes ch={ch} />
       {isArchived(ch) && (
         <View style={{ backgroundColor: C.warnSoft, borderRadius: 16, padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -547,6 +549,9 @@ export function Settings() {
       </Card>
       <EntSettings />
       </>}
+
+      <Section>🛡️ QUALITÉ DE L'IA</Section>
+      <Card><QualitySettings /></Card>
 
       <Section>INTELLIGENCE ARTIFICIELLE</Section>
       <Card>

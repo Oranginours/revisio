@@ -5,7 +5,7 @@
 import { Platform, AppState } from 'react-native';
 import { S, commit } from './store';
 import { gemini, prepareImage } from './ai';
-import { normPack, mergePack, promptNotes, promptMore, promptVariants, applyVariants, items, uid } from './logic';
+import { normPack, mergePack, promptNotes, promptMore, promptVariants, applyVariants, items, uid, sanitize, checkList, promptCheck, applyCheck, noteRejected, tagBatch, startBatch } from './logic';
 import { toast } from './ui';
 import { scheduleTimer } from './notifs';
 import { syncClass } from './classe';
@@ -79,6 +79,26 @@ export async function addJob({ kind, chId, uris = [], text = '', moreKind, label
   return job;
 }
 
+/* ---------- 🛡️ Contrôle qualité ---------- */
+export const courseText = (ch) => JSON.stringify({ resume: ch.pack.resume, formules: ch.pack.formules, vocab: ch.pack.vocab.map((v) => ({ terme: v.terme, def: v.def })) });
+// 1) contrôles automatiques  2) relecture par l'IA (si activée)  3) on marque le lot pour le tri rapide / l'annulation
+export async function quality(job, ch, pack, { existing, text, onlyText, images = [], matiere, course }) {
+  const san = sanitize(pack, { existing, text: onlyText ? text : '', ch });
+  let out = san.pack, dropped = san.dropped;
+  const list = checkList(out);
+  if (S.settings.verify !== false && list.length) {
+    if (job) { job.stage = '🛡️ Vérification des questions…'; commit(); }
+    try {
+      const r = await gemini({ apiKey: S.settings.apiKey, model: S.settings.model, prompt: promptCheck({ ch, matiere, text, nImages: images.length, course, list }), images });
+      const c = applyCheck(out, r); out = c.pack; dropped = dropped.concat(c.dropped);
+    } catch (e) { if (job) job.unchecked = (job.unchecked || 0) + 1; } // relecture impossible : on garde, sans bloquer
+    if (job) job.stage = '';
+  }
+  noteRejected(ch, dropped);
+  if (job) job.removed = (job.removed || 0) + dropped.length;
+  return job ? tagBatch(out, job.id) : out;
+}
+
 /* ---------- Faire un morceau ---------- */
 async function runChunk(job, k) {
   const ch = S.chs[job.chId];
@@ -91,14 +111,22 @@ async function runChunk(job, k) {
     for (let i = a; i < b; i++) images.push(await loadImg(job.imgs[i]));
     const first = job.kind === 'chapter' && k === 0;
     const hasContent = ch.pack && (items({ pack: ch.pack }).length || ch.pack.resume.length);
-    const prompt = promptNotes({ matiere: m, titre: ch.titre, text: k === 0 ? job.text : '', nImages: images.length, existing: first || !hasContent ? undefined : ch.pack, consigne: ch.consigne });
-    const pack = normPack(await gemini({ apiKey: key, model, prompt, images }));
+    const replace = first || !hasContent;
+    const text = k === 0 ? job.text : '';
+    const prompt = promptNotes({ matiere: m, titre: ch.titre, text, nImages: images.length, existing: replace ? undefined : ch.pack, ch });
+    let pack = normPack(await gemini({ apiKey: key, model, prompt, images }));
+    pack = await quality(job, ch, pack, { existing: replace ? null : ch.pack, text, onlyText: !job.imgs.length, images, matiere: m });
     job.added += pack.vocab.length + pack.qcm.length + pack.vf.length + pack.exercices.length;
-    ch.pack = first || !hasContent ? pack : mergePack(ch.pack, pack);
+    if (k === 0) startBatch(ch, job.id, KIND_LABEL[job.kind]);
+    ch.pack = replace ? pack : mergePack(ch.pack, pack);
   } else if (job.kind === 'more') {
-    const add = normPack(await gemini({ apiKey: key, model, prompt: promptMore(ch, m, job.moreKind) }));
+    let add = normPack(await gemini({ apiKey: key, model, prompt: promptMore(ch, m, job.moreKind) }));
+    add = { ...add, vocab: [], resume: [], formules: [], ordres: [], ouvertes: [], competences: [], alertes: [] };
+    const raw = add.qcm.length + add.vf.length + add.exercices.length;
+    if (!raw) { const e = new Error("L'IA n'a pas renvoyé de questions."); e.retry = true; throw e; }
+    add = await quality(job, ch, add, { existing: ch.pack, matiere: m, course: courseText(ch) });
     const n = add.qcm.length + add.vf.length + add.exercices.length;
-    if (!n) { const e = new Error("L'IA n'a pas renvoyé de questions."); e.retry = true; throw e; }
+    startBatch(ch, job.id, KIND_LABEL[job.kind]);
     ch.pack = mergePack(ch.pack, { qcm: add.qcm, vf: add.vf, exercices: add.exercices });
     job.added += n;
   } else if (job.kind === 'vary') {
@@ -141,7 +169,9 @@ async function runJob(job) {
   const what = job.kind === 'chapter' ? `Ton chapitre « ${ch ? ch.titre : ''} » est prêt`
     : job.kind === 'notes' ? `Tes notes sont ajoutées à « ${ch ? ch.titre : ''} »`
     : job.kind === 'vary' ? `${job.added} questions reformulées` : `${job.added} nouvelles questions dans « ${ch ? ch.titre : ''} »`;
-  notify('✅ ' + what, job.kind === 'chapter' ? `${job.added} fiches et questions créées. Bonne révision !` : '');
+  const shield = job.removed ? `🛡️ ${job.removed} élément${job.removed > 1 ? 's' : ''} douteux retiré${job.removed > 1 ? 's' : ''}.` : '';
+  if (ch && job.added && job.kind !== 'vary' && S.settings.review !== false) ch.review = job.id; // tri rapide proposé
+  notify('✅ ' + what, [job.kind === 'chapter' ? `${job.added} fiches et questions créées.` : '', shield].filter(Boolean).join(' '));
   // on ne garde pas les travaux finis
   S.jobs = jobs().filter((j) => j.status !== 'done' || Date.now() - j.end < 1000);
   commit();

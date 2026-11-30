@@ -3,7 +3,8 @@ import React, { useState } from 'react';
 import { View, Image, Alert, Switch } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useApp, H2, Txt, Btn, Row, Label, Input, Err, toast, ask } from './ui';
-import { uid, parseFr, parseTime, isArchived, toFr, COLORS, normPack, mergePack, promptNotes, promptSkip, items } from './logic';
+import { uid, parseFr, parseTime, isArchived, toFr, COLORS, normPack, mergePack, promptNotes, promptSkip, items, guessLang } from './logic';
+import { VocabAdd } from './vocab';
 import { addJob } from './jobs';
 import { inClass, unshareChapter, syncClass } from './classe';
 import { askPermission } from './notifs';
@@ -103,6 +104,8 @@ export function ChapitreForm({ mid }) {
   const [dsTime, setDsTime] = useState('');
   const [txt, setTxt] = useState('');
   const [consigne, setConsigne] = useState('');
+  const [focus, setFocus] = useState('');
+  const [isVoc, setIsVoc] = useState(false);
   const [uris, setUris] = useState([]);
   const [err, setErr] = useState('');
   const create = async () => {
@@ -112,17 +115,29 @@ export function ChapitreForm({ mid }) {
     if (dsIso === null) return setErr('Date du DS invalide. Écris-la comme 12/12/2026.');
     const tIso = dsTime.trim() ? parseTime(dsTime) : '';
     if (tIso === null) return setErr("Heure du DS invalide. Écris-la comme 10h30.");
+    if (isVoc) {
+      // 📒 liste de vocabulaire : on crée le chapitre puis on ouvre la saisie de la liste
+      const id = uid();
+      const m = S.profil.matieres.find((x) => x.id === mat);
+      S.chs[id] = { id, matiereId: mat, titre: titre.trim(), ds: dsIso || '', dsTime: tIso || '', pack: normPack({}), srs: {}, auto: {}, skip: {}, consigne: consigne.trim(), focus: focus.trim(), created: Date.now(),
+        voc: { lang: guessLang(m ? m.nom : ''), locked: true, dir: 'mix' } };
+      commit(); reschedule(S); go({ name: 'ch', id, tab: 'fiches' });
+      setModal(<VocabAdd ch={S.chs[id]} />);
+      return;
+    }
     if (!uris.length && !txt.trim()) {
       // chapitre en cours, sans notes pour l'instant : on le crée vide
       const id = uid();
-      S.chs[id] = { id, matiereId: mat, titre: titre.trim(), ds: dsIso || '', dsTime: tIso || '', pack: normPack({}), srs: {}, auto: {}, skip: {}, consigne: consigne.trim(), created: Date.now() };
+      S.chs[id] = { id, matiereId: mat, titre: titre.trim(), ds: dsIso || '', dsTime: tIso || '', pack: normPack({}), srs: {}, auto: {}, skip: {}, consigne: consigne.trim(), focus: focus.trim(), created: Date.now() };
       commit(); setModal(null); reschedule(S); go({ name: 'ch', id, tab: 'cours' });
       return;
     }
     if (!S.settings.apiKey) return setErr("Ajoute d'abord une clé IA dans ⚙️ Réglages.");
     // le chapitre est créé tout de suite ; l'IA le remplit en arrière-plan
     const id = uid();
-    S.chs[id] = { id, matiereId: mat, titre: titre.trim(), ds: dsIso || '', dsTime: tIso || '', pack: normPack({}), srs: {}, auto: {}, skip: {}, consigne: consigne.trim(), created: Date.now() };
+    const m0 = S.profil.matieres.find((x) => x.id === mat);
+    const lg = guessLang(m0 ? m0.nom : '');
+    S.chs[id] = { id, matiereId: mat, titre: titre.trim(), ds: dsIso || '', dsTime: tIso || '', pack: normPack({}), srs: {}, auto: {}, skip: {}, consigne: consigne.trim(), focus: focus.trim(), created: Date.now(), ...(lg ? { voc: { lang: lg, locked: false, dir: 'mix' } } : {}) };
     commit(); setModal(null); reschedule(S); go({ name: 'ch', id, tab: 'cours' });
     toast("⏳ L'IA crée ton chapitre en arrière-plan. Tu peux faire autre chose, je te préviens quand c'est prêt !");
     askPermission().catch(() => {});
@@ -134,19 +149,28 @@ export function ChapitreForm({ mid }) {
       <Label>Matière</Label>
       <Row>{S.profil.matieres.map((m) => <Btn key={m.id} small kind={m.id === mat ? 'pri' : 'sec'} label={m.nom} onPress={() => setMat(m.id)} />)}</Row>
       <Label>Titre du chapitre</Label>
-      <Input value={titre} onChangeText={(t) => { setTitre(t); setErr(''); }} placeholder="Ch. 3 : la Révolution française" />
+      <Input value={titre} onChangeText={(t) => { setTitre(t); setErr(''); }} placeholder={isVoc ? 'Vocabulaire unité 4' : 'Ch. 3 : la Révolution française'} />
+      <Row style={{ marginTop: 10 }}>
+        <Btn small kind={!isVoc ? 'pri' : 'sec'} label="📘 Un cours" onPress={() => setIsVoc(false)} />
+        <Btn small kind={isVoc ? 'pri' : 'sec'} label="📒 Une liste de vocabulaire" onPress={() => setIsVoc(true)} />
+      </Row>
+      {isVoc && <Txt muted style={{ marginTop: 6, fontSize: 12 }}>Tu tapes ou photographies ta liste ensuite : tu apprendras exactement ces mots, sans rien d'inventé.</Txt>}
       <Label>Date du DS (si tu la connais)</Label>
       <Input value={ds} onChangeText={(t) => { setDs(t); setErr(''); }} placeholder="JJ/MM/AAAA" keyboardType="numbers-and-punctuation" />
       <Label>Heure du DS (le chapitre sera archivé après)</Label>
       <Input value={dsTime} onChangeText={(t) => { setDsTime(t); setErr(''); }} placeholder="10h30" keyboardType="numbers-and-punctuation" />
+      {!isVoc && <>
       <PhotoPicker uris={uris} setUris={(u) => { setUris(u); setErr(''); }} />
       <Label>Ou tape / colle tes notes (facultatif)</Label>
       <Input multiline value={txt} onChangeText={(t) => { setTxt(t); setErr(''); }} placeholder="Tu peux ajouter du texte en plus des photos" />
+      <Label>🎯 À apprendre SEULEMENT (facultatif)</Label>
+      <Input value={focus} onChangeText={setFocus} placeholder="Ex. : seulement les mots en gras et les dates encadrées" />
       <Label>🚫 Ce que le prof a dit de ne PAS apprendre (facultatif)</Label>
       <Input value={consigne} onChangeText={setConsigne} placeholder="Ex. : pas les dates des croisades, pas le doc 3" />
+      </>}
       <Err>{err}</Err>
-      <Txt muted style={{ marginTop: 10 }}>Pas encore de notes ? Laisse photos et texte vides : le chapitre est créé, tu ajouteras tes cours plus tard (📷 Notes).</Txt>
-      <Row style={{ marginTop: 14 }}><Btn label={uris.length || txt.trim() ? "✨ Créer avec l'IA" : 'Créer le chapitre'} onPress={create} /><Btn kind="ghost" label="Annuler" onPress={() => setModal(null)} /></Row>
+      {!isVoc && <Txt muted style={{ marginTop: 10 }}>Pas encore de notes ? Laisse photos et texte vides : le chapitre est créé, tu ajouteras tes cours plus tard (📷 Notes).</Txt>}
+      <Row style={{ marginTop: 14 }}><Btn label={isVoc ? '📒 Créer et ajouter ma liste' : uris.length || txt.trim() ? "✨ Créer avec l'IA" : 'Créer le chapitre'} onPress={create} /><Btn kind="ghost" label="Annuler" onPress={() => setModal(null)} /></Row>
     </View>
   );
 }
@@ -187,6 +211,7 @@ export function ChSettings({ id }) {
   const [dsTime, setDsTime] = useState(ch.dsTime ? ch.dsTime.replace(':', 'h') : '');
   const [mat, setMat] = useState(ch.matiereId);
   const [consigne, setConsigne] = useState(ch.consigne || '');
+  const [focus, setFocus] = useState(ch.focus || '');
   const [err, setErr] = useState('');
   const [, setT] = useState(0);
   const save = () => {
@@ -197,7 +222,7 @@ export function ChSettings({ id }) {
     if (tIso === null) return setErr("Heure invalide. Écris-la comme 10h30.");
     if (iso !== ch.ds || tIso !== (ch.dsTime || '')) delete ch.archived; // nouvelle date : on revient à l'archivage automatique
     ch.dsTime = tIso;
-    ch.titre = titre.trim(); ch.ds = iso; ch.matiereId = mat; ch.consigne = consigne.trim(); commit(); reschedule(S); setModal(null);
+    ch.titre = titre.trim(); ch.ds = iso; ch.matiereId = mat; ch.consigne = consigne.trim(); ch.focus = focus.trim(); commit(); reschedule(S); setModal(null);
   };
   const clean = async () => {
     if (!consigne.trim()) return setErr("Écris d'abord ce que le prof a dit de ne pas apprendre.");
@@ -219,6 +244,8 @@ export function ChSettings({ id }) {
       <Label>Heure du DS (archivage automatique après)</Label><Input value={dsTime} onChangeText={(t) => { setDsTime(t); setErr(''); }} placeholder="10h30 (vide = fin de journée)" keyboardType="numbers-and-punctuation" />
       <Label>Matière</Label>
       <Row>{S.profil.matieres.map((m) => <Btn key={m.id} small kind={m.id === mat ? 'pri' : 'sec'} label={m.nom} onPress={() => setMat(m.id)} />)}</Row>
+      <Label>🎯 À apprendre SEULEMENT</Label>
+      <Input multiline style={{ minHeight: 60 }} value={focus} onChangeText={setFocus} placeholder="Ex. : seulement la leçon 2 et le vocabulaire encadré (vide = tout le cours)" />
       <Label>🚫 Ce que le prof a dit de ne PAS apprendre</Label>
       <Input multiline style={{ minHeight: 70 }} value={consigne} onChangeText={(t) => { setConsigne(t); setErr(''); }} placeholder="Ex. : pas la partie sur Tolède, pas les dates sauf 476 et 622" />
       {inClass() && !ch.cls && (

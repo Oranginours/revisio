@@ -36,9 +36,9 @@ export const SCHEMA = `{
  "alertes": ["point des notes qui semble faux, incomplet ou douteux, à vérifier avec le prof"],
  "resume": [{"titre":"partie du cours","texte":"résumé clair, phrases courtes, retours à la ligne avec \\n"}],
  "formules": [{"nom":"...","formule":"...","note":"unités, conditions"}],
- "vocab": [{"terme":"...","def":"définition"}],
- "qcm": [{"q":"question","variantes":["la même question posée autrement","..."],"choix":["...","...","...","..."],"bonne":0,"expl":"explication courte"}],
- "vf": [{"a":"affirmation","variantes":["la même affirmation dite autrement (même valeur vrai/faux)","..."],"vrai":true,"expl":"explication courte"}],
+ "vocab": [{"terme":"...","def":"définition","src":"court extrait des notes d'où vient ce mot"}],
+ "qcm": [{"q":"question","variantes":["la même question posée autrement","..."],"choix":["...","...","...","..."],"bonne":0,"expl":"explication courte","src":"court extrait des notes qui prouve la réponse"}],
+ "vf": [{"a":"affirmation","variantes":["la même affirmation dite autrement (même valeur vrai/faux)","..."],"vrai":true,"expl":"explication courte","src":"court extrait des notes qui prouve la réponse"}],
  "ordres": [{"titre":"Remets dans l'ordre : ...","etapes":[{"t":"étape ou événement SANS sa date","d":"date ou précision montrée après correction (peut être vide)"}]}],
  "exercices": [{"enonce":"...","niveau":1,"methode":["indice 1 : quelle formule ou quelle étape utiliser","indice 2 : ...","indice 3 : ..."],"reponse":"20","unite":"g/L","numerique":true,"correction":"correction détaillée, étape par étape"}],
  "ouvertes": [{"q":"question de rédaction type contrôle","attendus":"éléments attendus dans une bonne réponse"}],
@@ -47,7 +47,11 @@ export const SCHEMA = `{
 export const RULES = `Règles :
 - Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, au format ci-dessous.
 - Tout en français, au niveau de l'élève (collège ou lycée en France, déduis-le des notes).
-- Reste fidèle au cours. Tu peux compléter un peu une notion évidente, sans inventer de contenu hors programme.
+- 🔒 N'INVENTE RIEN. Chaque mot de vocabulaire, chaque question, chaque réponse doit venir d'une information ÉCRITE dans les notes de l'élève. Pas de culture générale, pas de notion « en plus », pas de détail que les notes ne donnent pas. En cas de doute, ne crée pas l'élément.
+- "src" : recopie le court passage des notes (15 mots maximum) d'où vient l'élément. Si tu ne trouves pas de passage, c'est que l'élément n'est pas dans le cours : ne le crée pas.
+- "vocab" : SEULEMENT les mots ou expressions que les notes définissent, mettent en gras, encadrent, soulignent ou listent comme vocabulaire. La définition reprend celle des notes (presque mot pour mot), sans répéter le mot lui-même. Pas de mots courants ni de mots juste cités en passant.
+- Les quantités sont des MAXIMUMS : si les notes sont courtes, fais MOINS d'éléments. Ne remplis jamais pour atteindre un nombre, et ne pose jamais deux fois la même question.
+- Vérifie chaque bonne réponse avec les notes avant de l'écrire.
 - Ignore le texte barré et tout ce qui n'appartient pas à ce chapitre. Les photos peuvent être tournées : lis-les quand même.
 - Si une info des notes te semble fausse, garde la version des notes dans les questions et signale-la dans "alertes".
 - Seules balises permises dans les textes : <sub>, <sup>, <b>.
@@ -61,6 +65,14 @@ export const RULES = `Règles :
   - "reponse" est une chaîne ; "numerique" vaut true si la réponse est un nombre (mets le nombre seul dans "reponse", unité dans "unite").
   - "correction" : la résolution complète, étape par étape, comme sur une copie.`;
 
+// garde les petites infos en plus d'un élément : source dans les notes, lot d'ajout, question du jour, modifié à la main
+function keep(x, o) {
+  if (x.src) o.src = String(x.src).slice(0, 200);
+  if (x.b) o.b = String(x.b);
+  if (x.nv) o.nv = String(x.nv);
+  if (x.me) o.me = true;
+  return o;
+}
 export function normPack(p) {
   p = p && typeof p === 'object' ? p : {};
   const A = (k) => (Array.isArray(p[k]) ? p[k] : []);
@@ -70,17 +82,17 @@ export function normPack(p) {
     alertes: A('alertes').map(s).filter(Boolean),
     resume: A('resume').filter((x) => x && x.texte).map((x) => ({ titre: s(x.titre), texte: s(x.texte) })),
     formules: A('formules').filter((x) => x && x.formule).map((x) => ({ nom: s(x.nom), formule: s(x.formule), note: s(x.note) })),
-    vocab: A('vocab').filter((x) => x && x.terme && x.def).map((x) => ({ terme: s(x.terme), def: s(x.def) })),
+    vocab: A('vocab').filter((x) => x && x.terme && x.def).map((x) => keep(x, { terme: s(x.terme).trim(), def: s(x.def).trim() })),
     qcm: A('qcm').filter((x) => x && x.q && Array.isArray(x.choix) && x.choix.length >= 2).map((x) => {
       const b = Number.isInteger(+x.bonne) && +x.bonne >= 0 && +x.bonne < x.choix.length ? +x.bonne : 0;
-      return { q: s(x.q), variantes: (Array.isArray(x.variantes) ? x.variantes : []).map(s).filter(Boolean).slice(0, 4), choix: x.choix.map(s), bonne: b, expl: s(x.expl) };
+      return keep(x, { q: s(x.q), variantes: (Array.isArray(x.variantes) ? x.variantes : []).map(s).filter(Boolean).slice(0, 4), choix: x.choix.map(s), bonne: b, expl: s(x.expl) });
     }),
-    vf: A('vf').filter((x) => x && x.a).map((x) => ({ a: s(x.a), variantes: (Array.isArray(x.variantes) ? x.variantes : []).map(s).filter(Boolean).slice(0, 4), vrai: x.vrai === true || x.vrai === 'true', expl: s(x.expl) })),
+    vf: A('vf').filter((x) => x && x.a).map((x) => keep(x, { a: s(x.a), variantes: (Array.isArray(x.variantes) ? x.variantes : []).map(s).filter(Boolean).slice(0, 4), vrai: x.vrai === true || x.vrai === 'true', expl: s(x.expl) })),
     ordres: A('ordres').filter((x) => x && Array.isArray(x.etapes) && x.etapes.length >= 3).map((x) => ({
       titre: s(x.titre),
       etapes: x.etapes.map((e) => (typeof e === 'string' ? { t: e, d: '' } : { t: s(e.t), d: s(e.d) })),
     })),
-    exercices: A('exercices').filter((x) => x && x.enonce).map((x) => ({
+    exercices: A('exercices').filter((x) => x && x.enonce).map((x) => keep(x, {
       enonce: s(x.enonce), reponse: s(x.reponse), unite: s(x.unite),
       numerique: x.numerique === true && !isNaN(num(x.reponse)), correction: s(x.correction),
       niveau: [1, 2, 3].includes(Number(x.niveau)) ? Number(x.niveau) : 2,
@@ -100,14 +112,42 @@ function packSummary(p) {
 }
 
 /* ---------- prompts ---------- */
-export function promptNotes({ matiere, titre, text, nImages, existing, consigne }) {
+// Ce que l'IA doit savoir sur l'élève et le chapitre (classe, « à apprendre seulement », liste de vocabulaire…)
+export const LANGS = { '': 'Aucune (définitions)', en: '🇬🇧 Anglais', es: '🇪🇸 Espagnol', de: '🇩🇪 Allemand', it: '🇮🇹 Italien', la: '🏛️ Latin', pt: '🇵🇹 Portugais', zh: '🇨🇳 Chinois', ar: 'Arabe', autre: '🌍 Autre langue' };
+export function guessLang(matiere) {
+  const m = norm(matiere);
+  return /anglais|english|\blv ?1\b|\bang\b/.test(m) ? 'en' : /espagnol|spanish/.test(m) ? 'es' : /allemand|german/.test(m) ? 'de' : /italien/.test(m) ? 'it' : /latin/.test(m) ? 'la' : /portugais/.test(m) ? 'pt' : /chinois/.test(m) ? 'zh' : /arabe/.test(m) ? 'ar' : '';
+}
+export function ctxRules(ch) {
+  const out = [];
+  const cl = S_.profil && S_.profil.classe;
+  if (cl) out.push(`- L'élève est en ${cl}. Reste exactement à ce niveau (vocabulaire, difficulté, programme).`);
+  if (ch && ch.focus) out.push(`- IMPORTANT : l'élève doit apprendre SEULEMENT ceci, ne crée RIEN sur le reste : ${ch.focus}`);
+  if (ch && ch.consigne) out.push(`- IMPORTANT : le prof a dit de NE PAS apprendre ceci, ne crée AUCUN contenu dessus : ${ch.consigne}`);
+  const v = (ch && ch.voc) || {};
+  if (v.lang) out.push(`- Cours de langue (${(LANGS[v.lang] || v.lang).replace(/^\S+ /, '')}) : dans "vocab", "terme" = le mot ou l'expression dans la langue, EXACTEMENT comme écrit dans les notes ; "def" = sa traduction en français telle que dans les notes. Garde l'orthographe des notes (accents, articles, « to » des verbes anglais…).`);
+  if (v.locked) out.push(`- L'élève a déjà SA liste de vocabulaire : "vocab" doit être [] (n'ajoute AUCUN mot). Les questions peuvent porter sur les mots de sa liste.`);
+  if (ch && ch.pack && (ch.why || ch.skip)) {
+    const bad = items(ch, true).filter((it) => (ch.why || {})[it.id] === 'faux').slice(0, 15).map((it) => it.t === 'v' ? it.x.terme : it.t === 'q' ? it.x.q : it.x.a);
+    if (bad.length) out.push(`- L'élève a signalé ces éléments comme FAUX ou hors de son cours, ne refais rien de semblable : ${JSON.stringify(bad).slice(0, 2000)}`);
+  }
+  return out.length ? 'Consignes pour cet élève :\n' + out.join('\n') + '\n' : '';
+}
+let S_ = { profil: {}, settings: {} }; // branché par store.js (évite un import circulaire)
+export const bindStore = (S) => { S_ = S; };
+const QTY = {
+  min: 'resume 2-6 parties, vocab 0-15, qcm 6-15, vf 4-10, ordres 0-2, exercices 0-8, ouvertes 1-3, competences 3-6',
+  normal: 'resume 3-8 parties, vocab 0-25, qcm 10-25, vf 6-15, ordres 0-4, exercices 0-15 (8 à 15 dès que le cours a des calculs ou des méthodes), ouvertes 2-5, competences 3-8',
+  max: 'resume 3-10 parties, vocab 0-40, qcm 15-40, vf 10-25, ordres 0-5, exercices 0-20 (10 à 20 dès que le cours a des calculs ou des méthodes), ouvertes 2-6, competences 3-10',
+};
+export function promptNotes({ matiere, titre, text, nImages, existing, consigne, ch }) {
   const intro = existing
     ? `Un élève ajoute de nouvelles notes à son chapitre « ${titre} » (${matiere}). Voici ce que son pack contient déjà : ${packSummary(existing)}
 Génère UNIQUEMENT de NOUVEAUX éléments tirés des nouvelles notes, sans doublons avec l'existant.`
-    : `Un élève m'envoie ses notes de cours pour le chapitre « ${titre} » en ${matiere}. Crée son pack de révision complet.
-Quantités visées (selon la richesse des notes) : resume 3-8 parties, vocab 8-25, qcm 15-30, vf 10-20, ordres 0-4, exercices 0-15 (8 à 15 dès que le cours a des calculs ou des méthodes), ouvertes 2-5, competences 3-8.`;
+    : `Un élève m'envoie ses notes de cours pour le chapitre « ${titre} » en ${matiere}. Crée son pack de révision.
+Quantités MAXIMUM (fais moins si les notes sont courtes) : ${QTY[S_.settings.qty] || QTY.normal}.`;
   return `${intro}
-${consigne ? 'IMPORTANT : le prof a dit de NE PAS apprendre ceci, ne crée AUCUN contenu dessus : ' + consigne + '\n' : ''}${text ? 'Notes tapées par l\'élève :\n"""' + text.slice(0, 20000) + '"""\n' : ''}${nImages ? nImages + ' photo(s) de ses notes sont jointes.\n' : ''}
+${ch ? ctxRules(ch) : consigne ? 'IMPORTANT : le prof a dit de NE PAS apprendre ceci, ne crée AUCUN contenu dessus : ' + consigne + '\n' : ''}${text ? 'Notes tapées par l\'élève :\n"""' + text.slice(0, 20000) + '"""\n' : ''}${nImages ? nImages + ' photo(s) de ses notes sont jointes.\n' : ''}
 ${RULES}
 Format :
 ${SCHEMA}`;
@@ -115,18 +155,216 @@ ${SCHEMA}`;
 export function promptMore(ch, matiere, kind) {
   const p = ch.pack;
   const want = kind === 'ex'
-    ? '10 nouveaux "exercices" variés (autres valeurs, autres situations, tous les types d\'exercices du cours), du niveau 1 au niveau 3, avec "methode" et "correction" détaillées, et des tableaux vides pour le reste'
+    ? 'jusqu\'à 10 nouveaux "exercices" variés (autres valeurs, autres situations, tous les types d\'exercices du cours), du niveau 1 au niveau 3, avec "methode" et "correction" détaillées, et des tableaux vides pour le reste'
     : kind === 'daily'
-    ? '6 nouveaux "qcm" et 4 nouveaux "vf" sur des points du cours encore peu ou pas interrogés (angles différents, pièges classiques, applications), et des tableaux vides pour le reste'
-    : `12 nouveaux "qcm", 8 nouveaux "vf"${p.exercices.length ? ', 6 nouveaux "exercices"' : ''}, et des tableaux vides pour le reste`;
+    ? 'jusqu\'à 6 nouveaux "qcm" et 4 nouveaux "vf" sur des points du cours encore peu ou pas interrogés (angles différents, pièges classiques, applications), et des tableaux vides pour le reste'
+    : `jusqu'à 12 nouveaux "qcm", 8 nouveaux "vf"${p.exercices.length ? ', 6 nouveaux "exercices"' : ''}, et des tableaux vides pour le reste`;
   return `Tu aides un élève français à réviser le chapitre « ${ch.titre} » (${matiere}).
-Cours de l'élève : ${JSON.stringify({ resume: p.resume, formules: p.formules, vocab: p.vocab }).slice(0, 24000)}
+Cours de l'élève (c'est ta SEULE source) : ${JSON.stringify({ resume: p.resume, formules: p.formules, vocab: p.vocab.map((v) => ({ terme: v.terme, def: v.def })) }).slice(0, 24000)}
 Questions qu'il a déjà (ne les répète pas, ne les reformule pas) : ${JSON.stringify({ qcm: p.qcm.map((q) => q.q), vf: p.vf.map((v) => v.a), exercices: p.exercices.map((e) => e.enonce.slice(0, 80)) }).slice(0, 12000)}
-Crée ${want}. Reste strictement dans ce cours.${ch.consigne ? '\nIMPORTANT : le prof a dit de NE PAS apprendre ceci, ne crée AUCUNE question dessus : ' + ch.consigne : ''}
-${RULES}
+Crée ${want}. Reste STRICTEMENT dans ce cours : si tu ne trouves plus de question nouvelle et vraie, renvoie-en moins. "src" = le passage du cours ci-dessus qui prouve la réponse.
+${ctxRules(ch)}${RULES}
 Format :
 ${SCHEMA}`;
 }
+
+/* ---------- 🛡️ Contrôle qualité de ce que l'IA a créé ---------- */
+// Contrôles automatiques, sans IA : doublons, choix identiques, réponse donnée dans la question,
+// définition qui répète le mot, mot absent des notes tapées, vocabulaire verrouillé…
+export function sanitize(add, { existing, text, ch } = {}) {
+  const dropped = [];
+  const drop = (kind, label, why) => { dropped.push({ kind, label: stripTags(label).slice(0, 140), why }); return false; };
+  const seen = new Set();
+  const ex = existing || {};
+  (ex.vocab || []).forEach((v) => seen.add('v' + norm(v.terme)));
+  (ex.qcm || []).forEach((q) => seen.add('q' + norm(q.q)));
+  (ex.vf || []).forEach((f) => seen.add('f' + norm(f.a)));
+  (ex.exercices || []).forEach((e) => seen.add('e' + norm(e.enonce)));
+  const once = (k) => { if (seen.has(k)) return false; seen.add(k); return true; };
+  const nText = text ? ' ' + norm(text) + ' ' : '';
+  const locked = ch && ch.voc && ch.voc.locked;
+  const out = { ...add };
+  out.vocab = (add.vocab || []).filter((v) => {
+    if (locked) return drop('vocab', v.terme, 'ta liste de vocabulaire est verrouillée');
+    const t = norm(v.terme), d = norm(v.def);
+    if (!t || !d || t === d) return drop('vocab', v.terme, 'définition vide');
+    if (d.length < 3) return drop('vocab', v.terme, 'définition trop courte');
+    if (!(ch && ch.voc && ch.voc.lang) && t.length > 3 && (' ' + d + ' ').includes(' ' + t + ' ') && d.split(' ').length < t.split(' ').length + 4) return drop('vocab', v.terme, 'la définition répète juste le mot');
+    if (nText && t.length > 2 && !nText.includes(' ' + t.split(' ')[0])) return drop('vocab', v.terme, "ce mot n'est pas dans tes notes");
+    if (!once('v' + t)) return drop('vocab', v.terme, 'déjà dans tes fiches');
+    return true;
+  });
+  out.qcm = (add.qcm || []).filter((q) => {
+    const ch2 = q.choix.map((c) => norm(c));
+    if (new Set(ch2).size < ch2.length) {
+      // choix en double : on enlève les doubles (si la bonne réponse est en double, la question ne veut rien dire)
+      const good = ch2[q.bonne];
+      if (ch2.filter((c) => c === good).length > 1) return drop('qcm', q.q, 'la bonne réponse est aussi une mauvaise réponse');
+      const idx = []; ch2.forEach((c, i) => { if (!idx.some((j) => ch2[j] === c)) idx.push(i); });
+      const choix = idx.map((i) => q.choix[i]); const bonne = idx.findIndex((i) => ch2[i] === good);
+      if (choix.length < 3) return drop('qcm', q.q, 'réponses en double');
+      q.choix = choix; q.bonne = bonne;
+    }
+    if (q.choix.some((c) => !norm(c))) return drop('qcm', q.q, 'réponse vide');
+    const good = norm(q.choix[q.bonne]);
+    if (good.length > 4 && norm(q.q).includes(good)) return drop('qcm', q.q, 'la réponse est écrite dans la question');
+    if (!once('q' + norm(q.q))) return drop('qcm', q.q, 'question en double');
+    return true;
+  });
+  out.vf = (add.vf || []).filter((f) => {
+    if (norm(f.a).length < 8) return drop('vf', f.a, 'affirmation incomplète');
+    if (!once('f' + norm(f.a))) return drop('vf', f.a, 'affirmation en double');
+    return true;
+  });
+  out.exercices = (add.exercices || []).filter((e) => {
+    if (!e.reponse && !e.correction) return drop('exercices', e.enonce, 'pas de réponse ni de correction');
+    if (!once('e' + norm(e.enonce))) return drop('exercices', e.enonce, 'exercice en double');
+    return true;
+  });
+  return { pack: out, dropped };
+}
+
+// Deuxième passage : l'IA relit ce qu'elle vient de créer, en le comparant aux notes, et signale ce qui est faux
+export function checkList(add) {
+  const l = [];
+  add.vocab.forEach((v, i) => l.push({ id: 'v' + i, mot: stripTags(v.terme), def: stripTags(v.def) }));
+  add.qcm.forEach((q, i) => l.push({ id: 'q' + i, q: stripTags(q.q), reponse: stripTags(q.choix[q.bonne]), autres: q.choix.filter((_, j) => j !== q.bonne).map(stripTags) }));
+  add.vf.forEach((f, i) => l.push({ id: 'f' + i, affirmation: stripTags(f.a), valeur: f.vrai ? 'VRAI' : 'FAUX' }));
+  add.exercices.forEach((e, i) => l.push({ id: 'e' + i, enonce: stripTags(e.enonce).slice(0, 400), reponse: e.reponse + (e.unite ? ' ' + e.unite : '') }));
+  return l;
+}
+export function promptCheck({ ch, matiere, text, nImages, course, list }) {
+  return `Tu es un professeur très rigoureux. Un autre assistant a créé des fiches et des questions de révision pour un élève (${matiere}, chapitre « ${ch.titre} »).
+${S_.profil && S_.profil.classe ? `L'élève est en ${S_.profil.classe}.\n` : ''}${nImages ? `Les ${nImages} photo(s) jointes sont les notes de l'élève : c'est la SEULE référence.\n` : ''}${text ? 'Notes tapées par l\'élève (référence) :\n"""' + text.slice(0, 15000) + '"""\n' : ''}${course ? 'Cours de l\'élève (référence) : ' + course.slice(0, 20000) + '\n' : ''}${ch.focus ? `À apprendre seulement : ${ch.focus}\n` : ''}${ch.consigne ? `À NE PAS apprendre : ${ch.consigne}\n` : ''}
+Éléments créés : ${JSON.stringify(list).slice(0, 30000)}
+Vérifie CHAQUE élément avec la référence. Signale-le s'il est :
+- "faux" : la réponse indiquée est fausse, ou une autre réponse proposée est aussi juste, ou la définition / traduction est inexacte ;
+- "hors-cours" : il porte sur quelque chose qui n'est pas dans la référence (culture générale, détail inventé) ou que l'élève ne doit pas apprendre ;
+- "ambigu" : la question est mal posée, on ne peut pas savoir ce qui est attendu ;
+- "inutile" : mot banal qui n'est pas du vocabulaire du cours, ou question sans intérêt.
+Ne signale PAS un élément juste et utile. Sois exigeant mais honnête.
+Réponds UNIQUEMENT en JSON : {"bad":[{"id":"q3","pb":"faux","why":"explication en 10 mots"}]}`;
+}
+// Retire du lot les éléments signalés par la relecture
+export function applyCheck(add, r) {
+  const bad = {}; const dropped = [];
+  ((r && r.bad) || []).forEach((b) => { if (b && b.id) bad[String(b.id)] = b; });
+  const f = (arr, letter, kind, lab) => arr.filter((x, i) => {
+    const b = bad[letter + i];
+    if (!b) return true;
+    dropped.push({ kind, label: stripTags(lab(x)).slice(0, 140), why: `${b.pb || 'douteux'}${b.why ? ' : ' + b.why : ''}`, item: x });
+    return false;
+  });
+  return {
+    pack: { ...add, vocab: f(add.vocab, 'v', 'vocab', (x) => x.terme), qcm: f(add.qcm, 'q', 'qcm', (x) => x.q), vf: f(add.vf, 'f', 'vf', (x) => x.a), exercices: f(add.exercices, 'e', 'exercices', (x) => x.enonce) },
+    dropped,
+  };
+}
+// Garde la trace de ce qui a été retiré (on peut le remettre depuis le Bilan)
+export function noteRejected(ch, dropped) {
+  if (!dropped.length) return;
+  ch.rejected = [...dropped.map((d) => ({ ...d, at: Date.now() })), ...(ch.rejected || [])].slice(0, 60);
+}
+export function restoreRejected(ch, k) {
+  const d = (ch.rejected || [])[k];
+  if (!d || !d.item) return false;
+  ch.pack[d.kind] = [...(ch.pack[d.kind] || []), { ...d.item, me: true }];
+  ch.rejected.splice(k, 1);
+  return true;
+}
+
+/* ---------- Retirer un élément sans décaler la progression des autres ---------- */
+const LET = { vocab: 'v', qcm: 'q', vf: 'f' };
+export function removeAt(ch, kind, idx) {
+  const arr = ch.pack[kind]; if (!arr || idx < 0 || idx >= arr.length) return;
+  arr.splice(idx, 1);
+  const L = LET[kind];
+  const shift = (obj) => {
+    if (!obj) return obj;
+    const o = {};
+    Object.keys(obj).forEach((k) => {
+      if (L && k[0] === L && /^\d+$/.test(k.slice(1))) { const n = +k.slice(1); if (n === idx) return; o[L + (n > idx ? n - 1 : n)] = obj[k]; }
+      else if (!L && kind === 'exercices' && /^\d+$/.test(k)) { const n = +k; if (n === idx) return; o[n > idx ? n - 1 : n] = obj[k]; }
+      else o[k] = obj[k];
+    });
+    return o;
+  };
+  if (L) { ch.srs = shift(ch.srs); ch.skip = shift(ch.skip); ch.why = shift(ch.why); }
+  else if (kind === 'exercices') ch.exoOk = shift(ch.exoOk);
+}
+// ↩️ Annule le dernier ajout de l'IA (tous les éléments du même lot)
+export function lastBatch(ch) {
+  const all = ['vocab', 'qcm', 'vf', 'exercices'].flatMap((k) => (ch.pack[k] || []).map((x) => x.b).filter(Boolean));
+  if (!all.length) return null;
+  const b = (ch.batches || []).slice(-1)[0];
+  const id = b && all.includes(b.id) ? b.id : null;
+  if (!id) return null;
+  return { id, n: all.filter((x) => x === id).length, label: b.label, at: b.at };
+}
+export function undoBatch(ch, id) {
+  let n = 0;
+  ['vocab', 'qcm', 'vf', 'exercices'].forEach((k) => {
+    for (let i = (ch.pack[k] || []).length - 1; i >= 0; i--) if (ch.pack[k][i].b === id) { removeAt(ch, k, i); n++; }
+  });
+  ch.batches = (ch.batches || []).filter((b) => b.id !== id);
+  if (ch.review === id) delete ch.review;
+  return n;
+}
+// Marque les éléments d'un lot (pour le tri rapide et l'annulation)
+export function tagBatch(add, id) { ['vocab', 'qcm', 'vf', 'exercices'].forEach((k) => (add[k] || []).forEach((x) => { x.b = id; })); return add; }
+export function startBatch(ch, id, label) {
+  ch.batches = [...(ch.batches || []).filter((b) => b.id !== id), { id, label, at: Date.now() }].slice(-10);
+}
+// Éléments d'un lot encore à trier
+export function batchItems(ch, id) {
+  return items(ch, true).filter((it) => it.x.b === id);
+}
+
+/* ---------- 📒 Listes de vocabulaire ---------- */
+// « mot = traduction », « mot : définition », « mot - sens », « mot<TAB>sens », une ligne par mot
+export function parseVocabText(t) {
+  const out = [];
+  String(t || '').split(/\r?\n/).forEach((line) => {
+    const l = line.replace(/^\s*(?:[-•*·]|\d+[.)])\s+/, '').trim();
+    if (!l) return;
+    const m = l.match(/^(.+?)\s*(?:\t|=|:|→|->|—|–|\s-\s|;)\s*(.+)$/);
+    if (m && m[1].trim() && m[2].trim()) out.push({ terme: m[1].trim(), def: m[2].trim() });
+    else out.push({ terme: l, def: '', bad: true });
+  });
+  return out;
+}
+export function promptVocabPhoto(lang, nImages) {
+  const L = lang && LANGS[lang] ? LANGS[lang].replace(/^\S+ /, '') : '';
+  return `Les ${nImages} photo(s) jointes montrent une LISTE DE VOCABULAIRE d'un élève français${L ? ` (${L} → français)` : ''}.
+Ta seule mission : RECOPIER cette liste, EXACTEMENT, dans l'ordre.
+- Ne rajoute AUCUN mot, n'enlève aucun mot de la liste, ne traduis rien toi-même, ne corrige pas le sens.
+- "terme" = ${L ? `le mot ou l'expression en ${L}, avec son orthographe exacte (accents, articles, « to »…)` : 'le mot ou la notion'} ; "def" = ${L ? 'la traduction française écrite à côté' : 'la définition écrite à côté'}.
+- Si un mot n'a pas de traduction / définition écrite, mets "def": "".
+- Si tu n'arrives pas à lire un mot, mets-le quand même avec "doute": true.
+- Ignore ce qui est barré et ce qui n'est pas dans la liste (titres, consignes, numéros de page).
+Réponds UNIQUEMENT en JSON : {"mots":[{"terme":"...","def":"...","doute":false}]}`;
+}
+// Compare la réponse tapée à la bonne (tolère majuscules, accents, articles, petites fautes)
+const ART = /^(?:to|the|a|an|el|la|los|las|un|una|der|die|das|ein|eine|il|lo|gli|le|les|l|une|des|du|de)\s+/;
+const lev = (a, b) => {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+};
+export function checkTyped(answer, expected, strictAccents) {
+  const clean = (x) => stripTags(x).replace(/\([^)]*\)/g, ' ');
+  const n = (x) => (strictAccents ? clean(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() : norm(clean(x))).replace(ART, '');
+  const a = n(answer);
+  if (!a) return 'vide';
+  const opts = clean(expected).split(/[\/,;]| ou /).map(n).filter(Boolean);
+  if (!opts.length) return 'faux';
+  if (opts.includes(a) || n(expected) === a) return 'ok';
+  if (strictAccents && opts.some((o) => norm(o) === norm(a))) return 'accent';
+  if (opts.some((o) => o.length >= 4 && lev(o, a) <= (o.length >= 8 ? 2 : 1))) return 'presque';
+  return 'faux';
+}
+
 export function promptCorrect(matiere, titre, x, answer) {
   return `Tu es un professeur bienveillant qui corrige un élève français. Matière : ${matiere}. Chapitre : ${titre}.
 Question : ${x.q}

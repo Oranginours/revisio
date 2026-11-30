@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useApp, H2, Txt, Btn, Row, Label, Input, Err, toast, ask } from './ui';
 import { uid, parseFr, parseTime, isArchived, toFr, COLORS, normPack, mergePack, promptNotes, promptSkip, items, guessLang } from './logic';
 import { VocabAdd } from './vocab';
+import { deleteChapterPhotos } from './photos';
 import { addJob } from './jobs';
 import { inClass, unshareChapter, syncClass } from './classe';
 import { askPermission } from './notifs';
@@ -51,7 +52,7 @@ export function MatiereForm({ id, onCreated }) {
       {m && list.length > 0 && <Btn kind="sec" style={{ marginTop: 20 }} label={`📤 Partager toute la matière (${list.length} chapitre${list.length > 1 ? 's' : ''})`} onPress={() => shareFile(list, m.nom)} />}
       {m && <Btn kind="danger" style={{ marginTop: 12 }} label={`Supprimer la matière${list.length ? ` et ses ${list.length} chapitre${list.length > 1 ? 's' : ''}` : ''}`}
         onPress={() => ask('Supprimer ?', 'Cette action est définitive.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => {
-          list.forEach((c) => delete S.chs[c.id]);
+          list.forEach((c) => { deleteChapterPhotos(c); delete S.chs[c.id]; });
           S.profil.matieres = S.profil.matieres.filter((x) => x.id !== id);
           // ne pas la recréer depuis l'emploi du temps
           S.profil.ignored = S.profil.ignored || {};
@@ -165,8 +166,8 @@ export function ChapitreForm({ mid }) {
       <Input multiline value={txt} onChangeText={(t) => { setTxt(t); setErr(''); }} placeholder="Tu peux ajouter du texte en plus des photos" />
       <Label>🎯 À apprendre SEULEMENT (facultatif)</Label>
       <Input value={focus} onChangeText={setFocus} placeholder="Ex. : seulement les mots en gras et les dates encadrées" />
-      <Label>🚫 Ce que le prof a dit de ne PAS apprendre (facultatif)</Label>
-      <Input value={consigne} onChangeText={setConsigne} placeholder="Ex. : pas les dates des croisades, pas le doc 3" />
+      <Label>🚫 Hors programme (facultatif)</Label>
+      <Input value={consigne} onChangeText={setConsigne} placeholder="Ex. : les dates des croisades, la partie III" />
       </>}
       <Err>{err}</Err>
       {!isVoc && <Txt muted style={{ marginTop: 10 }}>Pas encore de notes ? Laisse photos et texte vides : le chapitre est créé, tu ajouteras tes cours plus tard (📷 Notes).</Txt>}
@@ -225,7 +226,7 @@ export function ChSettings({ id }) {
     ch.titre = titre.trim(); ch.ds = iso; ch.matiereId = mat; ch.consigne = consigne.trim(); ch.focus = focus.trim(); commit(); reschedule(S); setModal(null);
   };
   const clean = async () => {
-    if (!consigne.trim()) return setErr("Écris d'abord ce que le prof a dit de ne pas apprendre.");
+    if (!consigne.trim()) return setErr("Écris d'abord ce qui est hors programme.");
     if (!S.settings.apiKey) return setErr('Ajoute une clé IA dans ⚙️ Réglages.');
     ch.consigne = consigne.trim();
     try {
@@ -246,7 +247,7 @@ export function ChSettings({ id }) {
       <Row>{S.profil.matieres.map((m) => <Btn key={m.id} small kind={m.id === mat ? 'pri' : 'sec'} label={m.nom} onPress={() => setMat(m.id)} />)}</Row>
       <Label>🎯 À apprendre SEULEMENT</Label>
       <Input multiline style={{ minHeight: 60 }} value={focus} onChangeText={setFocus} placeholder="Ex. : seulement la leçon 2 et le vocabulaire encadré (vide = tout le cours)" />
-      <Label>🚫 Ce que le prof a dit de ne PAS apprendre</Label>
+      <Label>🚫 Hors programme</Label>
       <Input multiline style={{ minHeight: 70 }} value={consigne} onChangeText={(t) => { setConsigne(t); setErr(''); }} placeholder="Ex. : pas la partie sur Tolède, pas les dates sauf 476 et 622" />
       {inClass() && !ch.cls && (
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14 }}>
@@ -265,7 +266,7 @@ export function ChSettings({ id }) {
         <Btn kind="ghost" label="Remettre ma progression à zéro" onPress={() => { ch.srs = {}; ch.auto = {}; commit(); setModal(null); }} />
         <Btn kind="danger" label="Supprimer le chapitre" onPress={() => ask('Supprimer ce chapitre ?', 'Les fiches, les questions et ta progression seront effacées.', [
           { text: 'Annuler', style: 'cancel' },
-          { text: 'Supprimer', style: 'destructive', onPress: () => { delete S.chs[id]; commit(); reschedule(S); setModal(null); go({ name: 'home' }); } },
+          { text: 'Supprimer', style: 'destructive', onPress: () => { deleteChapterPhotos(S.chs[id]); delete S.chs[id]; commit(); reschedule(S); setModal(null); go({ name: 'home' }); } },
         ])} />
       </View>
     </View>

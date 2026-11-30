@@ -273,7 +273,7 @@ function Play({ lvl, mode, quit }) {
         <Card style={{ alignItems: 'center' }}>
           <Pop trigger={1}><Text style={{ fontSize: 64 }}>{chrono ? (score >= 15 ? '🚀' : score >= 8 ? '🔥' : '💪') : score === N_Q ? '🏆' : great ? '🔥' : '💪'}</Text></Pop>
           <Text style={{ color: C.ink, fontSize: 40, fontWeight: '900' }}>{chrono ? score : `${score}/${N_Q}`}</Text>
-          <Txt muted center>{chrono ? `bonnes réponses en 60 s · record : ${best || score}` : great ? 'Bien joué !' : `Encore un effort : ${UNLOCK}/${N_Q} pour valider le niveau.`}</Txt>
+          <Txt muted center>{chrono ? `bonnes réponses en 60 s · record : ${best || score}` : great ? 'Niveau validé.' : `Encore un effort : ${UNLOCK}/${N_Q} pour valider le niveau.`}</Txt>
           <Text style={{ color: L.color, fontWeight: '900', marginTop: 6 }}>+{score * 3 * L.mult} XP</Text>
         </Card>
         <Btn label="🔁 Rejouer" onPress={() => { setEnd(false); setI(0); scoreRef.current = 0; setScore(0); setCombo(0); setRes(null); setTyped(''); setQ(newQ(lvl)); endRef.current = Date.now() + 60000; setLeft(60); }} />

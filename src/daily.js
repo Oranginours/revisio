@@ -42,11 +42,12 @@ export async function dailyFresh(force) {
           add = { ...add, vocab: [], exercices: [] };
           const b = 'd' + uid();
           add = await quality({ id: b }, ch, add, { existing: ch.pack, matiere: matName(ch), course: courseText(ch) });
-          if (add.qcm.length + add.vf.length) startBatch(ch, b, 'Questions du jour');
+          if (add.qcm.length + add.vf.length + add.defs.length) startBatch(ch, b, 'Questions du jour');
           add.qcm.forEach((q) => { q.nv = t; });
           add.vf.forEach((q) => { q.nv = t; });
-          const n = add.qcm.length + add.vf.length;
-          if (n) { ch.pack = mergePack(ch.pack, { qcm: add.qcm, vf: add.vf }); added += n; }
+          add.defs.forEach((q) => { q.nv = t; });
+          const n = add.qcm.length + add.vf.length + add.defs.length;
+          if (n) { ch.pack = mergePack(ch.pack, { defs: add.defs, qcm: add.qcm, vf: add.vf }); added += n; }
         }
         ch.freshAt = Date.now(); ok++;
         names.push(matName(ch) || ch.titre);

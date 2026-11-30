@@ -21,7 +21,7 @@ export const canDefi = (ch) => ch && ch.pack && ((ch.pack.qcm || []).length + (c
 export function createDefi(ch) {
   const p = ch.pack;
   const qs = [
-    ...(p.qcm || []).map((x) => {
+    ...(p.qcm || []).filter((x) => !(x.bonnes && x.bonnes.length > 1)).map((x) => {
       const opts = shuffle(x.choix.map((c, i) => ({ c: stripTags(c), ok: i === x.bonne })));
       return { q: stripTags(x.q), c: opts.map((o) => o.c), a: opts.findIndex((o) => o.ok), e: stripTags(x.expl || '') };
     }),
@@ -156,7 +156,7 @@ export function DefiPlay({ id }) {
           </View>
           {pick !== null && (
             <Fb ok={pick === q.a}>
-              <Txt bold>{pick === q.a ? 'Bien joué !' : `C'était : ${q.c[q.a]}`}</Txt>
+              <Txt bold>{pick === q.a ? 'Bonne réponse.' : `C'était : ${q.c[q.a]}`}</Txt>
               {q.e ? <Txt muted>{q.e}</Txt> : null}
             </Fb>
           )}

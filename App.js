@@ -14,6 +14,7 @@ import { Progres } from './src/progres-screen';
 import { Search } from './src/search';
 import { Devoirs, todoCount, fetchHomework } from './src/devoirs';
 import { DefiPlay } from './src/defi';
+import { PhotosScreen } from './src/photos';
 import { dailyFresh } from './src/daily';
 import { resumeJobs, retryWaiting } from './src/jobs';
 import { fetchEntHomework } from './src/skolengo';
@@ -86,6 +87,7 @@ export default function App() {
   if (v.name === 'session') { title = v.mode === 'chapitre' && S.chs[v.chId] ? '🎯 ' + S.chs[v.chId].titre : sessionTitle(v.mode); screen = <Session mode={v.mode} mats={v.mats} chId={v.chId} />; }
   if (v.name === 'tool') { title = TOOL_TITLES[v.tool] || 'Outil'; screen = <Tool tool={v.tool} mats={v.mats} />; }
   if (v.name === 'ch') { title = S.chs[v.id].titre; screen = <Chapter id={v.id} tab={v.tab} setTab={(t) => setView({ ...v, tab: t })} />; }
+  if (v.name === 'photos' && S.chs[v.id]) { title = '🖼️ ' + S.chs[v.id].titre; screen = <PhotosScreen id={v.id} />; }
   if (v.name === 'settings') { title = 'Réglages'; screen = <Settings />; }
   if (v.name === 'progres') { title = 'Mes progrès'; screen = <Progres />; }
   if (v.name === 'search') { title = 'Rechercher'; screen = <Search />; }

@@ -139,9 +139,9 @@ export function Opt({ label, state, onPress, center, letter }) {
     if (state === 'wrong') Animated.sequence([-8, 8, -6, 6, 0].map((x) => Animated.timing(shake, { toValue: x, duration: 55, useNativeDriver: true }))).start();
     if (state === 'good') { pop.setValue(0.94); Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 16 }).start(); }
   }, [state]);
-  const bg = state === 'good' ? C.okSoft : state === 'wrong' ? C.badSoft : C.card;
-  const bc = state === 'good' ? C.ok : state === 'wrong' ? C.bad : C.line;
-  const badgeBg = state === 'good' ? C.ok : state === 'wrong' ? C.bad : C.priSoft;
+  const bg = state === 'good' ? C.okSoft : state === 'wrong' ? C.badSoft : state === 'sel' ? C.priSoft : C.card;
+  const bc = state === 'good' ? C.ok : state === 'wrong' ? C.bad : state === 'sel' ? C.pri : C.line;
+  const badgeBg = state === 'good' ? C.ok : state === 'wrong' ? C.bad : state === 'sel' ? C.pri : C.priSoft;
   return (
     <Animated.View style={[center && { flex: 1 }, { transform: [{ translateX: shake }, { scale: Animated.multiply(pop, sc.style.transform[0].scale) }] }]}>
       <Pressable onPress={onPress} onPressIn={sc.onPressIn} onPressOut={sc.onPressOut}

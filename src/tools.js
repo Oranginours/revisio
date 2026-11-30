@@ -4,7 +4,7 @@ import { DefiPicker, DefiList } from './defi';
 import { Maths } from './maths';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Card, H2, Txt, Btn, Row, Chip, Opt, Fb, Progress, Input, Rich, Note } from './ui';
-import { shuffle, items, grade, randomItems, errorItems, buildCloze, norm, stripTags, num, today, pickPhrase } from './logic';
+import { shuffle, items, grade, randomItems, errorItems, buildCloze, norm, stripTags, num, today, pickPhrase, goods, checkKeywords } from './logic';
 import { S, commit, matOf, activeChs } from './store';
 import { scheduleTimer, cancelTimer } from './notifs';
 
@@ -93,12 +93,12 @@ function Eclair({ mats }) {
     return () => clearInterval(iv);
   }, [st]);
   useEffect(() => { if (st === 'end' && sc > (S.profil.best.eclair || 0)) { S.profil.best.eclair = sc; commit(); } }, [st]);
-  const start = () => { const l = randomItems(selChs(mats), 300, ['q', 'f']); if (!l.length) return; setList(l); setI(0); setSc(0); setLeft(60); endRef.current = Date.now() + 60000; setSt('run'); };
+  const start = () => { const l = randomItems(selChs(mats), 300, ['q', 'f']).filter((o) => !(o.x.bonnes && o.x.bonnes.length > 1)); if (!l.length) return; setList(l); setI(0); setSc(0); setLeft(60); endRef.current = Date.now() + 60000; setSt('run'); };
   if (st === 'ready' || !list.length) return (
     <Card style={{ alignItems: 'center' }}>
       <Txt center>Un maximum de bonnes réponses en 60 secondes. Pas de correction : on enchaîne !</Txt>
       <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink, marginVertical: 12 }}>Record : {S.profil.best.eclair || 0}</Text>
-      <Btn label="C'est parti !" onPress={start} />
+      <Btn label="Commencer" onPress={start} />
       {st !== 'ready' && <Txt muted style={{ marginTop: 8 }}>Pas de questions dans ces matières.</Txt>}
     </Card>
   );
@@ -121,7 +121,7 @@ function Eclair({ mats }) {
       <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}><Text style={{ fontSize: 28, fontWeight: '800', color: left <= 10 ? C.bad : C.ink }}>⏱️ {left}</Text><Text style={{ fontSize: 22, fontWeight: '800', color: C.ok }}>✓ {sc}</Text></Row>
       <Progress value={(left / 60) * 100} color={left <= 10 ? C.bad : C.pri} />
       <Card style={{ borderColor: flash === 'ok' ? C.ok : flash === 'bad' ? C.bad : C.line, borderWidth: flash ? 3 : 1 }}>
-        <Rich style={{ fontWeight: '700', marginBottom: 8 }}>{pickPhrase(it.t === 'q' ? x.q : x.a, x.variantes)}</Rich>
+        <Rich style={{ fontWeight: '700', marginBottom: 8 }}>{it.t === 'q' ? pickPhrase(x.q, x.variantes) : x.a}</Rich>
         {it.t === 'q'
           ? x.choix.map((c, k) => <Opt key={k} label={c} onPress={() => answer(k === x.bonne)} />)
           : <Row style={{ flexWrap: 'nowrap' }}><Opt center label="Vrai" onPress={() => answer(x.vrai)} /><Opt center label="Faux" onPress={() => answer(!x.vrai)} /></Row>}
@@ -205,6 +205,7 @@ function Exam({ mats }) {
   const [i, setI] = useState(0);
   const [res, setRes] = useState([]);
   const [val, setVal] = useState('');
+  const [sel, setSel] = useState([]);
   const order = React.useMemo(() => (qs[i] && qs[i].t === 'q' ? shuffle(qs[i].x.choix.map((_, k) => k)) : []), [qs, i]);
   const finished = !!ch && qs.length > 0 && i >= qs.length;
   const note = finished ? Math.round((res.filter((r) => r.ok).length / qs.length) * 40) / 2 : 0;
@@ -213,10 +214,11 @@ function Exam({ mats }) {
     const sk = c.skip || {};
     const q = shuffle(c.pack.qcm.map((x, k) => ({ t: 'q', x, id: 'q' + k })).filter((o) => !sk[o.id]));
     const f = shuffle(c.pack.vf.map((x, k) => ({ t: 'f', x, id: 'f' + k })).filter((o) => !sk[o.id]));
+    const d = shuffle((c.pack.defs || []).map((x, k) => ({ t: 'd', x, id: 'd' + k })).filter((o) => !sk[o.id]));
     const e = shuffle(c.pack.exercices.filter((x) => x.numerique)).slice(0, 4).map((x) => ({ t: 'e', x }));
-    let l = [...q.slice(0, 8), ...f.slice(0, 6), ...e];
-    l = [...l, ...q.slice(8), ...f.slice(6)].slice(0, 20);
-    setCh(c); setQs(shuffle(l).map((o) => ({ ...o, phrase: o.t === 'e' ? o.x.enonce : pickPhrase(o.t === 'q' ? o.x.q : o.x.a, o.x.variantes) }))); setI(0); setRes([]); setVal('');
+    let l = [...q.slice(0, 7), ...f.slice(0, 4), ...d.slice(0, 5), ...e];
+    l = [...l, ...q.slice(7), ...d.slice(5), ...f.slice(4)].slice(0, 20);
+    setCh(c); setQs(shuffle(l).map((o) => ({ ...o, phrase: o.t === 'e' ? o.x.enonce : o.t === 'q' ? pickPhrase(o.x.q, o.x.variantes) : o.t === 'd' ? o.x.q : o.x.a }))); setI(0); setRes([]); setVal(''); setSel([]);
   };
   if (!ch) return (
     <Card>
@@ -238,7 +240,7 @@ function Exam({ mats }) {
         {wrong.length > 0 && <Card><H2>À revoir</H2>{wrong.map((r, k) => (
           <View key={k} style={{ paddingVertical: 8, borderTopWidth: k ? 1 : 0, borderColor: C.line }}>
             <Rich style={{ fontWeight: '700' }}>{r.q.t === 'q' ? r.q.x.q : r.q.t === 'f' ? r.q.x.a : r.q.x.enonce}</Rich>
-            <Rich style={{ color: C.ok, marginTop: 4 }}>{'✔ ' + (r.q.t === 'q' ? r.q.x.choix[r.q.x.bonne] : r.q.t === 'f' ? (r.q.x.vrai ? 'Vrai' : 'Faux') : r.q.x.reponse + ' ' + r.q.x.unite)}</Rich>
+            <Rich style={{ color: C.ok, marginTop: 4 }}>{'✔ ' + (r.q.t === 'q' ? goods(r.q.x).map((k) => r.q.x.choix[k]).join(' + ') : r.q.t === 'f' ? (r.q.x.vrai ? 'Vrai' : 'Faux' + (r.q.x.corr ? ' · ' + r.q.x.corr : '')) : r.q.t === 'd' ? r.q.x.rep : r.q.x.reponse + ' ' + r.q.x.unite)}</Rich>
             {(r.q.x.expl || r.q.x.correction) ? <Rich style={{ color: C.muted, fontSize: 14, marginTop: 2 }}>{r.q.x.expl || r.q.x.correction}</Rich> : null}
           </View>
         ))}</Card>}
@@ -246,13 +248,21 @@ function Exam({ mats }) {
     );
   }
   const q = qs[i];
-  const answer = (ok) => { if (q.t !== 'e') grade(ch, q.id, ok); setRes([...res, { q, ok }]); setI(i + 1); setVal(''); commit(); };
+  const answer = (ok) => { if (q.t !== 'e') grade(ch, q.id, ok); setRes([...res, { q, ok }]); setI(i + 1); setVal(''); setSel([]); commit(); };
+  const G = q.t === 'q' ? goods(q.x) : [];
+  const multi = q.t === 'q' && (G.length > 1 || S.settings.diff === 'exigeant');
   return (
     <Card>
       <Progress value={(i / qs.length) * 100} />
       <Txt muted>Question {i + 1} / {qs.length}</Txt>
       <Rich style={{ fontWeight: '700', marginVertical: 10 }}>{q.phrase}</Rich>
-      {q.t === 'q' && order.map((k) => <Opt key={k} label={q.x.choix[k]} onPress={() => answer(k === q.x.bonne)} />)}
+      {q.t === 'q' && multi && <Txt muted style={{ fontSize: 12 }}>☑️ Une ou plusieurs réponses</Txt>}
+      {q.t === 'q' && order.map((k) => <Opt key={k} label={q.x.choix[k]} state={sel.includes(k) ? 'sel' : null} onPress={() => (multi ? setSel(sel.includes(k) ? sel.filter((j) => j !== k) : [...sel, k]) : answer(G.includes(k)))} />)}
+      {q.t === 'q' && multi && <Btn label="Valider" disabled={!sel.length} style={{ marginTop: 8, alignSelf: 'flex-start' }} onPress={() => answer(sel.length === G.length && sel.every((k) => G.includes(k)))} />}
+      {q.t === 'd' && <View>
+        <Input multiline style={{ minHeight: 80 }} value={val} onChangeText={setVal} placeholder="Ta réponse, avec les mots précis du cours" />
+        <Btn label="Valider" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={() => answer(checkKeywords(val, q.x.mots, q.x.min).ok)} />
+      </View>}
       {q.t === 'f' && <Row style={{ flexWrap: 'nowrap' }}><Opt center label="Vrai" onPress={() => answer(q.x.vrai)} /><Opt center label="Faux" onPress={() => answer(!q.x.vrai)} /></Row>}
       {q.t === 'e' && <View>
         <Row style={{ flexWrap: 'nowrap' }}><Input style={{ flex: 1 }} value={val} onChangeText={setVal} keyboardType="decimal-pad" placeholder="Ta réponse" />{q.x.unite ? <Rich style={{ fontWeight: '700' }}>{q.x.unite}</Rich> : null}</Row>

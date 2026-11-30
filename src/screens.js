@@ -4,10 +4,12 @@ import { View, Text, Pressable, Alert, Switch, Linking, ScrollView } from 'react
 import * as Updates from 'expo-updates';
 import { useApp, Card, H2, Txt, Btn, Row, Chip, Dot, DsBadge, Progress, Label, Input, Err, IconBtn, FadeIn, Pop, toast, ACCENTS, makeTheme, ask, isWeb } from './ui';
 import { planFor, today, addDays, diffDays, fmtDate, longDate, dayLetter, isArchived, items, mastery, grade, buildSession, randomItems, errorItems, dsInfo, normPack, mergePack, promptMore, promptVariants, applyVariants } from './logic';
-import { ReviewBanner, QualitySettings } from './quality';
+import { ReviewBanner, QualitySettings, AnswerSettings } from './quality';
 import { gemini, PROVIDERS, providerOf, keyList, syncKeys } from './ai';
 import { askPermission, reschedule, testNotification } from './notifs';
-import { Item, skipItem, TCours, TFiches, TPractice, TOrdre, TExos, TRedac, TBilan } from './tabs';
+import { Item } from './item';
+import { TCours } from './cours';
+import { skipItem, TFiches, TPractice, TOrdre, TExos, TRedac, TBilan } from './tabs';
 import { S, commit, matOf, activeChs } from './store';
 import { MatiereForm, ChapitreForm, AddNotesForm, ChSettings, loadExamples } from './forms';
 import { ImportForm, ShareChoice, exportBackup, importBackup } from './share';
@@ -305,6 +307,10 @@ function SessionSetup() {
       <H2>Qu'est-ce qu'on révise ?</H2>
       <Txt muted>Touche les matières voulues (rien de coché = toutes).</Txt>
       <Row style={{ marginVertical: 12 }}>{S.profil.matieres.map((m) => <Btn key={m.id} small kind={mats.includes(m.id) ? 'pri' : 'sec'} label={m.nom} onPress={() => toggle(m.id)} />)}</Row>
+      <Txt muted style={{ fontSize: 13 }}>Façon de répondre</Txt>
+      <Row style={{ marginTop: 6, marginBottom: 12 }}>
+        {[['auto', '📈 Progressive'], ['tete', '🧠 Sans QCM'], ['qcm', '☑️ Avec choix']].map(([k, l]) => <Btn key={k} small kind={(S.settings.answer || 'auto') === k ? 'pri' : 'sec'} label={l} onPress={() => { S.settings.answer = k; commit(); setMats([...mats]); }} />)}
+      </Row>
       <View style={{ gap: 10 }}>
         <Btn label={`📅 Session du jour (${n} questions)`} disabled={!n} onPress={() => { setModal(null); go({ name: 'session', mode: 'jour', mats }); }} />
         <Txt muted>Les questions à revoir aujourd'hui, plus de questions pour les DS proches.</Txt>
@@ -338,7 +344,7 @@ export function Session({ mode, mats, chId }) {
   };
   if (ended) {
     const p = Math.round((st.ok / st.list.length) * 100);
-    const msg = p >= 90 ? 'Incroyable 🤩' : p >= 70 ? 'Très bien joué 💪' : p >= 50 ? 'Pas mal du tout 👍' : 'Chaque erreur compte 🌱';
+    const msg = p >= 90 ? 'Excellent' : p >= 70 ? 'Très bien' : p >= 50 ? 'Correct' : 'À retravailler';
     return (
       <FadeIn>
         <View style={{ backgroundColor: C.pri, borderRadius: 24, padding: 24, alignItems: 'center' }}>
@@ -374,8 +380,8 @@ export function Session({ mode, mats, chId }) {
       <FadeIn key={st.i}>
         <Card>
           <Item it={it}
-            onGrade={(ok) => {
-              grade(it.ch, it.id, ok); commit();
+            onGrade={(ok, half) => {
+              grade(it.ch, it.id, ok, half); commit();
               if (ok) { st.ok++; st.combo++; st.best = Math.max(st.best, st.combo); } else { st.combo = 0; if (!st.again[it.id]) { st.again[it.id] = 1; st.list.push(it); } }
               setSt({ ...st });
             }}
@@ -388,11 +394,11 @@ export function Session({ mode, mats, chId }) {
 }
 
 /* ================= Chapitre ================= */
-const TABS = [['cours', '📘 Cours'], ['fiches', '🃏 Fiches'], ['quiz', '❓ Quiz'], ['vf', '⚖️ Vrai/faux'], ['ordre', '🔢 Ordre'], ['exos', '✏️ Exos'], ['redac', '📝 Rédaction'], ['bilan', '✅ Bilan']];
+const TABS = [['cours', '📘 Cours'], ['fiches', '🃏 Fiches'], ['defs', '✍️ Définitions'], ['quiz', '❓ Quiz'], ['vf', '⚖️ Vrai/faux'], ['ordre', '🔢 Ordre'], ['exos', '✏️ Exos'], ['redac', '📝 Rédaction'], ['bilan', '✅ Bilan']];
 export function Chapter({ id, tab, setTab }) {
   const { C, setModal, runAI, go } = useApp();
   const ch = S.chs[id], m = matOf(ch), p = ch.pack;
-  const tabs = TABS.filter(([k]) => (k === 'ordre' ? p.ordres.length : k === 'redac' ? p.ouvertes.length : k === 'vf' ? p.vf.length : k === 'fiches' ? true : k === 'quiz' ? p.qcm.length : true));
+  const tabs = TABS.filter(([k]) => (k === 'ordre' ? p.ordres.length : k === 'redac' ? p.ouvertes.length : k === 'vf' ? p.vf.length : k === 'fiches' ? true : k === 'quiz' ? p.qcm.length : k === 'defs' ? (p.defs || []).length || p.resume.length : true));
   const cur = tabs.some((t) => t[0] === tab) ? tab : 'cours';
   const more = (kind) => {
     if (!S.settings.apiKey) return toast("Ajoute d'abord une clé IA dans ⚙️ Réglages.", 'bad');
@@ -407,7 +413,7 @@ export function Chapter({ id, tab, setTab }) {
     addJob({ kind: 'vary', chId: ch.id });
     toast("⏳ L'IA reformule tes questions en arrière-plan");
   };
-  const Tab = { cours: TCours, fiches: TFiches, quiz: TPractice, vf: TPractice, ordre: TOrdre, exos: TExos, redac: TRedac, bilan: TBilan }[cur];
+  const Tab = { cours: TCours, fiches: TFiches, defs: TPractice, quiz: TPractice, vf: TPractice, ordre: TOrdre, exos: TExos, redac: TRedac, bilan: TBilan }[cur];
   const size = items(ch, true).length + p.exercices.length;
   const mast = mastery(ch);
   return (
@@ -436,7 +442,7 @@ export function Chapter({ id, tab, setTab }) {
         <View style={{ flexDirection: 'row', marginTop: 14 }}>
           <IconBtn icon="📷" label="Notes" onPress={() => setModal(<AddNotesForm id={id} />)} />
           <IconBtn icon="✨" label="Questions" onPress={() => more('q')} />
-          <IconBtn icon="🔀" label="Varier" onPress={vary} />
+          <IconBtn icon="🖼️" label="Photos" onPress={() => go({ name: 'photos', id, back: { name: 'ch', id, tab: cur } })} />
           <IconBtn icon="📤" label="Partager" onPress={() => setModal(<ShareChoice ch={ch} />)} />
           <IconBtn icon="⚙️" label="Réglages" onPress={() => setModal(<ChSettings id={id} />)} />
         </View>
@@ -449,7 +455,7 @@ export function Chapter({ id, tab, setTab }) {
           </Pressable>
         ))}
       </ScrollView>
-      <Tab key={cur + size} ch={ch} kind={cur === 'quiz' ? 'q' : 'f'} onMore={() => more('ex')} />
+      <Tab key={cur + size} ch={ch} kind={cur === 'quiz' ? 'q' : cur === 'defs' ? 'd' : 'f'} onMore={() => more('ex')} />
     </View>
   );
 }
@@ -549,6 +555,9 @@ export function Settings() {
       </Card>
       <EntSettings />
       </>}
+
+      <Section>🎯 RÉVISION</Section>
+      <Card><AnswerSettings /></Card>
 
       <Section>🛡️ QUALITÉ DE L'IA</Section>
       <Card><QualitySettings /></Card>

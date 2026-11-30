@@ -5,7 +5,8 @@
 import { Platform, AppState } from 'react-native';
 import { S, commit } from './store';
 import { gemini, prepareImage } from './ai';
-import { normPack, mergePack, promptNotes, promptMore, promptVariants, applyVariants, items, uid, sanitize, checkList, promptCheck, applyCheck, noteRejected, tagBatch, startBatch } from './logic';
+import { addPhotoB64, photosForAI, deleteChapterPhotos } from './photos';
+import { stripTags, normPack, mergePack, promptNotes, promptMore, promptVariants, applyVariants, items, uid, sanitize, checkList, promptCheck, applyCheck, noteRejected, tagBatch, startBatch } from './logic';
 import { toast } from './ui';
 import { scheduleTimer } from './notifs';
 import { syncClass } from './classe';
@@ -55,17 +56,31 @@ function dropImgs(job) {
 
 /* ---------- Ajouter un travail ---------- */
 // kind : 'chapter' (nouveau chapitre) | 'notes' (ajout de notes) | 'more' (nouvelles questions) | 'vary' (reformulations)
-export async function addJob({ kind, chId, uris = [], text = '', moreKind, label }) {
+export async function addJob({ kind, chId, uris = [], text = '', moreKind, label, fromPhotos }) {
   const id = 'j' + uid();
   const job = { id, kind, chId, text, moreKind, label, imgs: [], chunks: [], done: 0, status: 'prep', tries: 0, created: Date.now(), added: 0 };
   jobs().push(job);
   commit();
   try {
-    // 1) on prépare les photos tout de suite (sur le téléphone, sans internet) et on les met de côté
-    for (let i = 0; i < uris.length; i++) { job.stage = `Préparation des photos (${i + 1}/${uris.length})…`; commit(); job.imgs.push(saveImg(id, i, await prepareImage(uris[i]))); }
+    const ch0 = S.chs[chId];
+    if (fromPhotos && ch0) {
+      // photos déjà gardées avec le chapitre (avec les zones masquées et les annotations)
+      job.stage = 'Préparation des photos…'; commit();
+      const { images, notes } = await photosForAI(ch0);
+      images.forEach((b, i) => job.imgs.push(saveImg(id, i, b)));
+      if (notes) job.text = [job.text, notes].filter(Boolean).join('\n');
+    } else {
+      // 1) on prépare les photos tout de suite (sur le téléphone, sans internet) et on les met de côté
+      for (let i = 0; i < uris.length; i++) {
+        job.stage = `Préparation des photos (${i + 1}/${uris.length})…`; commit();
+        const b = await prepareImage(uris[i]);
+        job.imgs.push(saveImg(id, i, b));
+        if (ch0 && (kind === 'chapter' || kind === 'notes')) { try { await addPhotoB64(ch0, b, id); } catch (e) { /* la photo n'est pas gardée, mais le travail continue */ } }
+      }
+    }
     job.stage = '';
     // 2) on découpe en morceaux
-    if (kind === 'chapter' || kind === 'notes') {
+    if (kind === 'chapter' || kind === 'notes' || kind === 'redo') {
       for (let i = 0; i < Math.max(1, job.imgs.length); i += PER_CALL) job.chunks.push(job.imgs.length ? [i, Math.min(job.imgs.length, i + PER_CALL)] : [0, 0]);
     } else if (kind === 'vary') {
       const ch = S.chs[chId];
@@ -83,8 +98,11 @@ export async function addJob({ kind, chId, uris = [], text = '', moreKind, label
 export const courseText = (ch) => JSON.stringify({ resume: ch.pack.resume, formules: ch.pack.formules, vocab: ch.pack.vocab.map((v) => ({ terme: v.terme, def: v.def })) });
 // 1) contrôles automatiques  2) relecture par l'IA (si activée)  3) on marque le lot pour le tri rapide / l'annulation
 export async function quality(job, ch, pack, { existing, text, onlyText, images = [], matiere, course }) {
+  // ce que l'IA a elle-même jugé inutile ou sans contexte : gardé de côté, restaurable
+  const ecartes = (pack.ecartes || []).map((e) => ({ kind: e.kind, label: stripTags(e.item.q || e.item.a || '').slice(0, 140), why: 'écarté par l\'IA' + (e.why ? ' : ' + e.why : ''), item: e.item }));
+  delete pack.ecartes;
   const san = sanitize(pack, { existing, text: onlyText ? text : '', ch });
-  let out = san.pack, dropped = san.dropped;
+  let out = san.pack, dropped = ecartes.concat(san.dropped);
   const list = checkList(out);
   if (S.settings.verify !== false && list.length) {
     if (job) { job.stage = '🛡️ Vérification des questions…'; commit(); }
@@ -95,7 +113,7 @@ export async function quality(job, ch, pack, { existing, text, onlyText, images 
     if (job) job.stage = '';
   }
   noteRejected(ch, dropped);
-  if (job) job.removed = (job.removed || 0) + dropped.length;
+  if (job) job.removed = (job.removed || 0) + dropped.length - ecartes.length;
   return job ? tagBatch(out, job.id) : out;
 }
 
@@ -105,29 +123,37 @@ async function runChunk(job, k) {
   if (!ch) { const e = new Error('Le chapitre a été supprimé.'); e.fatal = true; throw e; }
   const m = (S.profil.matieres.find((x) => x.id === ch.matiereId) || {}).nom || '';
   const key = S.settings.apiKey, model = S.settings.model;
-  if (job.kind === 'chapter' || job.kind === 'notes') {
+  if (job.kind === 'chapter' || job.kind === 'notes' || job.kind === 'redo') {
     const [a, b] = job.chunks[k];
     const images = [];
     for (let i = a; i < b; i++) images.push(await loadImg(job.imgs[i]));
-    const first = job.kind === 'chapter' && k === 0;
+    const first = (job.kind === 'chapter' || job.kind === 'redo') && k === 0;
     const hasContent = ch.pack && (items({ pack: ch.pack }).length || ch.pack.resume.length);
     const replace = first || !hasContent;
     const text = k === 0 ? job.text : '';
     const prompt = promptNotes({ matiere: m, titre: ch.titre, text, nImages: images.length, existing: replace ? undefined : ch.pack, ch });
     let pack = normPack(await gemini({ apiKey: key, model, prompt, images }));
     pack = await quality(job, ch, pack, { existing: replace ? null : ch.pack, text, onlyText: !job.imgs.length, images, matiere: m });
-    job.added += pack.vocab.length + pack.qcm.length + pack.vf.length + pack.exercices.length;
+    job.added += pack.vocab.length + pack.defs.length + pack.qcm.length + pack.vf.length + pack.exercices.length;
+    if (job.kind === 'redo' && k === 0) {
+      // on repart de zéro : l'ancienne progression ne correspond plus aux nouvelles questions.
+      // Les mots de vocabulaire ajoutés par l'élève lui-même sont gardés.
+      const mine = (ch.pack.vocab || []).filter((v) => v.me);
+      pack.vocab = [...mine, ...pack.vocab.filter((v) => !mine.some((m) => m.terme === v.terme))];
+      ['srs', 'skip', 'why', 'whyTxt', 'auto', 'exoOk'].forEach((f) => { ch[f] = {}; });
+      ch.batches = []; delete ch.review; ch.rejected = [];
+    }
     if (k === 0) startBatch(ch, job.id, KIND_LABEL[job.kind]);
     ch.pack = replace ? pack : mergePack(ch.pack, pack);
   } else if (job.kind === 'more') {
     let add = normPack(await gemini({ apiKey: key, model, prompt: promptMore(ch, m, job.moreKind) }));
     add = { ...add, vocab: [], resume: [], formules: [], ordres: [], ouvertes: [], competences: [], alertes: [] };
-    const raw = add.qcm.length + add.vf.length + add.exercices.length;
+    const raw = add.qcm.length + add.vf.length + add.exercices.length + add.defs.length + (add.ecartes || []).length;
     if (!raw) { const e = new Error("L'IA n'a pas renvoyé de questions."); e.retry = true; throw e; }
     add = await quality(job, ch, add, { existing: ch.pack, matiere: m, course: courseText(ch) });
-    const n = add.qcm.length + add.vf.length + add.exercices.length;
+    const n = add.qcm.length + add.vf.length + add.exercices.length + add.defs.length;
     startBatch(ch, job.id, KIND_LABEL[job.kind]);
-    ch.pack = mergePack(ch.pack, { qcm: add.qcm, vf: add.vf, exercices: add.exercices });
+    ch.pack = mergePack(ch.pack, { defs: add.defs, qcm: add.qcm, vf: add.vf, exercices: add.exercices });
     job.added += n;
   } else if (job.kind === 'vary') {
     const [a, b] = job.chunks[k];
@@ -166,7 +192,7 @@ async function runJob(job) {
   job.status = 'done'; job.end = Date.now();
   dropImgs(job);
   const ch = S.chs[job.chId];
-  const what = job.kind === 'chapter' ? `Ton chapitre « ${ch ? ch.titre : ''} » est prêt`
+  const what = job.kind === 'chapter' || job.kind === 'redo' ? `Ton chapitre « ${ch ? ch.titre : ''} » est prêt`
     : job.kind === 'notes' ? `Tes notes sont ajoutées à « ${ch ? ch.titre : ''} »`
     : job.kind === 'vary' ? `${job.added} questions reformulées` : `${job.added} nouvelles questions dans « ${ch ? ch.titre : ''} »`;
   const shield = job.removed ? `🛡️ ${job.removed} élément${job.removed > 1 ? 's' : ''} douteux retiré${job.removed > 1 ? 's' : ''}.` : '';
@@ -216,7 +242,7 @@ export function cancelJob(id) {
   S.jobs = jobs().filter((x) => x.id !== id);
   const ch = S.chs[j.chId];
   // un chapitre en création encore vide est supprimé
-  if (j.kind === 'chapter' && ch && !items({ pack: ch.pack }).length && !ch.pack.resume.length) delete S.chs[j.chId];
+  if (j.kind === 'chapter' && ch && !items({ pack: ch.pack }).length && !ch.pack.resume.length) { deleteChapterPhotos(ch); delete S.chs[j.chId]; }
   commit();
 }
 // Au démarrage : un travail resté « en cours » (appli fermée) reprend
@@ -224,4 +250,4 @@ export function resumeJobs() {
   jobs().forEach((j) => { if (j.status === 'running') j.status = 'queued'; if (j.status === 'prep') { j.status = 'error'; j.err = "L'appli a été fermée pendant la préparation des photos. Recommence."; } });
   commit(); kick();
 }
-export const KIND_LABEL = { chapter: 'Création du chapitre', notes: 'Ajout de notes', more: 'Nouvelles questions', vary: 'Reformulation' };
+export const KIND_LABEL = { chapter: 'Création du chapitre', notes: 'Ajout de notes', redo: 'Chapitre refait', more: 'Nouvelles questions', vary: 'Reformulation' };

@@ -2,7 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Card, Txt, Input, Dot, Rich, FadeIn } from './ui';
-import { norm, stripTags } from './logic';
+import { norm, stripTags, goods } from './logic';
 import { S, matOf } from './store';
 
 function find(q) {
@@ -16,7 +16,7 @@ function find(q) {
     (p.vocab || []).forEach((v) => { if (norm(v.terme).includes(n) || norm(v.def).includes(n)) add('📖 Vocabulaire', v.terme, 'fiches', stripTags(v.def)); });
     (p.resume || []).forEach((r) => { if (norm(r.titre).includes(n) || norm(r.texte).includes(n)) add('📝 Cours', r.titre, 'cours', snippet(r.texte, n)); });
     (p.formules || []).forEach((f) => { if (norm(f.nom).includes(n) || norm(f.formule).includes(n)) add('🧮 Formule', f.nom, 'cours', stripTags(f.formule)); });
-    (p.qcm || []).forEach((x) => { if (norm(x.q).includes(n)) add('❓ Question', x.q, 'quiz', '→ ' + stripTags(x.choix[x.bonne])); });
+    (p.qcm || []).forEach((x) => { if (norm(x.q).includes(n)) add('❓ Question', x.q, 'quiz', '→ ' + goods(x).map((k) => stripTags(x.choix[k])).join(' + ')); });
   });
   return out;
 }

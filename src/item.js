@@ -138,7 +138,7 @@ function Choice({ it, onGrade, onNext }) {
       <Rich style={{ fontWeight: '800', fontSize: 19, lineHeight: 26, marginBottom: 6 }}>{phrase}</Rich>
       {it.t === 'q' && multi && <Txt muted style={{ fontSize: 12, marginBottom: 4 }}>{G.length > 1 && S.settings.diff !== 'exigeant' ? '☑️ Plusieurs réponses possibles' : '☑️ Une ou plusieurs réponses'}</Txt>}
       {it.t === 'q'
-        ? order.map((i, k) => <Opt key={i} letter={'ABCDEF'[k] || '•'} label={x.choix[i]} state={stateOf(i)}
+        ? order.map((i, k) => <Opt key={i} letter={'ABCDEF'[k] || '•'} label={x.choix[i] + (answered && multi && G.includes(i) && !ans.includes(i) ? '  <b>(oubliée)</b>' : '')} state={stateOf(i)}
           onPress={() => { if (answered) return; if (multi) setSel(sel.includes(i) ? sel.filter((j) => j !== i) : [...sel, i]); else setAns([i]); }} />)
         : <Row style={{ flexWrap: 'nowrap' }}>{[true, false].map((v) => <Opt key={String(v)} center label={v ? 'Vrai' : 'Faux'} onPress={() => { if (!answered) setAns(v); }} state={!answered ? null : v === x.vrai ? 'good' : v === ans ? 'wrong' : null} />)}</Row>}
       {multi && !answered && <Btn label="Valider" disabled={!sel.length} style={{ marginTop: 8 }} onPress={() => setAns(sel)} />}

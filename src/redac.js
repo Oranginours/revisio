@@ -11,7 +11,7 @@ import { PhotoPicker } from './forms';
 /* ---------- Types d'exercices par matière ---------- */
 const CAT = [
   [/philo/, 'philo'], [/fran[cç]ais|litt/, 'francais'], [/hist|g[eé]o|hggsp/, 'hg'], [/\bses\b|[eé]co|social/, 'ses'],
-  [/svt|\bvie\b|terre|biolog/, 'svt'], [/physique|chimie|\bpc\b/, 'pc'], [/anglais|espagnol|allemand|italien|latin|portugais|chinois|arabe|\blv\b|langue|llcer/, 'langue'],
+  [/svt|\bvie\b|terre|biolog/, 'svt'], [/chimie|\bpc\b|sciences physiques/, 'pc'], [/anglais|espagnol|allemand|italien|latin|portugais|chinois|arabe|\blv\b|langue|llcer/, 'langue'],
 ];
 export const catOf = (nom) => { const n = norm(nom || ''); const c = CAT.find(([re]) => re.test(n)); return c ? c[1] : 'autre'; };
 const TYPES = {

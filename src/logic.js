@@ -262,7 +262,7 @@ Réponds UNIQUEMENT en JSON : {"resume":[{"titre":"...","intro":"...","points":[
 // Contrôles automatiques, sans IA : doublons, choix identiques, réponse donnée dans la question,
 // définition qui répète le mot, mot absent des notes tapées, vocabulaire verrouillé…
 // Mots qui renvoient à un document ou une figure absents : la question ne se comprend pas seule
-const NO_CTX = /\b(?:(?:le|la|du|de la|ce|cette|au) (?:document|doc|graphique|graphe|courbe|droite|figure|schema|tableau|texte|image|photo|carte|exercice|experience ci dessus|experience ci contre)(?: \d+| ci dessus| ci contre| ci dessous| precedent| etudie| suivant)?|d apres (?:le|la|ce|cette) (?:doc|document|graphique|texte|courbe|tableau|figure)|doc \d+|document \d+|ci dessus|ci contre|ci dessous|la pente)\b/;
+const NO_CTX = new RegExp('\\b(?:(?:le|la|du|de la|ce|cette|au) (?:document|doc|graphique|graphe|courbe|droite|figure)(?: \\d+)?|(?:le|la|du|de la|ce|cette|au) (?:schema|tableau|texte|image|photo|carte|exercice|experience)(?: \\d+| ci dessus| ci contre| ci dessous| precedent| precedente| etudie| etudiee| suivant| suivante)|d apres (?:le|la|ce|cette) (?:doc|document|graphique|texte|courbe|tableau|figure)|doc \\d+|document \\d+|ci dessus|ci contre|ci dessous|la pente)\\b');
 export const noContext = (t) => NO_CTX.test(norm(t));
 const KINDS = ['vocab', 'defs', 'qcm', 'vf', 'exercices'];
 export function sanitize(add, { existing, text, ch } = {}) {
@@ -296,7 +296,7 @@ export function sanitize(add, { existing, text, ch } = {}) {
     return true;
   });
   out.qcm = (add.qcm || []).filter((q) => {
-    const c2 = q.choix.map((c) => norm(c));
+    const c2 = q.choix.map((c) => stripTags(c).toLowerCase().replace(/\s+/g, ' ').trim()); // garde + − × pour les formules
     const g = goods(q);
     if (new Set(c2).size < c2.length) {
       // choix en double : on enlève les doubles (si une bonne réponse est aussi une mauvaise, la question ne veut rien dire)

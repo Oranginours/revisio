@@ -6,6 +6,7 @@ import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { useApp, H2, Txt, Btn, Row, Label, Input, Err, toast, ask, isWeb } from './ui';
 import { uid, COLORS, normPack } from './logic';
+import { catOf } from './redac';
 import { reschedule } from './notifs';
 import { S, commit, matOf } from './store';
 import { importDefi, isDefiText, createDefi, canDefi } from './defi';
@@ -71,7 +72,9 @@ export function importText(txt) {
   const ids = [];
   list.forEach((c) => {
     if (!c || !c.pack || !c.titre) return;
-    let m = S.profil.matieres.find((x) => x.nom.toLowerCase() === String(c.matiere || '').toLowerCase());
+    // même matière, même si elle n'est pas écrite pareil (« SES » = « Sciences économiques et sociales »)
+    let m = S.profil.matieres.find((x) => x.nom.toLowerCase() === String(c.matiere || '').toLowerCase())
+      || (catOf(c.matiere) !== 'autre' && S.profil.matieres.find((x) => catOf(x.nom) === catOf(c.matiere)));
     if (!m) { m = { id: uid(), nom: String(c.matiere || 'Importé'), couleur: COLORS[S.profil.matieres.length % COLORS.length] }; S.profil.matieres.push(m); }
     const id = uid();
     S.chs[id] = { id, matiereId: m.id, titre: String(c.titre), ds: /^\d{4}-\d{2}-\d{2}$/.test(c.ds || '') ? c.ds : '', consigne: String(c.consigne || ''), pack: normPack(c.pack), srs: {}, auto: {}, skip: {}, created: Date.now() };

@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { DefiPicker, DefiList } from './defi';
 import { Maths } from './maths';
+import { Redac } from './redac';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Card, H2, Txt, Btn, Row, Chip, Opt, Fb, Progress, Input, Rich, Note } from './ui';
 import { shuffle, items, grade, randomItems, errorItems, buildCloze, norm, stripTags, num, today, pickPhrase, goods, checkKeywords } from './logic';
@@ -12,7 +13,7 @@ export const TIPS = [
   ['🧠 Teste-toi au lieu de relire', "Relire donne l'impression de savoir, mais on oublie vite. Chercher la réponse dans sa tête (quiz, fiches) fait beaucoup mieux retenir : c'est le « rappel actif »."],
   ['📅 Un peu chaque jour', '10 minutes par jour pendant une semaine valent mieux que 2 heures la veille. Ton cerveau retient mieux quand on revoit les choses juste avant de les oublier : c\'est la répétition espacée de ta session du jour.'],
   ['🔀 Mélange', "Alterne les matières et les types de questions (le mode rapide fait ça). C'est plus dur sur le moment, mais tu retiens mieux et tu sais reconnaître quel type de question on te pose."],
-  ['🗣️ Explique comme à un pote', "Si tu sais l'expliquer simplement, à voix haute ou par écrit, c'est que tu as compris. Sinon, tu sais exactement quoi revoir. Essaie l'onglet Rédaction d'un chapitre."],
+  ['🗣️ Explique comme à un camarade', "Si tu sais l'expliquer simplement, à voix haute ou par écrit, c'est que tu as compris. Sinon, tu sais exactement quoi revoir. Essaie l'onglet Rédaction d'un chapitre."],
   ['😴 Dors', 'Pendant le sommeil, le cerveau range ce que tu as appris dans la journée. Réviser tard la veille du DS au lieu de dormir fait souvent perdre des points.'],
   ['🍅 Fais des pauses', "25 minutes de travail sans téléphone, puis 5 minutes de vraie pause. Au bout de 4 fois, une pause plus longue. Le minuteur Pomodoro est fait pour ça."],
   ['❌ Commence par tes erreurs', 'Ce que tu rates, c\'est ce qui te fera gagner des points. Le mode « Mes erreurs » te repose seulement les questions ratées.'],
@@ -53,12 +54,13 @@ export function Train() {
         <T icon="⚡" title="Mode rapide" disabled={noMat} sub="20 questions en vrac" onPress={() => go({ name: 'session', mode: 'rapide', mats, back: 'train' })} />
         <T icon="⏱️" title="Défi 60 s" disabled={noMat} sub={`Record : ${S.profil.best.eclair || 0}`} onPress={() => go({ name: 'tool', tool: 'eclair', mats, back: 'train' })} />
         <T icon="❌" title="Mes erreurs" sub={nErr ? `${nErr} à revoir` : 'Aucune pour l\'instant'} disabled={!nErr} onPress={() => go({ name: 'session', mode: 'erreurs', mats, back: 'train' })} />
-        <T icon="✍️" title="Texte à trous" disabled={noMat} sub="Complète ton cours" onPress={() => go({ name: 'tool', tool: 'trous', mats, back: 'train' })} />
+        <T icon="🧩" title="Texte à trous" disabled={noMat} sub="Complète ton cours" onPress={() => go({ name: 'tool', tool: 'trous', mats, back: 'train' })} />
         <T icon="🔁" title="Fiches inversées" disabled={noMat} sub="Définition → mot" onPress={() => go({ name: 'tool', tool: 'inverse', mats, back: 'train' })} />
+        <T icon="✍️" title="Atelier de rédaction" sub="Dissertation, commentaire, essai… corrigés par l'IA" onPress={() => go({ name: 'tool', tool: 'redac', back: 'train' })} />
         <T icon="📝" title="Examen blanc" disabled={noMat} sub="Note sur 20" onPress={() => go({ name: 'tool', tool: 'exam', mats, back: 'train' })} />
         <T icon="🍅" title="Pomodoro" sub="25 min de concentration" onPress={() => go({ name: 'tool', tool: 'pomodoro', back: 'train' })} />
         <T icon="📈" title="Mes progrès" sub="Niveau, stats, badges" onPress={() => go({ name: 'progres', back: 'train' })} />
-        <T icon="⚔️" title="Défier un pote" sub="Même quiz, meilleur score" onPress={() => setModal(<DefiPicker />)} />
+        <T icon="⚔️" title="Défier un camarade" sub="Même quiz, meilleur score" onPress={() => setModal(<DefiPicker />)} />
         <T icon="💡" title="Bien apprendre" sub="10 conseils qui marchent" onPress={() => go({ name: 'tool', tool: 'conseils', back: 'train' })} />
       </View>
       <DefiList />
@@ -73,9 +75,10 @@ export function Tool({ tool, mats }) {
   if (tool === 'exam') return <Exam mats={mats} />;
   if (tool === 'pomodoro') return <Pomodoro />;
   if (tool === 'maths') return <Maths />;
+  if (tool === 'redac') return <Redac />;
   return <Conseils />;
 }
-export const TOOL_TITLES = { maths: '🧮 Exos de maths', eclair: '⏱️ Défi 60 secondes', trous: '✍️ Texte à trous', inverse: '🔁 Fiches inversées', exam: '📝 Examen blanc', pomodoro: '🍅 Pomodoro', conseils: '💡 Bien apprendre' };
+export const TOOL_TITLES = { redac: '✍️ Atelier de rédaction', maths: '🧮 Exos de maths', eclair: '⏱️ Défi 60 secondes', trous: '✍️ Texte à trous', inverse: '🔁 Fiches inversées', exam: '📝 Examen blanc', pomodoro: '🍅 Pomodoro', conseils: '💡 Bien apprendre' };
 
 /* ================= Défi 60 s ================= */
 function Eclair({ mats }) {
@@ -93,13 +96,18 @@ function Eclair({ mats }) {
     return () => clearInterval(iv);
   }, [st]);
   useEffect(() => { if (st === 'end' && sc > (S.profil.best.eclair || 0)) { S.profil.best.eclair = sc; commit(); } }, [st]);
-  const start = () => { const l = randomItems(selChs(mats), 300, ['q', 'f']).filter((o) => !(o.x.bonnes && o.x.bonnes.length > 1)); if (!l.length) return; setList(l); setI(0); setSc(0); setLeft(60); endRef.current = Date.now() + 60000; setSt('run'); };
-  if (st === 'ready' || !list.length) return (
+  // la formulation et l'ordre des réponses sont choisis UNE fois par question (sinon ils changeaient à chaque seconde)
+  const start = () => {
+    const l = randomItems(selChs(mats), 300, ['q', 'f']).filter((o) => !(o.x.bonnes && o.x.bonnes.length > 1))
+      .map((o) => ({ ...o, phrase: o.t === 'q' ? pickPhrase(o.x.q, o.x.variantes) : o.x.a, order: o.t === 'q' ? shuffle(o.x.choix.map((_, k) => k)) : [] }));
+    if (!l.length) { setSt('none'); return; }
+    setList(l); setI(0); setSc(0); setLeft(60); endRef.current = Date.now() + 60000; setSt('run'); };
+  if (st === 'ready' || st === 'none' || !list.length) return (
     <Card style={{ alignItems: 'center' }}>
       <Txt center>Un maximum de bonnes réponses en 60 secondes. Pas de correction : on enchaîne !</Txt>
       <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink, marginVertical: 12 }}>Record : {S.profil.best.eclair || 0}</Text>
       <Btn label="Commencer" onPress={start} />
-      {st !== 'ready' && <Txt muted style={{ marginTop: 8 }}>Pas de questions dans ces matières.</Txt>}
+      {st === 'none' && <Txt muted style={{ marginTop: 8 }}>Pas de questions dans ces matières.</Txt>}
     </Card>
   );
   if (st === 'end') return (
@@ -120,10 +128,10 @@ function Eclair({ mats }) {
     <View>
       <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}><Text style={{ fontSize: 28, fontWeight: '800', color: left <= 10 ? C.bad : C.ink }}>⏱️ {left}</Text><Text style={{ fontSize: 22, fontWeight: '800', color: C.ok }}>✓ {sc}</Text></Row>
       <Progress value={(left / 60) * 100} color={left <= 10 ? C.bad : C.pri} />
-      <Card style={{ borderColor: flash === 'ok' ? C.ok : flash === 'bad' ? C.bad : C.line, borderWidth: flash ? 3 : 1 }}>
-        <Rich style={{ fontWeight: '700', marginBottom: 8 }}>{it.t === 'q' ? pickPhrase(x.q, x.variantes) : x.a}</Rich>
+      <Card key={i} style={{ borderColor: flash === 'ok' ? C.ok : flash === 'bad' ? C.bad : C.line, borderWidth: flash ? 3 : 1 }}>
+        <Rich style={{ fontWeight: '700', marginBottom: 8 }}>{it.phrase}</Rich>
         {it.t === 'q'
-          ? x.choix.map((c, k) => <Opt key={k} label={c} onPress={() => answer(k === x.bonne)} />)
+          ? it.order.map((k) => <Opt key={i + '-' + k} label={x.choix[k]} onPress={() => answer(k === x.bonne)} />)
           : <Row style={{ flexWrap: 'nowrap' }}><Opt center label="Vrai" onPress={() => answer(x.vrai)} /><Opt center label="Faux" onPress={() => answer(!x.vrai)} /></Row>}
       </Card>
     </View>

@@ -1,4 +1,4 @@
-// Partager des chapitres avec ses potes (message ou fichier) et les importer.
+// Partager des chapitres avec ses camarades (message ou fichier) et les importer.
 import React, { useState } from 'react';
 import { View, Alert, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -58,7 +58,7 @@ export async function shareFile(chs, name) {
     const safe = String(name || 'chapitres').normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '-').slice(0, 40);
     flag('share'); commit();
     await saveFile(`revisions-${safe}.json`, 'REVISIONS:' + payload(chs), 'Partager les chapitres');
-    if (isWeb) toast('Fichier téléchargé : envoie-le à tes potes 📁');
+    if (isWeb) toast('Fichier téléchargé : envoie-le à tes camarades 📁');
   } catch (e) { toast('Partage impossible : ' + e.message, 'bad'); }
 }
 
@@ -127,10 +127,10 @@ export function ImportForm() {
     <View>
       <H2>📥 Importer des chapitres</H2>
       <Txt muted>Pas besoin d'internet ni de clé IA.</Txt>
-      <Label>Ton pote t'a envoyé un message ?</Label>
+      <Label>Ton camarade t'a envoyé un message ?</Label>
       <Txt muted>Appuie longtemps sur le message → Copier, puis :</Txt>
       <Btn label="📋 Coller le message copié" style={{ marginTop: 8 }} onPress={paste} />
-      <Label>Ton pote t'a envoyé un fichier .json ?</Label>
+      <Label>Ton camarade t'a envoyé un fichier .json ?</Label>
       <Txt muted>Enregistre-le sur ton téléphone (Téléchargements), puis :</Txt>
       <Btn kind="sec" label="📁 Choisir le fichier" style={{ marginTop: 8 }} onPress={pickFile} />
       <Label>Ou colle le message ici</Label>
@@ -146,11 +146,11 @@ export function ShareChoice({ ch }) {
   return (
     <View>
       <H2>📤 Partager « {ch.titre} »</H2>
-      <Txt muted>Tes potes reçoivent tout le chapitre (cours, fiches, questions), sans ta progression ni ta clé IA.</Txt>
+      <Txt muted>Tes camarades reçoivent tout le chapitre (cours, fiches, questions), sans ta progression ni ta clé IA.</Txt>
       <Btn label="💬 Envoyer en message (WhatsApp, Snap…)" style={{ marginTop: 14 }} onPress={() => { setModal(null); shareText(ch); }} />
-      <Txt muted style={{ marginTop: 6 }}>Ton pote appuie longtemps sur le message → Copier, puis ouvre l'appli : elle propose l'import toute seule.</Txt>
+      <Txt muted style={{ marginTop: 6 }}>Ton camarade appuie longtemps sur le message → Copier, puis ouvre l'appli : elle propose l'import toute seule.</Txt>
       <Btn kind="sec" label="📁 Envoyer en fichier" style={{ marginTop: 14 }} onPress={() => { setModal(null); shareFile([ch], ch.titre); }} />
-      <Txt muted style={{ marginTop: 6 }}>Ton pote enregistre le fichier, puis 📥 Importer → Choisir le fichier.</Txt>
+      <Txt muted style={{ marginTop: 6 }}>Ton camarade enregistre le fichier, puis 📥 Importer → Choisir le fichier.</Txt>
       {canDefi(ch) && <Btn kind="sec" label="⚔️ Lancer un défi sur ce chapitre" style={{ marginTop: 14 }} onPress={() => { const d = createDefi(ch); setModal(null); go({ name: 'defi', id: d.id, back: 'home' }); }} />}
       <Btn kind="ghost" label="Fermer" style={{ marginTop: 16, alignSelf: 'flex-start' }} onPress={() => setModal(null)} />
     </View>

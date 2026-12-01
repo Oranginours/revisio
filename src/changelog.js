@@ -1,0 +1,99 @@
+// 🆕 Nouveautés : ce qui a été ajouté ou corrigé dans l'appli, version par version.
+import React from 'react';
+import { View, Text, Pressable } from 'react-native';
+import { useApp, Card, H2, Txt } from './ui';
+import { S, commit } from './store';
+
+// La plus récente en premier. Ajouter une entrée ici à chaque mise à jour.
+export const VERSIONS = [
+  {
+    v: '3.4', date: '1er décembre 2026', titre: 'Atelier de rédaction',
+    items: [
+      ['✍️', "Atelier de rédaction (onglet S'entraîner) : dissertation, commentaire, essai, réponse argumentée, synthèse, résolution de problème… Sujet proposé par l'IA, tapé ou pris en photo ; on travaille une partie (problématique, plan, introduction, paragraphe, conclusion) ou la copie entière ; correction détaillée par l'IA (note, méthode, passages à revoir, orthographe, exemple d'amélioration) et suivi des versions."],
+      ['🎯', 'Réponses écrites plus tolérantes : CO2 = dioxyde de carbone = gaz carbonique, O2 = dioxygène, H2O = eau… et les fautes d\'orthographe courantes sont acceptées (« dyoxyde »).'],
+      ['⏱️', 'Défi 60 s corrigé : les questions ne changent plus toutes seules.'],
+      ['⌨️', 'Le clavier ne cache plus ce que tu écris : la page remonte automatiquement.'],
+      ['🆕', 'Cette page de nouveautés.'],
+    ],
+  },
+  {
+    v: '3.3', date: '30 novembre 2026', titre: 'Révision plus exigeante',
+    items: [
+      ['🧠', 'Mode « Sans QCM » : la question seule, tu réponds dans ta tête puis tu t\'évalues. Mode progressif : QCM au début, puis sans les choix.'],
+      ['✍️', 'Onglet Définitions : on écrit la réponse, l\'appli vérifie les mots-clés du cours.'],
+      ['☑️', 'QCM à plusieurs bonnes réponses ; difficulté Accessible / Normal / Exigeant ; case « J\'ai hésité » ; indices.'],
+      ['📘', 'Le cours présenté en fiches (sommaire, une partie à la fois, « À retenir ») et le mode « Réciter une partie ».'],
+      ['🖼️', 'Photos du cours : les revoir, masquer des zones pour l\'IA, surligner, annoter, rogner, pivoter, puis compléter ou refaire le chapitre.'],
+      ['🛡️', "Consignes de l'IA réécrites matière par matière ; questions sans contexte (graphique, document) écartées et récupérables ; « Vérifier ce chapitre »."],
+      ['⚖️', 'Vrai/faux : la correction est toujours affichée quand l\'affirmation est fausse.'],
+    ],
+  },
+  {
+    v: '3.2', date: '30 novembre 2026', titre: 'Vocabulaire et garde-fous',
+    items: [
+      ['📒', 'Listes de vocabulaire tapées ou en photo, verrouillables ; « Écris le mot » et QCM de ta liste.'],
+      ['🛡️', "Double vérification des questions par l'IA, tri rapide, signalement, modification, annulation du dernier ajout."],
+      ['🎓', 'Ta classe et la quantité de questions sont prises en compte par l\'IA.'],
+    ],
+  },
+  {
+    v: '3.1', date: '28 novembre 2026', titre: 'Plusieurs IA',
+    items: [
+      ['🔑', 'Clés ChatGPT, Claude, Mistral et OpenRouter en plus de Gemini, avec passage automatique à la clé suivante.'],
+    ],
+  },
+  {
+    v: '3.0', date: 'Novembre 2026', titre: 'Les grandes fonctions',
+    items: [
+      ['🏫', 'Ma classe : cours partagés automatiquement et notes pour les autres.'],
+      ['📚', 'Devoirs Pronote, ENT (Skolengo) et ajoutés à la main.'],
+      ['⏳', 'Génération en arrière-plan qui reprend toute seule, avec notification.'],
+      ['🧮', 'Exos de maths en 5 niveaux et exercices avec méthode en maths et en physique.'],
+      ['🚌', 'Horaires de bus en photo, simulateur de moyenne, groupes pour le sac, nouvelles questions chaque jour.'],
+    ],
+  },
+];
+export const LATEST = VERSIONS[0].v;
+export const hasNews = () => (S.settings.seenLog || '') !== LATEST;
+export function markSeen() { S.settings.seenLog = LATEST; commit(); }
+
+// Bandeau sur l'accueil après une mise à jour
+export function NewsBanner() {
+  const { C, go } = useApp();
+  if (!hasNews()) return null;
+  const v = VERSIONS[0];
+  return (
+    <Pressable onPress={() => go({ name: 'news', back: 'home' })} style={{ backgroundColor: C.priSoft, borderRadius: 18, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Text style={{ fontSize: 26 }}>🆕</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: C.priInk, fontWeight: '900', fontSize: 15 }}>Nouveau : {v.titre}</Text>
+        <Text style={{ color: C.muted, fontSize: 13 }} numberOfLines={2}>{v.items.slice(0, 3).map((i) => i[0]).join(' ')} Touche pour voir ce qui a changé.</Text>
+      </View>
+      <Pressable hitSlop={10} onPress={markSeen}><Text style={{ color: C.muted, fontSize: 16 }}>✕</Text></Pressable>
+    </Pressable>
+  );
+}
+
+export function News() {
+  const { C } = useApp();
+  React.useEffect(() => { markSeen(); }, []);
+  return (
+    <View>
+      {VERSIONS.map((v, k) => (
+        <Card key={v.v}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <H2 style={{ flex: 1, marginBottom: 0 }}>{v.titre}</H2>
+            {k === 0 && <View style={{ backgroundColor: C.pri, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 11 }}>NOUVEAU</Text></View>}
+          </View>
+          <Txt muted style={{ fontSize: 12, marginBottom: 6 }}>Version {v.v} · {v.date}</Txt>
+          {v.items.map(([i, t], j) => (
+            <View key={j} style={{ flexDirection: 'row', gap: 10, paddingVertical: 5 }}>
+              <Text style={{ fontSize: 16 }}>{i}</Text>
+              <Txt style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>{t}</Txt>
+            </View>
+          ))}
+        </Card>
+      ))}
+    </View>
+  );
+}

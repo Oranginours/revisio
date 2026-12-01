@@ -449,23 +449,61 @@ export function batchItems(ch, id) {
 /* ---------- ✍️ Réponses écrites : mots-clés ---------- */
 const SUBS = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁺': '+', '⁻': '-' };
 const nk = (t) => norm(String(t || '').replace(/[₀-₉⁰¹²³⁺⁻]/g, (c) => SUBS[c] || c));
-// Un mot-clé est trouvé si un de ses équivalents est dans la réponse (pluriels, petites fautes et accents tolérés)
-function hasKw(ansWords, ansStr, alt) {
-  const a = nk(alt);
+// Équivalents acceptés partout (formules, sigles, synonymes courants du programme)
+const EQUIV = [
+  ['co2', 'dioxyde de carbone', 'gaz carbonique', 'dioxide de carbone', 'anhydride carbonique'],
+  ['o2', 'dioxygene', 'oxygene'],
+  ['h2o', 'eau'],
+  ['n2', 'diazote', 'azote'],
+  ['h2', 'dihydrogene', 'hydrogene'],
+  ['co', 'monoxyde de carbone'],
+  ['ch4', 'methane'],
+  ['nacl', 'chlorure de sodium', 'sel'],
+  ['c6h12o6', 'glucose'],
+  ['adn', 'acide desoxyribonucleique'],
+  ['arn', 'acide ribonucleique'],
+  ['atp', 'adenosine triphosphate'],
+  ['uv', 'ultraviolet', 'ultraviolets', 'ultra violet'],
+  ['pib', 'produit interieur brut'],
+  ['ue', 'union europeenne'],
+  ['onu', 'organisation des nations unies', 'nations unies'],
+  ['urss', 'union sovietique'],
+  ['usa', 'etats unis', 'etats unis d amerique'],
+  ['premiere guerre mondiale', '1ere guerre mondiale', 'grande guerre', '1re guerre mondiale', 'pgm', '14 18'],
+  ['seconde guerre mondiale', 'deuxieme guerre mondiale', '2nde guerre mondiale', '2e guerre mondiale', 'sgm', '39 45'],
+  ['matiere organique', 'molecule organique', 'molecules organiques'],
+  ['sels mineraux', 'mineraux', 'ions mineraux'],
+  ['energie lumineuse', 'lumiere'],
+  ['km h', 'kilometre par heure', 'kilometres par heure'],
+  ['m s', 'metre par seconde', 'metres par seconde'],
+];
+const EQ = new Map();
+EQUIV.forEach((g) => g.forEach((w) => EQ.set(w, g)));
+// écriture « souple » : y→i, ph→f, lettres doublées, h muet… (dyoxyde = dioxyde, fotosynthèse = photosynthèse)
+const loose = (t) => t.replace(/ph/g, 'f').replace(/y/g, 'i').replace(/qu/g, 'k').replace(/h(?=[aeiou])/g, '').replace(/([a-z])\1+/g, '$1').replace(/(?:es|s|x|e)\b/g, '');
+const tol = (n) => (n >= 12 ? 3 : n >= 8 ? 2 : n >= 5 ? 1 : 0);
+function wordOk(w, a) {
+  if (w === a) return true;
+  const lw = loose(w), la = loose(a);
+  if (lw === la && la.length >= 2) return true;
+  if (a.length >= 7 && w.length >= 7 && lw.slice(0, la.length - 2) === la.slice(0, la.length - 2)) return true; // même racine
+  if (la.length >= 4 && Math.abs(lw.length - la.length) <= 2) return lev(lw, la) <= tol(la.length);
+  return false;
+}
+// Un mot-clé est trouvé si un de ses équivalents est dans la réponse (pluriels, fautes d'orthographe et accents tolérés)
+function hasKw1(ansWords, ansStr, a) {
   if (!a) return false;
   if ((' ' + ansStr + ' ').includes(' ' + a + ' ')) return true;
   const aw = a.split(' ');
-  if (aw.length === 1) {
-    return ansWords.some((w) => {
-      if (w === a) return true;
-      if (a.length >= 4 && (w === a + 's' || w === a + 'x' || a === w + 's' || a === w + 'x' || w === a + 'e' || w === a + 'es')) return true;
-      if (a.length >= 7 && w.length >= 7 && w.slice(0, a.length - 2) === a.slice(0, a.length - 2)) return true; // même racine
-      if (a.length >= 5 && Math.abs(w.length - a.length) <= 2) return lev(w, a) <= (a.length >= 9 ? 2 : 1);
-      return false;
-    });
-  }
-  // expression de plusieurs mots : tous les mots (tolérants) présents
-  return aw.every((p) => p.length <= 2 || hasKw(ansWords, ansStr, p));
+  if (aw.length === 1) return ansWords.some((w) => wordOk(w, a));
+  // expression de plusieurs mots : tous les mots importants présents (tolérants)
+  const big = aw.filter((p) => p.length > 2);
+  return big.length > 0 && big.every((p) => ansWords.some((w) => wordOk(w, p)));
+}
+function hasKw(ansWords, ansStr, alt) {
+  const a = nk(alt);
+  const alts = new Set([a, ...(EQ.get(a) || [])]);
+  return [...alts].some((x) => hasKw1(ansWords, ansStr, x));
 }
 export function checkKeywords(answer, mots, min) {
   const s = nk(answer); const w = s.split(' ').filter(Boolean);

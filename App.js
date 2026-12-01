@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, Image, ScrollView, Pressable, Modal, BackHandler, AppState, ActivityIndicator, Platform, StatusBar as RNStatusBar, useColorScheme, KeyboardAvoidingView, RefreshControl } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Ctx, makeTheme, Btn, Chip, ToastHost, pull, isWeb } from './src/ui';
+import { Ctx, makeTheme, Btn, Chip, ToastHost, pull, isWeb, useKeyboard, KScroll } from './src/ui';
 import { S, load, commit, persistNow, setRefresher } from './src/store';
 import { reschedule } from './src/notifs';
 import { checkClipboard } from './src/share';
@@ -15,6 +15,7 @@ import { Search } from './src/search';
 import { Devoirs, todoCount, fetchHomework } from './src/devoirs';
 import { DefiPlay } from './src/defi';
 import { PhotosScreen } from './src/photos';
+import { News } from './src/changelog';
 import { dailyFresh } from './src/daily';
 import { resumeJobs, retryWaiting } from './src/jobs';
 import { fetchEntHomework } from './src/skolengo';
@@ -29,6 +30,7 @@ export default function App() {
   const scheme = useColorScheme();
   const [ready, setReady] = useState(false);
   const [pulling, setPulling] = useState(false);
+  const kb = useKeyboard(); // hauteur du clavier : l'écran se réduit pour que le texte reste visible
   const themePref = S.settings.theme || 'auto';
   const C = makeTheme(themePref === 'dark' || (themePref !== 'light' && scheme === 'dark'), S.settings.accent);
   const topPad = Platform.OS === 'android' ? (RNStatusBar.currentHeight || 24) : isWeb ? 8 : 50;
@@ -88,6 +90,7 @@ export default function App() {
   if (v.name === 'tool') { title = TOOL_TITLES[v.tool] || 'Outil'; screen = <Tool tool={v.tool} mats={v.mats} />; }
   if (v.name === 'ch') { title = S.chs[v.id].titre; screen = <Chapter id={v.id} tab={v.tab} setTab={(t) => setView({ ...v, tab: t })} />; }
   if (v.name === 'photos' && S.chs[v.id]) { title = '🖼️ ' + S.chs[v.id].titre; screen = <PhotosScreen id={v.id} />; }
+  if (v.name === 'news') { title = '🆕 Nouveautés'; screen = <News />; }
   if (v.name === 'settings') { title = 'Réglages'; screen = <Settings />; }
   if (v.name === 'progres') { title = 'Mes progrès'; screen = <Progres />; }
   if (v.name === 'search') { title = 'Rechercher'; screen = <Search />; }
@@ -97,7 +100,7 @@ export default function App() {
     <Ctx.Provider value={ctx}>
       <StatusBar style={C.dark ? 'light' : 'dark'} />
       <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center' }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, width: '100%', maxWidth: isWeb ? 640 : undefined, backgroundColor: C.bg, paddingTop: topPad }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: isWeb ? 640 : undefined, backgroundColor: C.bg, paddingTop: topPad, paddingBottom: kb }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10 }}>
           {!isTop && <Pressable onPress={back} hitSlop={10} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line }}><Text style={{ fontSize: 20, color: C.ink, fontWeight: '800' }}>‹</Text></Pressable>}
           {title === null ? (
@@ -109,12 +112,12 @@ export default function App() {
           {isTop && <Pressable onPress={() => go({ name: 'search', back: v.name })} hitSlop={10} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line }}><Text style={{ fontSize: 17 }}>🔍</Text></Pressable>}
           {isTop && <Pressable onPress={() => go({ name: 'settings', back: v.name })} hitSlop={10} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line }}><Text style={{ fontSize: 18 }}>⚙️</Text></Pressable>}
         </View>
-        <ScrollView key={v.name + (v.id || '') + (v.tool || '') + (v.mode || '')} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 40 }} keyboardShouldPersistTaps="handled"
+        <KScroll kb={modal ? 0 : kb} key={v.name + (v.id || '') + (v.tool || '') + (v.mode || '')} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 40 }}
           refreshControl={(v.name === 'edt' || v.name === 'notes' || v.name === 'devoirs') ? <RefreshControl refreshing={pulling} colors={[C.pri]} tintColor={C.pri}
             onRefresh={async () => { if (!pull.fn) return; setPulling(true); try { await pull.fn(); } finally { setPulling(false); } }} /> : undefined}>
           <Guard key={v.name + (v.id || '') + (v.tool || '')} C={C} onHome={() => setView({ name: 'home' })}>{screen}</Guard>
-        </ScrollView>
-        {isTop && (
+        </KScroll>
+        {isTop && !kb && (
           <View style={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: Platform.OS === 'android' ? 24 : isWeb ? 10 : 22, backgroundColor: C.bg }}>
             <View style={{ flexDirection: 'row', backgroundColor: C.card, borderRadius: 20, padding: 4, borderWidth: 1, borderColor: C.line,
               shadowColor: '#000', shadowOpacity: C.dark ? 0.35 : 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}>
@@ -135,15 +138,15 @@ export default function App() {
             </View>
           </View>
         )}
-      </KeyboardAvoidingView>
+      </View>
       </View>
       <Modal visible={!!modal} transparent animationType="slide" onRequestClose={() => setModal(null)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
-          <View style={{ backgroundColor: C.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, maxHeight: '92%', width: '100%', maxWidth: isWeb ? 640 : undefined, alignSelf: 'center' }}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end', paddingBottom: kb }}>
+          <View style={{ backgroundColor: C.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, maxHeight: kb ? '96%' : '92%', width: '100%', maxWidth: isWeb ? 640 : undefined, alignSelf: 'center' }}>
             <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: C.line, marginTop: 10 }} />
-            <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+            <KScroll kb={modal ? kb : 0} contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
               {modal || null}
-            </ScrollView>
+            </KScroll>
           </View>
         </View>
       </Modal>

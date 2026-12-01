@@ -4,6 +4,7 @@ import { View, Text, Pressable, Alert, Switch, Linking, ScrollView } from 'react
 import * as Updates from 'expo-updates';
 import { useApp, Card, H2, Txt, Btn, Row, Chip, Dot, DsBadge, Progress, Label, Input, Err, IconBtn, FadeIn, Pop, toast, ACCENTS, makeTheme, ask, isWeb } from './ui';
 import { planFor, today, addDays, diffDays, fmtDate, longDate, dayLetter, isArchived, items, mastery, grade, buildSession, randomItems, errorItems, dsInfo, normPack, mergePack, promptMore, promptVariants, applyVariants } from './logic';
+import { NewsBanner, LATEST } from './changelog';
 import { ReviewBanner, QualitySettings, AnswerSettings } from './quality';
 import { gemini, PROVIDERS, providerOf, keyList, syncKeys } from './ai';
 import { askPermission, reschedule, testNotification } from './notifs';
@@ -44,7 +45,7 @@ export function Home() {
           <View style={{ gap: 10 }}>
             {!S.pronote && !isWeb && <Btn label="🏫 Connecter Pronote (matières auto)" onPress={() => setModal(<QrLogin />)} />}
             <Btn kind={S.pronote || isWeb ? 'pri' : 'sec'} label="＋ Ajouter une matière à la main" onPress={() => setModal(<MatiereForm />)} />
-            <Btn kind="sec" label="📥 Importer les chapitres d'un pote" onPress={() => setModal(<ImportForm />)} />
+            <Btn kind="sec" label="📥 Importer les chapitres d'un camarade" onPress={() => setModal(<ImportForm />)} />
             <Btn kind="ghost" label="Essayer avec 2 chapitres d'exemple" onPress={loadExamples} />
           </View>
         </FadeIn>
@@ -59,13 +60,14 @@ export function Home() {
   const tip = tipOfDay();
   const name = S.profil.prenom || firstName(S.pronote && S.pronote.name);
   const hour = new Date().getHours();
-  const hello = hour < 5 ? 'Encore debout' : hour < 12 ? 'Salut' : hour < 18 ? 'Hello' : 'Bonsoir';
+  const hello = hour >= 5 && hour < 18 ? 'Bonjour' : 'Bonsoir';
   return (
     <View>
       <View style={{ marginBottom: 12, marginTop: 2 }}>
         <Text style={{ color: C.ink, fontSize: 26, fontWeight: '900', letterSpacing: -0.6 }}>{hello}{name ? ' ' + name : ''} 👋</Text>
         <Text style={{ color: C.muted, fontSize: 14, fontWeight: '600', marginTop: 2 }}>{longDate()}</Text>
       </View>
+      <NewsBanner />
       <FadeIn>
         <View style={{ backgroundColor: C.pri, borderRadius: 24, padding: 20, marginBottom: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -476,7 +478,7 @@ function Seg({ options, value, onChange }) {
   );
 }
 export function Settings() {
-  const { C, setModal, runAI } = useApp();
+  const { C, setModal, runAI, go } = useApp();
   const st = S.settings;
   const [time, setTime] = useState(st.notifTime);
   const [prenom, setPrenom] = useState(S.profil.prenom || '');
@@ -610,7 +612,10 @@ export function Settings() {
       <Section>APPLI</Section>
       <Card>
         <Txt muted>Les mises à jour s'installent toutes seules au démarrage (il faut parfois ouvrir l'appli deux fois).</Txt>
-        <Btn kind="sec" small label="Rechercher une mise à jour" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={checkUpdate} />
+        <Row style={{ marginTop: 10 }}>
+          <Btn kind="sec" small label="Rechercher une mise à jour" onPress={checkUpdate} />
+          <Btn kind="sec" small label={`🆕 Nouveautés (v${LATEST})`} onPress={() => go({ name: 'news', back: 'settings' })} />
+        </Row>
         <Txt muted style={{ marginTop: 12 }}>📴 Tout marche sans internet, sauf l'IA (création, nouvelles questions, explications, corrections) et Pronote.</Txt>
         <Btn kind="ghost" small label="Charger les 2 chapitres d'exemple" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={loadExamples} />
       </Card>

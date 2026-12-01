@@ -235,3 +235,49 @@ export function ToastHost({ C, top }) {
     </Animated.View>
   );
 }
+
+/* ---------- Clavier : la zone où l'on écrit reste visible au-dessus du clavier ---------- */
+export function useKeyboard() {
+  const [h, setH] = React.useState(0);
+  useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
+    const { Keyboard } = require('react-native');
+    const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEv = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const a = Keyboard.addListener(showEv, (e) => setH((e && e.endCoordinates && e.endCoordinates.height) || 0));
+    const b = Keyboard.addListener(hideEv, () => setH(0));
+    return () => { a.remove(); b.remove(); };
+  }, []);
+  return h;
+}
+// ScrollView qui fait défiler pour garder le champ en cours de saisie au-dessus du clavier
+export const KScroll = React.forwardRef(function KScroll({ kb, children, onScroll, onContentSizeChange, ...props }, outer) {
+  const { ScrollView, Dimensions } = require('react-native');
+  const ref = useRef(null);
+  const off = useRef(0);
+  const reveal = () => {
+    if (!kb || Platform.OS === 'web') return;
+    const inp = TextInput.State && TextInput.State.currentlyFocusedInput && TextInput.State.currentlyFocusedInput();
+    if (!inp || !inp.measureInWindow || !ref.current) return;
+    inp.measureInWindow((x, y, w, hh) => {
+      const H = Dimensions.get('window').height;
+      const visBottom = H - kb - 16;
+      const bottom = y + Math.min(hh, visBottom - 90); // pour un long texte, on garde le bas (là où l'on écrit) visible
+      if (bottom > visBottom) ref.current.scrollTo({ y: off.current + (bottom - visBottom), animated: true });
+      else if (y < 90) ref.current.scrollTo({ y: Math.max(0, off.current - (90 - y)), animated: true });
+    });
+  };
+  useEffect(() => { if (kb) { const t = setTimeout(reveal, 60); return () => clearTimeout(t); } return undefined; }, [kb]);
+  return (
+    <ScrollView
+      ref={(r) => { ref.current = r; if (typeof outer === 'function') outer(r); else if (outer) outer.current = r; }}
+      scrollEventThrottle={32}
+      onScroll={(e) => { off.current = e.nativeEvent.contentOffset.y; if (onScroll) onScroll(e); }}
+      onContentSizeChange={(w, hh) => { if (kb) reveal(); if (onContentSizeChange) onContentSizeChange(w, hh); }}
+      keyboardShouldPersistTaps="handled"
+      {...props}
+    >
+      {children}
+    </ScrollView>
+  );
+});

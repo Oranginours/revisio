@@ -12,6 +12,7 @@ import { VocabAdd, VocabList, VocWrite, VocQuiz, DirSeg, liveVocab, pickDir, voc
 
 import { Item } from './item';
 import { addJob } from './jobs';
+import { openRedac } from './redac';
 
 
 // Marque une question « hors programme » (elle disparaît des sessions)
@@ -284,7 +285,7 @@ export function TExos({ ch, onMore }) {
 
 /* ---------- Rédaction corrigée par l'IA ---------- */
 export function TRedac({ ch }) {
-  const { S, matOf } = useApp(); const O = ch.pack.ouvertes;
+  const { S, matOf, go } = useApp(); const O = ch.pack.ouvertes;
   const [k, setK] = useState(0);
   const [txt, setTxt] = useState('');
   const [out, setOut] = useState(null);
@@ -310,6 +311,8 @@ export function TRedac({ ch }) {
         <Btn label={loading ? 'Correction…' : "✨ Faire corriger par l'IA"} disabled={loading} onPress={correct} />
         <Btn kind="sec" label="Voir les attendus" onPress={() => setOut({ ok: true, text: '<b>Éléments attendus</b>\n' + x.attendus })} />
       </Row>
+      <Btn kind="ghost" small label="✍️ Travailler ce sujet dans l'atelier de rédaction" style={{ marginTop: 8, alignSelf: 'flex-start' }}
+        onPress={() => openRedac(go, { mat: matOf(ch).nom, sujet: x.q, attendus: x.attendus, back: { name: 'ch', id: ch.id, tab: 'redac' } })} />
       {out && <Fb ok={out.ok}><Rich style={{ fontSize: 15 }}>{out.text}</Rich></Fb>}
     </Card>
   );

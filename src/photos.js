@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Image, Pressable, PanResponder, Modal, ScrollView, Platform, NativeModules, TurboModuleRegistry, useWindowDimensions } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
-import { useApp, Card, H2, Txt, Btn, Row, Input, ask, toast } from './ui';
+import { useApp, Card, H2, Txt, Btn, Row, Input, ask, toast, useKeyboard } from './ui';
 import { S, commit } from './store';
 import { uid } from './logic';
 import { prepareImage } from './ai';
@@ -255,6 +255,7 @@ function PhotoEditor({ ch, pid, onClose }) {
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [, tick] = useState(0);
+  const kb = useKeyboard();
   const shotRef = useRef(null);
   const st = useRef({});
   st.current.tool = tool; st.current.marks = marks;
@@ -321,7 +322,7 @@ function PhotoEditor({ ch, pid, onClose }) {
   };
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: '#111', paddingTop: Platform.OS === 'ios' ? 50 : 10 }}>
+      <View style={{ flex: 1, backgroundColor: '#111', paddingTop: Platform.OS === 'ios' ? 50 : 10, paddingBottom: kb }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 8 }}>
           <Pressable onPress={onClose} hitSlop={10}><Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>✕ Fermer</Text></Pressable>
           <View style={{ flex: 1 }} />

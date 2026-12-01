@@ -1,4 +1,4 @@
-// ⚔️ Défis entre potes : 10 questions d'un chapitre, on joue, on envoie son score, le pote essaie de faire mieux.
+// ⚔️ Défis entre camarades : 10 questions d'un chapitre, on joue, on envoie son score, l'autre essaie de faire mieux.
 import React, { useState } from 'react';
 import { View, Text, Pressable, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -11,7 +11,7 @@ const PREFIX = 'REVISIO-DEFI:';
 const store = () => (S.profil.defis = S.profil.defis || {});
 const myName = () => {
   const n = S.profil.prenom || (S.pronote && S.pronote.name ? String(S.pronote.name).split(' ').pop() : '');
-  return n ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : 'Un pote';
+  return n ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : 'Un camarade';
 };
 const matName = (ch) => ((S.profil.matieres || []).find((m) => m.id === ch.matiereId) || {}).nom || '';
 
@@ -37,7 +37,7 @@ export async function shareDefi(d) {
   const n = d.q.length;
   const msg = `⚔️ ${myName()} te défie sur « ${d.titre} »${d.mat ? ` (${d.mat})` : ''} : ${d.mine}/${n}. Fais mieux !\n👉 Copie ce message, puis ouvre Révisio : le défi se lance tout seul.\n${PREFIX}${payload}`;
   try {
-    if (isWeb) { await Clipboard.setStringAsync(msg); toast('Défi copié 📋 Colle-le à ton pote'); }
+    if (isWeb) { await Clipboard.setStringAsync(msg); toast('Défi copié 📋 Colle-le à ton camarade'); }
     else await Share.share({ message: msg });
   } catch (e) { toast("Impossible de partager : " + e.message, 'bad'); }
 }
@@ -64,8 +64,8 @@ export function DefiPicker() {
   const chs = Object.values(S.chs).filter(canDefi).sort((a, b) => (b.created || 0) - (a.created || 0));
   return (
     <View>
-      <H2>⚔️ Défier un pote</H2>
-      <Txt muted>Tu réponds à 10 questions, puis tu envoies ton score. Ton pote joue les mêmes questions et essaie de faire mieux.</Txt>
+      <H2>⚔️ Défier un camarade</H2>
+      <Txt muted>Tu réponds à 10 questions, puis tu envoies ton score. Ton camarade joue les mêmes questions et essaie de faire mieux.</Txt>
       {!chs.length && <Txt style={{ marginTop: 12 }}>Il te faut un chapitre avec au moins 4 questions.</Txt>}
       <View style={{ marginTop: 10 }}>
         {chs.map((ch) => (
@@ -117,7 +117,7 @@ export function DefiPlay({ id }) {
           </View>
           <Txt muted center style={{ marginTop: 12 }}>« {d.titre} »{d.mat ? ` · ${d.mat}` : ''}</Txt>
         </Card>
-        <Btn label={vs ? '📤 Renvoyer mon score' : '📤 Envoyer le défi à un pote'} onPress={() => shareDefi(d)} />
+        <Btn label={vs ? '📤 Renvoyer mon score' : '📤 Envoyer le défi à un camarade'} onPress={() => shareDefi(d)} />
         <Btn kind="ghost" label="Retour" style={{ marginTop: 10 }} onPress={() => go({ name: 'train' })} />
       </FadeIn>
     );

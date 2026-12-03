@@ -7,6 +7,14 @@ import { S, commit } from './store';
 // La plus récente en premier. Ajouter une entrée ici à chaque mise à jour.
 export const VERSIONS = [
   {
+    v: '3.5', date: '3 décembre 2026', titre: 'Connexion à Pronote',
+    items: [
+      ['🌐', "Nouvelle connexion « Avec l'ENT » : tu te connectes à Ma Classe directement dans l'appli, sans ordinateur (expérimental)."],
+      ['🖼️', "QR code en image : génère le QR code sur ton téléphone, fais une capture d'écran et choisis-la."],
+      ['🔑', 'Connexion avec un identifiant et un mot de passe Pronote, pour les établissements qui en donnent.'],
+    ],
+  },
+  {
     v: '3.4', date: '1er décembre 2026', titre: 'Atelier de rédaction',
     items: [
       ['✍️', "Atelier de rédaction (onglet S'entraîner) : dissertation, commentaire, essai, réponse argumentée, synthèse, résolution de problème… Sujet proposé par l'IA, tapé ou pris en photo ; on travaille une partie (problématique, plan, introduction, paragraphe, conclusion) ou la copie entière ; correction détaillée par l'IA (note, méthode, passages à revoir, orthographe, exemple d'amélioration) et suivi des versions."],

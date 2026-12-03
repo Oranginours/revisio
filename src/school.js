@@ -1,10 +1,10 @@
 // Pronote : connexion par QR code, emploi du temps, notes et DS repérés.
 // Utilise Pawnote, une bibliothèque NON officielle : elle peut arrêter de marcher si Pronote change.
 import React, { useState, useEffect } from 'react';
-import { View, Text, Pressable, Alert } from 'react-native';
+import { View, Text, Pressable, Alert, Platform, Modal as RNModal } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as pronote from './pawnote';
-import { useApp, Card, H2, Txt, Btn, Row, Chip, Dot, Label, Input, Err, Fb, toast, pull } from './ui';
+import { useApp, Card, H2, Txt, Btn, Row, Chip, Dot, Label, Input, Err, Fb, toast, pull, isWeb as isWebApp } from './ui';
 import { uid, dstr, today, fmtDate, mondayOf, norm, diffDays, isArchived } from './logic';
 import { S, commit, persistNow, chaptersOf } from './store';
 import { reschedule } from './notifs';
@@ -18,14 +18,46 @@ export const firstName = (n) => { const p = String(n || '').trim().split(/\s+/);
 let SESSION = null;
 const plainRefresh = (r) => ({ url: r.url, token: r.token, username: r.username, kind: r.kind, navigatorIdentifier: r.navigatorIdentifier });
 
-async function loginWithQr(qr, pin) {
-  const deviceUUID = (S.pronote && S.pronote.deviceUUID) || 'revisions-' + uid() + uid();
-  const session = pronote.createSessionHandle();
-  const refresh = await pronote.loginQrCode(session, { deviceUUID, pin, qr });
+const newUUID = () => (S.pronote && S.pronote.deviceUUID) || S.pronoteUUID || (S.pronoteUUID = 'revisions-' + uid() + uid());
+const STUDENT = () => (pronote.AccountKind && pronote.AccountKind.STUDENT != null ? pronote.AccountKind.STUDENT : 6);
+function saveLogin(session, refresh, deviceUUID, method) {
   const res = session.userResource || {};
-  S.pronote = { refresh: plainRefresh(refresh), deviceUUID, name: res.name || '', className: res.className || '', school: res.establishmentName || '' };
+  S.pronote = { refresh: plainRefresh(refresh), deviceUUID, method, name: res.name || '', className: res.className || '', school: res.establishmentName || '' };
   SESSION = session; persistNow();
   return session;
+}
+async function loginWithQr(qr, pin) {
+  const deviceUUID = newUUID();
+  const session = pronote.createSessionHandle();
+  const refresh = await pronote.loginQrCode(session, { deviceUUID, pin, qr });
+  return saveLogin(session, refresh, deviceUUID, 'qr');
+}
+// Identifiant et mot de passe PRONOTE (seulement si l'établissement permet la connexion directe, sans ENT)
+async function loginWithPassword(url, username, password) {
+  const deviceUUID = newUUID();
+  const session = pronote.createSessionHandle();
+  const refresh = await pronote.loginCredentials(session, { url, kind: STUDENT(), username, password, deviceUUID });
+  return saveLogin(session, refresh, deviceUUID, 'mdp');
+}
+// Jeton obtenu après une connexion par l'ENT dans la WebView
+async function loginWithEntToken(url, username, token, deviceUUID) {
+  const session = pronote.createSessionHandle();
+  const refresh = await pronote.loginToken(session, { url, kind: STUDENT(), username, token, deviceUUID });
+  return saveLogin(session, refresh, deviceUUID, 'ent');
+}
+// « 0690000x.index-education.net/pronote/eleve.html?... » → « https://0690000x.index-education.net/pronote/ »
+export function pronoteBase(input) {
+  let t = String(input || '').trim();
+  if (!t) return '';
+  if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
+  try {
+    const u = new URL(t);
+    let path = u.pathname;
+    const k = path.toLowerCase().indexOf('/pronote/');
+    if (k >= 0) path = path.slice(0, k + 9);
+    else path = path.replace(/[^/]*\.html?$/i, '').replace(/\/?$/, '/');
+    return 'https://' + u.host + path;
+  } catch (e) { return ''; }
 }
 async function getSession(force) {
   if (SESSION && !force) return SESSION;
@@ -37,7 +69,7 @@ async function getSession(force) {
     S.pronote.refresh = plainRefresh(refresh); // le jeton change à chaque connexion : on garde le nouveau
     persistNow();
   } catch (e) {
-    throw new Error("La connexion à Pronote a expiré. Reconnecte-toi avec un nouveau QR code (⚙️ Réglages).");
+    throw new Error("La connexion à Pronote a expiré. Reconnecte-toi (⚙️ Réglages → Pronote).");
   }
   SESSION = session;
   return session;
@@ -166,41 +198,101 @@ export function openSubject(subject, ctx) {
   if (mid) openMat(mid); else setModal(<LinkSubject subject={subject} then={openMat} />);
 }
 
-/* ================= Connexion par QR code ================= */
+/* ================= Connexion : plusieurs méthodes ================= */
+// La page de l'ENT s'affiche dans une WebView : seulement si l'APK installée contient ce module
+let WebView = null;
+try {
+  const RN = require('react-native');
+  const has = (RN.TurboModuleRegistry && RN.TurboModuleRegistry.get && RN.TurboModuleRegistry.get('RNCWebViewModule'))
+    || (RN.NativeModules && RN.NativeModules.RNCWebViewModule)
+    || (RN.UIManager && RN.UIManager.hasViewManagerConfig && RN.UIManager.hasViewManagerConfig('RNCWebView'));
+  if (has) WebView = require('react-native-webview').WebView;
+} catch (e) { WebView = null; }
+
+const METHODS = [
+  ['ent', '🌐 Avec l\'ENT', "Tu te connectes à Ma Classe (ou ton ENT) directement dans l'appli. Pas besoin d'ordinateur."],
+  ['image', '🖼️ QR code en image', "Génère le QR code sur Pronote dans le navigateur de ton téléphone, fais une capture d'écran, puis choisis-la ici."],
+  ['qr', '📷 Scanner le QR code', "Affiche le QR code sur un ordinateur et scanne-le avec l'appareil photo."],
+  ['mdp', '🔑 Identifiant Pronote', "Seulement si ton lycée te donne un identifiant et un mot de passe propres à Pronote (pas ceux de l'ENT)."],
+];
 export function QrLogin() {
-  const { C, setModal, runAI } = useApp();
+  const { C, setModal } = useApp();
+  const [m, setM] = useState(null);
+  const done = () => { setModal(null); silentRefresh(); toast(`Connecté ✅ Bonjour ${firstName(S.pronote.name)} !`); };
+  if (m === 'ent') return <EntPronote onDone={done} onBack={() => setM(null)} />;
+  if (m === 'image' || m === 'qr') return <QrMethod mode={m} onDone={done} onBack={() => setM(null)} />;
+  if (m === 'mdp') return <PwdMethod onDone={done} onBack={() => setM(null)} />;
+  return (
+    <View>
+      <H2>🔗 Connecter Pronote</H2>
+      <Txt muted style={{ fontSize: 13 }}>Choisis la méthode qui te convient :</Txt>
+      {METHODS.map(([k, t, d]) => (
+        <Pressable key={k} onPress={() => setM(k)} style={({ pressed }) => ({ marginTop: 10, padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: C.line, backgroundColor: pressed ? C.priSoft : C.card })}>
+          <Text style={{ color: C.ink, fontWeight: '800', fontSize: 16 }}>{t}{k === 'ent' ? '  ·  conseillé' : ''}</Text>
+          <Text style={{ color: C.muted, fontSize: 13, marginTop: 3 }}>{d}</Text>
+        </Pressable>
+      ))}
+      <Txt muted style={{ marginTop: 14, fontSize: 12 }}>L'appli garde seulement un jeton de connexion sur ton téléphone, jamais ton mot de passe. La connexion passe par une bibliothèque non officielle (Pawnote) : elle peut parfois ne plus marcher.</Txt>
+      <Btn kind="ghost" label="Annuler" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={() => setModal(null)} />
+    </View>
+  );
+}
+const Back = ({ onBack }) => <Btn kind="ghost" small label="‹ Autres méthodes" style={{ alignSelf: 'flex-start', marginBottom: 6 }} onPress={onBack} />;
+
+/* ---------- QR code : appareil photo ou image ---------- */
+function QrMethod({ mode, onDone, onBack }) {
+  const { runAI } = useApp();
   const [perm, requestPerm] = useCameraPermissions();
   const [qr, setQr] = useState(null);
   const [pin, setPin] = useState('');
   const [err, setErr] = useState('');
-  const onScan = ({ data }) => {
-    if (qr) return;
-    try { const o = JSON.parse(data); if (!o.jeton || !o.url) throw 0; setQr(o); setErr(''); } catch (e) { setErr("Ce n'est pas un QR code Pronote."); }
+  const read = (data) => {
+    try { const o = JSON.parse(data); if (!o.jeton || !o.url) throw 0; setQr(o); setErr(''); return true; } catch (e) { setErr("Ce n'est pas un QR code Pronote."); return false; }
+  };
+  const onScan = ({ data }) => { if (!qr) read(data); };
+  const fromImage = async () => {
+    setErr('');
+    try {
+      const IP = require('expo-image-picker');
+      const r = await IP.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+      if (r.canceled || !r.assets || !r.assets[0]) return;
+      const cam = require('expo-camera');
+      const scan = cam.scanFromURLAsync || (cam.Camera && cam.Camera.scanFromURLAsync);
+      if (!scan) return setErr("La lecture d'un QR code dans une image n'est pas possible sur cette version de l'appli.");
+      const found = await scan(r.assets[0].uri, ['qr']);
+      const d = Array.isArray(found) && found[0] ? found[0].data : null;
+      if (!d) return setErr("Aucun QR code trouvé sur l'image. Recadre la capture sur le QR code et réessaie.");
+      read(d);
+    } catch (e) { setErr("Impossible de lire l'image (" + (e.message || e) + ').'); }
   };
   const login = async () => {
     if (!/^\d{4}$/.test(pin)) return setErr('Le code fait 4 chiffres.');
-    try {
-      await runAI('Connexion à Pronote', () => loginWithQr(qr, pin), 'Connexion en cours…');
-      setModal(null); silentRefresh();
-      toast(`Connecté ✅ Bonjour ${firstName(S.pronote.name)} !`);
-    } catch (e) { setErr('Connexion refusée (' + ((e && e.name) || '') + ' : ' + ((e && e.message) || String(e)) + '). Vérifie le code à 4 chiffres ou génère un nouveau QR code.'); setQr(null); }
+    try { await runAI('Connexion à Pronote', () => loginWithQr(qr, pin), 'Connexion en cours…'); onDone(); }
+    catch (e) { setErr('Connexion refusée (' + ((e && e.message) || String(e)) + '). Vérifie le code à 4 chiffres ou génère un nouveau QR code (il n\'est valable que quelques minutes).'); setQr(null); }
   };
   return (
     <View>
-      <H2>🔗 Connecter Pronote</H2>
+      <Back onBack={onBack} />
+      <H2>{mode === 'image' ? '🖼️ QR code en image' : '📷 Scanner le QR code'}</H2>
       {!qr ? (
         <View>
-          <Txt>1. Sur un ordinateur, ouvre Pronote (par Ma Classe, comme d'habitude).</Txt>
-          <Txt>2. En haut à droite, clique sur l'icône du <Text style={{ fontWeight: '700' }}>QR code</Text> (« Accès à l'application mobile »).</Txt>
-          <Txt>3. Choisis un code à 4 chiffres et retiens-le.</Txt>
-          <Txt>4. Scanne le QR code ici :</Txt>
-          {!perm ? null : !perm.granted ? (
-            <Btn label="Autoriser l'appareil photo" style={{ marginTop: 12 }} onPress={requestPerm} />
-          ) : (
-            <View style={{ height: 280, borderRadius: 14, overflow: 'hidden', marginTop: 12, backgroundColor: '#000' }}>
-              <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={onScan} />
-            </View>
-          )}
+          {mode === 'image' ? <>
+            <Txt>1. Dans le navigateur de ton téléphone (Chrome…), ouvre Pronote par Ma Classe, comme d'habitude. Si la version mobile s'affiche, demande la « version pour ordinateur » dans le menu ⋮.</Txt>
+            <Txt>2. Touche l'icône du <Text style={{ fontWeight: '700' }}>QR code</Text> (« Accès à l'application mobile ») et choisis un code à 4 chiffres.</Txt>
+            <Txt>3. Fais une <Text style={{ fontWeight: '700' }}>capture d'écran</Text> du QR code, reviens ici tout de suite (il expire vite).</Txt>
+            <Btn label="🖼️ Choisir la capture d'écran" style={{ marginTop: 12 }} onPress={fromImage} />
+          </> : <>
+            <Txt>1. Sur un ordinateur, ouvre Pronote (par Ma Classe, comme d'habitude).</Txt>
+            <Txt>2. En haut à droite, clique sur l'icône du <Text style={{ fontWeight: '700' }}>QR code</Text> (« Accès à l'application mobile »).</Txt>
+            <Txt>3. Choisis un code à 4 chiffres et retiens-le, puis scanne le QR code :</Txt>
+            {!perm ? null : !perm.granted ? (
+              <Btn label="Autoriser l'appareil photo" style={{ marginTop: 12 }} onPress={requestPerm} />
+            ) : (
+              <View style={{ height: 280, borderRadius: 14, overflow: 'hidden', marginTop: 12, backgroundColor: '#000' }}>
+                <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={onScan} />
+              </View>
+            )}
+          </>}
         </View>
       ) : (
         <View>
@@ -211,8 +303,135 @@ export function QrLogin() {
         </View>
       )}
       <Err>{err}</Err>
-      <Txt muted style={{ marginTop: 12 }}>Ton mot de passe n'est jamais demandé ni enregistré. L'appli garde seulement un jeton de connexion sur ton téléphone. La connexion passe par une bibliothèque non officielle (Pawnote) : elle peut parfois ne plus marcher.</Txt>
-      <Btn kind="ghost" label="Annuler" style={{ marginTop: 12, alignSelf: 'flex-start' }} onPress={() => setModal(null)} />
+    </View>
+  );
+}
+
+/* ---------- Adresse du Pronote de l'établissement ---------- */
+function UrlField({ url, setUrl }) {
+  return (
+    <View>
+      <Label>Adresse du Pronote de ton lycée</Label>
+      <Input value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="https://0690000x.index-education.net/pronote/" />
+      <Txt muted style={{ fontSize: 12, marginTop: 4 }}>Pour la trouver : ouvre Pronote dans ton navigateur, puis copie l'adresse en haut (elle contient souvent « index-education.net/pronote »). Tu peux coller l'adresse entière, l'appli garde la bonne partie.</Txt>
+    </View>
+  );
+}
+const lastUrl = () => (S.pronote && S.pronote.refresh && S.pronote.refresh.url) || S.pronoteUrl || '';
+
+/* ---------- Identifiant et mot de passe Pronote ---------- */
+function PwdMethod({ onDone, onBack }) {
+  const { runAI } = useApp();
+  const [url, setUrl] = useState(lastUrl());
+  const [user, setUser] = useState('');
+  const [pwd, setPwd] = useState('');
+  const [show, setShow] = useState(false);
+  const [err, setErr] = useState('');
+  const go = async () => {
+    const base = pronoteBase(url);
+    if (!base) return setErr("Écris l'adresse de ton Pronote.");
+    if (!user.trim() || !pwd) return setErr('Écris ton identifiant et ton mot de passe.');
+    S.pronoteUrl = base;
+    try { await runAI('Connexion à Pronote', () => loginWithPassword(base, user.trim(), pwd), 'Connexion en cours…'); setPwd(''); onDone(); }
+    catch (e) { setErr("Connexion refusée (" + ((e && e.message) || String(e)) + "). Si tu passes d'habitude par Ma Classe, utilise plutôt « Avec l'ENT » : l'identifiant de l'ENT ne marche pas ici."); }
+  };
+  return (
+    <View>
+      <Back onBack={onBack} />
+      <H2>🔑 Identifiant Pronote</H2>
+      <Txt muted style={{ fontSize: 13 }}>Seulement si ton établissement te donne un compte Pronote à part (connexion directe, sans ENT).</Txt>
+      <UrlField url={url} setUrl={(t) => { setUrl(t); setErr(''); }} />
+      <Label>Identifiant</Label>
+      <Input value={user} onChangeText={(t) => { setUser(t); setErr(''); }} autoCapitalize="none" autoCorrect={false} />
+      <Label>Mot de passe</Label>
+      <Row style={{ flexWrap: 'nowrap' }}>
+        <Input style={{ flex: 1, minWidth: 0 }} value={pwd} onChangeText={(t) => { setPwd(t); setErr(''); }} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false} />
+        <Btn small kind="ghost" label={show ? '🙈' : '👁️'} onPress={() => setShow(!show)} />
+      </Row>
+      <Txt muted style={{ fontSize: 12, marginTop: 4 }}>Le mot de passe sert une seule fois : il n'est jamais enregistré.</Txt>
+      <Err>{err}</Err>
+      <Btn label="Se connecter" style={{ marginTop: 12, alignSelf: 'flex-start' }} onPress={go} />
+    </View>
+  );
+}
+
+/* ---------- Connexion par l'ENT, dans une page intégrée ---------- */
+// La page Pronote mobile est ouverte dans l'appli ; l'élève se connecte par son ENT comme d'habitude.
+// On demande alors à Pronote un jeton « application mobile » (comme le fait l'appli officielle), puis Pawnote s'en sert.
+const hookJS = (uuid) => `(function(){
+  try { window.hookAccesDepuisAppli = function(){ this.passerEnModeValidationAppliMobile('', '${uuid}'); }; } catch(e){}
+  if (!window.__rvPoll) {
+    window.__rvPoll = setInterval(function(){
+      try {
+        try { window.hookAccesDepuisAppli = window.hookAccesDepuisAppli || function(){ this.passerEnModeValidationAppliMobile('', '${uuid}'); }; } catch(e){}
+        var s = window.loginState;
+        if (s) window.ReactNativeWebView.postMessage(JSON.stringify({ t: 'state', d: s, url: location.href }));
+      } catch(e){}
+    }, 700);
+  }
+})(); true;`;
+function EntPronote({ onDone, onBack }) {
+  const { C, runAI } = useApp();
+  const [url, setUrl] = useState(lastUrl());
+  const [open, setOpen] = useState(null);
+  const [err, setErr] = useState('');
+  const [uuid] = useState(newUUID);
+  const doneRef = React.useRef(false);
+  if (isWebApp) return <View><Back onBack={onBack} /><Txt muted>La connexion par l'ENT ne marche que dans l'appli Android ou iPhone : le navigateur la bloque. Utilise « QR code en image ».</Txt></View>;
+  if (!WebView) return <View><Back onBack={onBack} /><H2>🌐 Avec l'ENT</H2><Txt>Pour cette méthode, installe la dernière version de l'appli (APK). En attendant, utilise « QR code en image ».</Txt></View>;
+  const start = () => {
+    const base = pronoteBase(url);
+    if (!base) return setErr("Écris l'adresse de ton Pronote.");
+    S.pronoteUrl = base; commit();
+    doneRef.current = false;
+    setOpen(base + 'mobile.eleve.html?fd=1');
+  };
+  const onMessage = async (e) => {
+    let m; try { m = JSON.parse(e.nativeEvent.data); } catch (x) { return; }
+    if (!m || m.t !== 'state' || !m.d || doneRef.current) return;
+    const d = m.d;
+    const token = d.mdp || d.jeton || d.token;
+    const login = d.login || d.identifiant || d.username;
+    if (d.status !== undefined && d.status !== 0 && d.status !== '0') return;
+    if (!token || !login) return;
+    doneRef.current = true;
+    setOpen(null);
+    const base = pronoteBase(m.url) || pronoteBase(url);
+    try { await runAI('Connexion à Pronote', () => loginWithEntToken(base, login, token, uuid), 'Connexion en cours…'); onDone(); }
+    catch (x) { doneRef.current = false; setErr('La connexion a échoué (' + ((x && x.message) || String(x)) + '). Réessaie, ou utilise « QR code en image ».'); }
+  };
+  return (
+    <View>
+      <Back onBack={onBack} />
+      <H2>🌐 Avec l'ENT</H2>
+      <Txt>Tu vas te connecter à ton ENT (Ma Classe…) comme d'habitude, directement dans l'appli. Une fois sur Pronote, la connexion se fait toute seule.</Txt>
+      <UrlField url={url} setUrl={(t) => { setUrl(t); setErr(''); }} />
+      <Err>{err}</Err>
+      <Btn label="Ouvrir la page de connexion" style={{ marginTop: 12 }} onPress={start} />
+      <Txt muted style={{ fontSize: 12, marginTop: 8 }}>Méthode expérimentale : si rien ne se passe une fois connecté sur Pronote, ferme la page et utilise « QR code en image ».</Txt>
+      <RNModal visible={!!open} animationType="slide" onRequestClose={() => setOpen(null)}>
+        <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: Platform.OS === 'android' ? 30 : 50 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', padding: 10, borderBottomWidth: 1, borderColor: '#ddd' }}>
+            <Text style={{ flex: 1, fontWeight: '800', fontSize: 16 }}>Connexion à Pronote</Text>
+            <Pressable onPress={() => setOpen(null)} hitSlop={10}><Text style={{ fontSize: 16, color: '#4F46E5', fontWeight: '800' }}>Fermer</Text></Pressable>
+          </View>
+          {open && (
+            <WebView
+              source={{ uri: open }}
+              incognito
+              sharedCookiesEnabled={false}
+              userAgent="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
+              originWhitelist={['*']}
+              javaScriptEnabled
+              domStorageEnabled
+              startInLoadingState
+              injectedJavaScriptBeforeContentLoaded={hookJS(uuid)}
+              injectedJavaScript={hookJS(uuid)}
+              onMessage={onMessage}
+            />
+          )}
+        </View>
+      </RNModal>
     </View>
   );
 }
@@ -222,7 +441,7 @@ function NotConnected({ what }) {
   return (
     <Card>
       <H2>Connecte Pronote</H2>
-      <Txt>Pour voir {what} ici, connecte ton compte Pronote avec le QR code. Ça marche aussi si tu passes par Ma Classe en Auvergne-Rhône-Alpes.</Txt>
+      <Txt>Pour voir {what} ici, connecte ton compte Pronote : par l'ENT, avec un QR code (même en capture d'écran) ou avec un identifiant Pronote.</Txt>
       <Btn label="🔗 Connecter Pronote" style={{ marginTop: 12, alignSelf: 'flex-start' }} onPress={() => setModal(<QrLogin />)} />
     </Card>
   );

@@ -551,7 +551,7 @@ export function Settings() {
         ) : (
           <View>
             <Txt muted>Emploi du temps, notes, matières et DS repérés automatiquement.</Txt>
-            <Btn small label="🔗 Connecter Pronote (QR code)" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={() => setModal(<QrLogin />)} />
+            <Btn small label="🔗 Connecter Pronote" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={() => setModal(<QrLogin />)} />
           </View>
         )}
       </Card>

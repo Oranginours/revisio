@@ -4,6 +4,7 @@ import { View, Text, Pressable, ScrollView } from 'react-native';
 import { useApp, H2, Txt, Btn, Row, Label, Input, Dot, toast } from './ui';
 import { uid } from './logic';
 import { S, commit } from './store';
+import { counts, subjectAvg as calcSubject, generalAvg as calcGeneral, anchored, on20, KIND_LABEL } from './moyenne';
 
 const fmt = (v) => (v === null || v === undefined || isNaN(v) ? '—' : (Math.round(v * 100) / 100).toString().replace('.', ','));
 const num = (s) => parseFloat(String(s).replace(',', '.'));
@@ -15,27 +16,23 @@ function simState(period) {
   st.hide = st.hide || {}; st.extra = st.extra || []; st.coefs = st.coefs || {}; st.off = st.off || {};
   return st;
 }
-const valid = (g) => g.kind === 0 && g.value !== null && g.value !== undefined && g.outOf;
+const valid = counts;
+const EMPTY = { hide: {}, extra: [], coefs: {}, off: {} };
 
-// Moyenne d'une matière sur 20 (notes visibles + notes ajoutées)
+// Moyenne d'une matière sur 20 : celle de Pronote, plus l'écart dû aux notes cachées ou ajoutées
 function subjectAvg(data, st, s) {
   const real = data.grades.filter((g) => g.subject === s.name);
   const changed = real.some((g) => st.hide[g.id]) || st.extra.some((e) => e.subject === s.name);
-  if (!changed && s.avg !== null && s.avg !== undefined) return { avg: (s.avg / (s.outOf || 20)) * 20, changed: false };
-  const list = [...real.filter((g) => valid(g) && !st.hide[g.id]), ...st.extra.filter((e) => e.subject === s.name)];
-  const w = list.reduce((a, g) => a + (g.coef || 1), 0);
-  return { avg: w ? list.reduce((a, g) => a + (g.value / g.outOf) * 20 * (g.coef || 1), 0) / w : null, changed: true };
+  const pr = on20(s.avg, s.outOf);
+  const base = calcSubject(real);
+  if (!changed) return { avg: pr ?? base, changed: false };
+  const sim = calcSubject([...real.filter((g) => !st.hide[g.id]), ...st.extra.filter((e) => e.subject === s.name)]);
+  return { avg: anchored(pr, base, sim), changed: true };
 }
+const rawGeneral = (data, st) => calcGeneral(data.subjects.map((s) => ({ name: s.name, avg: subjectAvg(data, st, s).avg })), st.coefs, st.off);
+// Moyenne générale : celle de Pronote, plus l'écart dû aux changements (notes, coefs, matières cachées)
 function generalAvg(data, st) {
-  let w = 0, sum = 0;
-  data.subjects.forEach((s) => {
-    if (st.off[s.name]) return;
-    const a = subjectAvg(data, st, s).avg;
-    if (a === null) return;
-    const c = st.coefs[s.name] ?? 1;
-    w += c; sum += a * c;
-  });
-  return w ? sum / w : null;
+  return anchored(data.overall, rawGeneral(data, EMPTY), rawGeneral(data, st));
 }
 
 function Big({ v, l, col }) {
@@ -64,7 +61,7 @@ export function AvgSim({ data, subject }) {
   const save = () => { commit(); setT((t) => t + 1); };
   const color = (v) => (v === null ? C.muted : v >= 14 ? C.ok : v >= 10 ? C.warn : C.bad);
 
-  const realGeneral = data.overall !== null && data.overall !== undefined ? data.overall : generalAvg(data, { hide: {}, extra: [], coefs: {}, off: {} });
+  const realGeneral = data.overall !== null && data.overall !== undefined ? data.overall : generalAvg(data, EMPTY);
   const simGeneral = generalAvg(data, st);
   const s = sel && data.subjects.find((x) => x.name === sel);
 
@@ -119,11 +116,11 @@ export function AvgSim({ data, subject }) {
               </View>
             );
           })}
-          <Txt muted style={{ marginTop: 8, fontSize: 12 }}>Ouvre une matière (›) pour cacher des notes ou en ajouter. Le coef de chaque matière change en le touchant (1 par défaut, comme Pronote le plus souvent).</Txt>
+          <Txt muted style={{ marginTop: 8, fontSize: 12 }}>Ouvre une matière (›) pour cacher des notes ou en ajouter. Le coef de chaque matière change en le touchant (1 par défaut). Sans changement, la simulation reprend exactement les moyennes de Pronote.</Txt>
         </View>
       ) : (() => {
         const r = subjectAvg(data, st, s);
-        const real = s.avg !== null && s.avg !== undefined ? (s.avg / (s.outOf || 20)) * 20 : null;
+        const real = subjectAvg(data, EMPTY, s).avg;
         const gs = data.grades.filter((g) => g.subject === s.name);
         const ex = st.extra.filter((e) => e.subject === s.name);
         return (
@@ -161,9 +158,9 @@ export function AvgSim({ data, subject }) {
                   <Text style={{ fontSize: 16 }}>{!ok ? '·' : h ? '🙈' : '👁️'}</Text>
                   <View style={{ flex: 1 }}>
                     <Text numberOfLines={1} style={{ color: C.ink, fontWeight: '700', textDecorationLine: h ? 'line-through' : 'none' }}>{g.comment || 'Évaluation'}</Text>
-                    <Txt muted>coef {fmt(g.coef || 1)}</Txt>
+                    <Txt muted>coef {fmt(g.coef ?? 1)}{g.bonus ? ' · bonus' : ''}{g.opt ? ' · facultative' : ''}{(g.coef ?? 1) === 0 ? ' · ne compte pas' : ''}</Txt>
                   </View>
-                  <Text style={{ fontWeight: '900', color: ok ? color((g.value / g.outOf) * 20) : C.muted, textDecorationLine: h ? 'line-through' : 'none' }}>{ok ? `${fmt(g.value)}/${fmt(g.outOf)}` : 'Abs.'}</Text>
+                  <Text style={{ fontWeight: '900', color: ok && g.kind === 0 ? color((g.value / g.outOf) * 20) : C.muted, textDecorationLine: h ? 'line-through' : 'none' }}>{g.kind === 0 ? `${fmt(g.value)}/${fmt(g.outOf)}` : KIND_LABEL[g.kind] || '—'}</Text>
                 </Pressable>
               );
             })}
@@ -186,14 +183,19 @@ export function avgHistory(data) {
   const gs = data.grades.filter(valid).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
   const per = {}; const pts = [];
   gs.forEach((g, k) => {
-    const s = (per[g.subject] = per[g.subject] || { w: 0, sum: 0 });
-    s.w += g.coef || 1; s.sum += (g.value / g.outOf) * 20 * (g.coef || 1);
+    (per[g.subject] = per[g.subject] || []).push(g);
     const day = String(g.date).slice(0, 10);
     const next = gs[k + 1];
     if (next && String(next.date).slice(0, 10) === day) return; // un point par jour
-    const avgs = Object.values(per).filter((x) => x.w).map((x) => x.sum / x.w);
-    pts.push({ day, v: avgs.reduce((a, b) => a + b, 0) / avgs.length, g });
+    const v = calcGeneral(Object.keys(per).map((n) => ({ name: n, avg: calcSubject(per[n]) })));
+    if (v !== null) pts.push({ day, v, g });
   });
+  // on cale la courbe sur la moyenne générale affichée par Pronote
+  const last = pts[pts.length - 1];
+  if (last && data.overall !== null && data.overall !== undefined) {
+    const shift = data.overall - last.v;
+    pts.forEach((p) => { p.v = Math.max(0, Math.min(20, p.v + shift)); });
+  }
   return pts;
 }
 export function AvgTrend({ data }) {

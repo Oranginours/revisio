@@ -10,6 +10,7 @@ import { S, commit, persistNow, chaptersOf } from './store';
 import { reschedule } from './notifs';
 import { ChapitreForm, newMatiere } from './forms';
 import { openAvgSim, AvgTrend } from './avgsim';
+import { subjectAvg as calcSubject, generalAvg as calcGeneral, anchored, on20, KIND_LABEL } from './moyenne';
 import { allHomework, openHomeworkForm } from './devoirs';
 
 /* ================= Connexion ================= */
@@ -115,7 +116,7 @@ async function fetchGrades(periodName) {
     const data = {
       period: period.name, overall: gv(ov.overallAverage), classOverall: gv(ov.classAverage),
       subjects: (ov.subjectsAverages || []).map((s) => ({ name: s.subject.name, avg: gv(s.student), cls: gv(s.class_average), outOf: gv(s.outOf) || 20, color: s.backgroundColor || '' })),
-      grades: (ov.grades || []).map((g) => ({ id: String(g.id), subject: g.subject.name, value: gv(g.value), kind: g.value ? g.value.kind : -1, outOf: gv(g.outOf) || 20, date: g.date.toISOString(), coef: g.coefficient, avg: gv(g.average), comment: g.comment || '' }))
+      grades: (ov.grades || []).map((g) => ({ id: String(g.id), subject: g.subject.name, value: gv(g.value), kind: g.value ? g.value.kind : -1, outOf: gv(g.outOf) || 20, date: g.date.toISOString(), coef: g.coefficient, avg: gv(g.average), comment: g.comment || '', bonus: !!g.isBonus, opt: !!g.isOptional, o20: !!g.isOutOf20 }))
         .sort((a, b) => (a.date < b.date ? 1 : -1)),
     };
     S.cache.grades[period.name] = data; S.cache.gradesPeriods = periods.map((p) => p.name); S.cache.gradesAt = new Date().toISOString();
@@ -558,7 +559,10 @@ export function Notes() {
         <View>
           <Card style={{ alignItems: 'center' }}>
             <Txt muted>Moyenne générale · {data.period}</Txt>
-            <Text style={{ fontSize: 34, fontWeight: '800', color: color(data.overall) }}>{fmtN(data.overall)}</Text>
+            {(() => { const est = data.overall ?? calcGeneral(data.subjects.map((s) => ({ name: s.name, avg: on20(s.avg, s.outOf) ?? calcSubject(data.grades.filter((g) => g.subject === s.name)) }))); return <>
+              <Text style={{ fontSize: 34, fontWeight: '800', color: color(est) }}>{fmtN(est)}</Text>
+              {data.overall == null && est != null && <Txt muted style={{ fontSize: 12 }}>estimée (Pronote ne l'affiche pas)</Txt>}
+            </>; })()}
             {data.classOverall !== null && <Txt muted>Classe : {fmtN(data.classOverall)}</Txt>}
             <Btn label="🧮 Simuler ma moyenne" style={{ marginTop: 12, alignSelf: 'stretch' }} onPress={() => openAvgSim(data, setModal)} />
           </Card>
@@ -572,16 +576,16 @@ export function Notes() {
                   <Pressable onPress={() => setOpen(open === s.name ? null : s.name)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
                     <Dot color={s.color || C.pri} />
                     <View style={{ flex: 1 }}><Txt bold>{s.name}</Txt>{s.cls !== null && <Txt muted>Classe : {fmtN(s.cls)}</Txt>}</View>
-                    <Text style={{ fontSize: 18, fontWeight: '800', color: color(s.avg, s.outOf) }}>{fmtN(s.avg)}</Text>
+                    {(() => { const v = s.avg ?? calcSubject(gs); return <Text style={{ fontSize: 18, fontWeight: '800', color: color(v, s.avg == null ? 20 : s.outOf) }}>{fmtN(v)}{s.avg == null && v != null ? '*' : ''}</Text>; })()}
                   </Pressable>
                   {open === s.name && <Row style={{ marginLeft: 20, marginBottom: 6 }}>
                     <Btn small kind="sec" label="🧮 Simuler" onPress={() => openAvgSim(data, setModal, s.name)} />
-                    <Btn small kind="sec" label="🎯 Note à viser" onPress={() => openSim(s.name, gs, setModal)} />
+                    <Btn small kind="sec" label="🎯 Note à viser" onPress={() => openSim(s.name, gs, setModal, on20(s.avg, s.outOf))} />
                   </Row>}
                   {open === s.name && gs.map((g) => { const lc = chapterOfGrade(g.id); return (
                     <Pressable key={g.id} onPress={() => pickChapterForGrade(g, setModal)} style={{ flexDirection: 'row', gap: 10, paddingVertical: 6, paddingLeft: 20 }}>
                       <View style={{ flex: 1 }}><Txt>{g.comment || 'Évaluation'}</Txt><Txt muted>{fmtDate(g.date.slice(0, 10))} · coef {g.coef}{g.avg !== null ? ' · classe ' + fmtN(g.avg) : ''}</Txt><Txt muted>{lc ? '🔗 ' + lc.titre : '＋ Associer à un chapitre'}</Txt></View>
-                      <Txt bold style={{ color: color(g.value, g.outOf) }}>{g.kind === 0 ? `${fmtN(g.value)}/${fmtN(g.outOf)}` : 'Abs.'}</Txt>
+                      <Txt bold style={{ color: color(g.value, g.outOf) }}>{gradeText(g)}</Txt>
                     </Pressable>
                   ); })}
                 </View>
@@ -593,7 +597,7 @@ export function Notes() {
             {data.grades.slice(0, 8).map((g) => { const lc = chapterOfGrade(g.id); return (
               <Pressable key={g.id} onPress={() => pickChapterForGrade(g, setModal)} style={{ flexDirection: 'row', gap: 10, paddingVertical: 6 }}>
                 <View style={{ flex: 1 }}><Txt bold>{g.subject}</Txt><Txt muted>{g.comment || 'Évaluation'} · {fmtDate(g.date.slice(0, 10))}{lc ? ' · 🔗 ' + lc.titre : ''}</Txt></View>
-                <Txt bold style={{ color: color(g.value, g.outOf) }}>{g.kind === 0 ? `${fmtN(g.value)}/${fmtN(g.outOf)}` : 'Abs.'}</Txt>
+                <Txt bold style={{ color: color(g.value, g.outOf) }}>{gradeText(g)}</Txt>
               </Pressable>
             ); })}
             <Txt muted style={{ marginTop: 6 }}>Touche une note pour la ranger dans un chapitre.</Txt>
@@ -659,7 +663,7 @@ export function gradesForMatiere(mid) {
   }));
   return out.sort((a, b) => (a.date < b.date ? 1 : -1));
 }
-const snap = (g) => ({ id: g.id, value: g.value, kind: g.kind, outOf: g.outOf, date: g.date, comment: g.comment, coef: g.coef, avg: g.avg });
+const snap = (g) => ({ id: g.id, value: g.value, kind: g.kind, outOf: g.outOf, date: g.date, comment: g.comment, coef: g.coef, avg: g.avg, bonus: g.bonus, opt: g.opt, o20: g.o20 });
 export const chapterOfGrade = (gid) => Object.values(S.chs).find((c) => (c.grades || []).some((g) => g.id === gid));
 export function linkGrade(ch, g) {
   Object.values(S.chs).forEach((c) => { if (c.grades) c.grades = c.grades.filter((x) => x.id !== g.id); }); // une note = un seul chapitre
@@ -667,12 +671,8 @@ export function linkGrade(ch, g) {
   commit();
 }
 export function unlinkGrade(ch, gid) { ch.grades = (ch.grades || []).filter((g) => g.id !== gid); commit(); }
-const gradeText = (g) => (g.kind === 0 ? `${fmtN(g.value)}/${fmtN(g.outOf)}` : 'Abs.');
-function avg20(list) {
-  const ok = list.filter((g) => g.kind === 0 && g.value !== null && g.outOf);
-  const w = ok.reduce((a, g) => a + (g.coef || 1), 0);
-  return w ? ok.reduce((a, g) => a + (g.value / g.outOf) * 20 * (g.coef || 1), 0) / w : null;
-}
+const gradeText = (g) => (g.kind === 0 ? `${fmtN(g.value)}/${fmtN(g.outOf)}` : KIND_LABEL[g.kind] || '—');
+const avg20 = (list) => calcSubject(list);
 
 function GradePicker({ ch }) {
   const { C, setModal } = useApp();
@@ -785,28 +785,28 @@ export function NextLesson() {
   );
 }
 
-/* ================= Simulateur de moyenne ================= */
-// Moyenne /20 pondérée par les coefficients (estimation : Pronote peut avoir d'autres règles)
-function simAvg(list) {
-  const ok = list.filter((g) => g.kind === 0 && g.value !== null && g.outOf);
-  const w = ok.reduce((a, g) => a + (g.coef || 1), 0);
-  return w ? ok.reduce((a, g) => a + (g.value / g.outOf) * 20 * (g.coef || 1), 0) / w : null;
-}
-function GradeSim({ subject, grades }) {
+/* ================= Note à viser ================= */
+function GradeSim({ subject, grades, pronoteAvg }) {
   const { C, setModal } = useApp();
   const [note, setNote] = useState('');
   const [coef, setCoef] = useState('1');
   const [target, setTarget] = useState('');
-  const cur = simAvg(grades);
+  const base = calcSubject(grades);
+  const cur = pronoteAvg ?? base;
   const n = parseFloat(String(note).replace(',', '.')), c = parseFloat(String(coef).replace(',', '.')) || 1, t = parseFloat(String(target).replace(',', '.'));
-  const valid = grades.filter((g) => g.kind === 0 && g.value !== null && g.outOf);
-  const W = valid.reduce((a, g) => a + (g.coef || 1), 0), Sum = valid.reduce((a, g) => a + (g.value / g.outOf) * 20 * (g.coef || 1), 0);
-  const after = !isNaN(n) ? (Sum + n * c) / (W + c) : null;
-  const need = !isNaN(t) ? (t * (W + c) - Sum) / c : null;
+  // moyenne de la matière si l'on ajoute une note x/20 de coef c (calée sur la moyenne de Pronote)
+  const withNote = (x) => anchored(pronoteAvg, base, calcSubject([...grades, { kind: 0, value: x, outOf: 20, coef: c }]));
+  const after = !isNaN(n) && n >= 0 && n <= 20 ? withNote(n) : null;
+  let need = null;
+  if (!isNaN(t)) {
+    if (withNote(0) >= t) need = 0;
+    else if (withNote(20) < t) need = 21;
+    else { let lo = 0, hi = 20; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (withNote(m) >= t) hi = m; else lo = m; } need = hi; }
+  }
   const Big = ({ v, l, col }) => <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: 16, padding: 12, alignItems: 'center' }}><Text style={{ fontSize: 24, fontWeight: '900', color: col || C.ink }}>{v}</Text><Text style={{ color: C.muted, fontSize: 12 }}>{l}</Text></View>;
   return (
     <View>
-      <H2>🧮 Simulateur · {subject}</H2>
+      <H2>🎯 Note à viser · {subject}</H2>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Big v={fmtN(cur)} l="moyenne actuelle" />
         <Big v={after === null ? '—' : fmtN(after)} l="avec la nouvelle note" col={after === null ? null : after >= (cur || 0) ? C.ok : C.bad} />
@@ -820,12 +820,12 @@ function GradeSim({ subject, grades }) {
       <Input value={target} onChangeText={setTarget} keyboardType="decimal-pad" placeholder="12" />
       {need !== null && (
         <Fb ok={need <= 20}>
-          <Txt bold>{need <= 0 ? `C'est déjà gagné, même avec 0 🎉` : need > 20 ? `Il faudrait ${fmtN(need)}/20 : impossible avec une seule note (coef ${c}).` : `Il te faut au moins ${fmtN(Math.ceil(need * 4) / 4)}/20 (coef ${c}).`}</Txt>
+          <Txt bold>{need <= 0 ? "C'est déjà acquis, même avec 0." : need > 20 ? `Impossible avec une seule note de coef ${fmtN(c)} : même 20/20 ne suffit pas.` : `Il te faut au moins ${fmtN(Math.ceil(need * 4) / 4)}/20 (coef ${fmtN(c)}).`}</Txt>
         </Fb>
       )}
-      <Txt muted style={{ marginTop: 10, fontSize: 12 }}>Estimation à partir des notes visibles. Pronote peut calculer autrement (sous-moyennes, notes bonus…).</Txt>
+      <Txt muted style={{ marginTop: 10, fontSize: 12 }}>Calcul à partir de la moyenne de Pronote et de ses règles (coefficients, notes bonus et facultatives, absences notées 0).</Txt>
       <Btn kind="ghost" label="Fermer" style={{ marginTop: 12, alignSelf: 'flex-start' }} onPress={() => setModal(null)} />
     </View>
   );
 }
-export function openSim(subject, grades, setModal) { setModal(<GradeSim subject={subject} grades={grades} />); }
+export function openSim(subject, grades, setModal, pronoteAvg) { setModal(<GradeSim subject={subject} grades={grades} pronoteAvg={pronoteAvg ?? null} />); }

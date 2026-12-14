@@ -7,6 +7,14 @@ import { S, commit } from './store';
 // La plus récente en premier. Ajouter une entrée ici à chaque mise à jour.
 export const VERSIONS = [
   {
+    v: '3.6', date: '14 décembre 2026', titre: 'Moyennes corrigées',
+    items: [
+      ['🧮', 'Les moyennes suivent les règles de Pronote : notes de coefficient 0 ignorées, « Abs. zéro » et « Non rendu zéro » comptés 0, notes bonus et facultatives, notes ramenées ou non sur 20.'],
+      ['🎯', 'Le simulateur part des moyennes affichées par Pronote : sans changement, il affiche exactement les mêmes. « Note à viser » est calculée de la même façon.'],
+      ['📈', "La courbe d'évolution se termine sur ta vraie moyenne générale ; si Pronote ne l'affiche pas, l'appli l'estime."],
+    ],
+  },
+  {
     v: '3.5', date: '3 décembre 2026', titre: 'Connexion à Pronote',
     items: [
       ['🌐', "Nouvelle connexion « Avec l'ENT » : tu te connectes à Ma Classe directement dans l'appli, sans ordinateur (expérimental)."],

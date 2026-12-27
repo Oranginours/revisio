@@ -51,6 +51,7 @@ hooks.onGrade = (ok, ch, id, half) => {
   if (now.getHours() === 0) flag('midnight');
   st.a++; if (ok) st.c++;
   st.days[d] = st.days[d] || { a: 0, c: 0 }; st.days[d].a++; if (ok) st.days[d].c++;
+  if (ch) ch.seenAt = Date.now();
   const mid = ch && ch.matiereId;
   if (mid) { st.mats[mid] = st.mats[mid] || { a: 0, c: 0 }; st.mats[mid].a++; if (ok) st.mats[mid].c++; }
   Object.keys(st.days).forEach((k) => { if (diffDays(k, d) > 90) delete st.days[k]; });

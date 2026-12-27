@@ -13,6 +13,7 @@ import { TCours } from './cours';
 import { skipItem, TFiches, TPractice, TOrdre, TExos, TRedac, TBilan } from './tabs';
 import { S, commit, matOf, activeChs } from './store';
 import { ExpressCard } from './express';
+import { Courses } from './home-courses';
 import { MatiereForm, ChapitreForm, AddNotesForm, ChSettings, loadExamples } from './forms';
 import { ImportForm, ShareChoice, exportBackup, importBackup } from './share';
 import { DsDetected, QrLogin, logoutPronote, firstName, NextLesson } from './school';
@@ -31,8 +32,6 @@ import { addJob, jobFor, activeJobs, retryJob, cancelJob, KIND_LABEL } from './j
 /* ================= Accueil ================= */
 export function Home() {
   const { C, go, setModal } = useApp();
-  const [openArch, setOpenArch] = useState({});
-  const [openMat, setOpenMat] = useState({});
   const P = S.profil, t = today(), all = Object.values(S.chs), chs = activeChs();
   if (!P.matieres.length) {
     return (
@@ -105,10 +104,11 @@ export function Home() {
       </FadeIn>
 
       <JobBanner />
-      <WebInstall />
       <GettingStarted />
+      <Courses />
       {chs.length > 0 && <QuestsCard />}
       {chs.length < 5 && <ExpressCard />}
+      <WebInstall />
       <TomorrowCard />
       <HomeworkCard />
       <WakeCard />
@@ -137,49 +137,6 @@ export function Home() {
         </View>
       )}
 
-      {P.matieres.map((m) => {
-        const list = chs.filter((c) => c.matiereId === m.id).sort((a, b) => (b.created || 0) - (a.created || 0));
-        const arch = all.filter((c) => c.matiereId === m.id && isArchived(c)).sort((a, b) => ((b.ds || '') < (a.ds || '') ? -1 : 1));
-        return (
-          <Card key={m.id} style={{ paddingVertical: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Pressable style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }} onPress={() => setOpenMat({ ...openMat, [m.id]: !(openMat[m.id] ?? false) })}>
-                <Dot color={m.couleur} size={12} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 17, fontWeight: '700', color: C.ink }}>{m.nom}</Text>
-                  <Txt muted>{list.length ? `${list.length} chapitre${list.length > 1 ? 's' : ''} en cours` : 'Aucun chapitre en cours'}{list.some((c) => c.ds) ? ' · ' + dsInfo(list.filter((c) => c.ds).sort((a, b) => (a.ds < b.ds ? -1 : 1))[0].ds).label : ''}</Txt>
-                </View>
-                <Text style={{ color: C.muted, fontSize: 16 }}>{openMat[m.id] ? '▲' : '▼'}</Text>
-              </Pressable>
-              <Btn kind="ghost" small label="✏️" onPress={() => setModal(<MatiereForm id={m.id} />)} />
-            </View>
-            {openMat[m.id] && <View style={{ marginTop: 8 }}>
-            {list.length ? list.map((c) => (
-              <Pressable key={c.id} onPress={() => go({ name: 'ch', id: c.id, tab: 'cours' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderColor: C.line }}>
-                <View style={{ flex: 1 }}><Txt bold>{c.titre}</Txt><Progress value={mastery(c)} color={m.couleur} /></View>
-                <DsBadge info={dsInfo(c.ds)} />
-              </Pressable>
-            )) : <Txt muted>{arch.length ? 'Aucun chapitre en cours.' : "Aucun chapitre pour l'instant."}</Txt>}
-            {arch.length > 0 && (
-              <View style={{ borderTopWidth: 1, borderColor: C.line, paddingTop: 8 }}>
-                <Pressable onPress={() => setOpenArch({ ...openArch, [m.id]: !openArch[m.id] })}><Txt muted>🗄️ {arch.length} chapitre{arch.length > 1 ? 's' : ''} archivé{arch.length > 1 ? 's' : ''} {openArch[m.id] ? '▲' : '▼'}</Txt></Pressable>
-                {openArch[m.id] && arch.map((c) => (
-                  <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
-                    <Pressable style={{ flex: 1 }} onPress={() => go({ name: 'ch', id: c.id, tab: 'cours' })}><Txt style={{ color: C.muted }}>{c.titre}{c.ds ? ' · DS du ' + fmtDate(c.ds) : ''}</Txt></Pressable>
-                    <Btn small kind="ghost" label="Désarchiver" onPress={() => { c.archived = false; commit(); reschedule(S); }} />
-                  </View>
-                ))}
-              </View>
-            )}
-            <Btn kind="sec" label="＋ Ajouter un chapitre en cours" style={{ marginTop: 10 }} onPress={() => setModal(<ChapitreForm mid={m.id} />)} />
-            </View>}
-          </Card>
-        );
-      })}
-      <Row>
-        <Btn kind="ghost" label="＋ Matière" onPress={() => setModal(<MatiereForm />)} />
-        <Btn kind="ghost" label="📥 Importer" onPress={() => setModal(<ImportForm />)} />
-      </Row>
       <Card style={{ marginTop: 14 }}>
         <Txt bold>{tip[0]}</Txt>
         <Txt muted style={{ marginTop: 4 }}>{tip[1]}</Txt>
@@ -400,6 +357,7 @@ const TABS = [['cours', '📘 Cours'], ['fiches', '🃏 Fiches'], ['defs', '✍�
 export function Chapter({ id, tab, setTab }) {
   const { C, setModal, runAI, go } = useApp();
   const ch = S.chs[id], m = matOf(ch), p = ch.pack;
+  React.useEffect(() => { if (S.chs[id]) S.chs[id].seenAt = Date.now(); }, [id]);
   const tabs = TABS.filter(([k]) => (k === 'ordre' ? p.ordres.length : k === 'redac' ? p.ouvertes.length : k === 'vf' ? p.vf.length : k === 'fiches' ? true : k === 'quiz' ? p.qcm.length : k === 'defs' ? (p.defs || []).length || p.resume.length : true));
   const cur = tabs.some((t) => t[0] === tab) ? tab : 'cours';
   const more = (kind) => {

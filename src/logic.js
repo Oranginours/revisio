@@ -229,6 +229,23 @@ ${RULES}
 Format :
 ${SCHEMA}`;
 }
+// ⚡ Chapitre express : pas de notes, l'IA s'appuie sur le programme officiel
+export function promptProgramme({ matiere, titre, text, ch }) {
+  return `Tu es un excellent professeur de ${matiere} qui prépare des fiches et des questions de révision pour un élève ${classe()} en France. L'élève n'a PAS fourni ses notes : construis le chapitre « ${titre} » à partir du programme officiel de l'Éducation nationale pour sa classe.
+- Reste strictement au niveau et dans le programme de sa classe : notions, définitions, dates, formules et méthodes classiques que tout manuel de ce niveau contient. Rien de hors programme, rien d'incertain.
+- Le cours de son professeur peut différer : préfère les connaissances essentielles et incontournables du chapitre.
+- "resume" doit être un vrai cours clair et structuré, comme une fiche de manuel.
+Quantités MAXIMUM : ${QTY[S_.settings.qty] || QTY.normal}.
+Conseils pour cette matière : ${guideFor(matiere)}
+${ch ? ctxRules(ch) : ''}${text ? 'Précisions de l\'élève sur ce que contient le chapitre :\n"""' + text.slice(0, 4000) + '"""\n' : ''}
+${progRules()}
+Format :
+${SCHEMA}`;
+}
+const progRules = () => RULES
+  .replace("1. SOURCE UNIQUE : les notes de l'élève.", "1. SOURCE : le programme officiel de la classe (l'élève n'a pas donné de notes ; dans ces règles, « les notes » désignent ce programme).")
+  .replace("- N'invente rien : chaque élément vient d'une information ÉCRITE dans les notes. Pas de culture générale, pas de notion en plus.", "- N'invente rien : uniquement des connaissances sûres, classiques et au programme de ce chapitre. Pas de détail anecdotique.")
+  .replace("- \"src\" : recopie le court passage des notes (15 mots maximum) d'où vient l'élément. Pas de passage = pas d'élément.", "- \"src\" : la notion du programme d'où vient l'élément (15 mots maximum).");
 const courseJSON = (p) => JSON.stringify({ resume: p.resume, formules: p.formules, vocab: p.vocab.map((v) => ({ terme: v.terme, def: v.def })) }).slice(0, 24000);
 export function promptMore(ch, matiere, kind) {
   const p = ch.pack;

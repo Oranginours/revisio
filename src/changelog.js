@@ -8,6 +8,19 @@ import { flag } from './progress';
 // La plus récente en premier. Ajouter une entrée ici à chaque mise à jour.
 export const VERSIONS = [
   {
+    v: '3.8', date: '27 décembre 2026', titre: 'Ta série 🔥',
+    items: [
+      ['🎯', 'Objectif du jour en XP, réglable (Tranquille, Normal, Sérieux, Intense) : toutes les activités comptent pour la série, même le défi 60 s et les exos de maths.'],
+      ['⚡', '« Juste 5 questions » sur l\'accueil : une minute suffit pour garder sa série.'],
+      ['🧊', 'Gels de série : ils protègent la série un jour de pause. Une série perdue peut être récupérée le jour même ou le lendemain.'],
+      ['🗓️', 'Touche la flamme 🔥 : calendrier, record, paliers, objectif de série et boutique.'],
+      ['🎁', '3 quêtes du jour qui changent chaque jour, et un coffre surprise quand elles sont finies.'],
+      ['💎', 'Des gemmes à gagner (objectif, quêtes, paliers, niveaux) pour acheter des gels ou du double XP.'],
+      ['⚡', 'Chapitre express : juste un titre, et l\'IA prépare le chapitre d\'après le programme. Elle peut aussi proposer la liste des chapitres de l\'année.'],
+      ['🔔', 'Rappels plus variés, et un rappel à 21 h 30 si ta série est en danger (désactivable).'],
+    ],
+  },
+  {
     v: '3.7', date: '27 décembre 2026', titre: '102 succès',
     items: [
       ['🏅', 'Plus de 100 succès à débloquer (au lieu de 18), rangés en catégories : régularité, réponses, sessions et défis, chapitres, écrit et rédaction, maths, vie scolaire, niveaux… et des succès secrets.'],

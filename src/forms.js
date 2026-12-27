@@ -1,6 +1,7 @@
 // Fenêtres : matières, nouveau chapitre, ajout de notes, réglages d'un chapitre.
+import { ExpressChapter } from './express';
 import React, { useState } from 'react';
-import { View, Image, Alert, Switch } from 'react-native';
+import { View, Image, Alert, Switch, Pressable } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useApp, H2, Txt, Btn, Row, Label, Input, Err, toast, ask } from './ui';
 import { uid, parseFr, parseTime, isArchived, toFr, COLORS, normPack, mergePack, promptNotes, promptSkip, items, guessLang } from './logic';
@@ -147,6 +148,7 @@ export function ChapitreForm({ mid }) {
   return (
     <View>
       <H2>Nouveau chapitre</H2>
+      <Pressable onPress={() => setModal(<ExpressChapter mid={mat} />)}><Txt style={{ color: '#7C3AED', fontWeight: '700', fontSize: 14 }}>⚡ Pas de photos sous la main ? Chapitre express d'après le programme ›</Txt></Pressable>
       <Label>Matière</Label>
       <Row>{S.profil.matieres.map((m) => <Btn key={m.id} small kind={m.id === mat ? 'pri' : 'sec'} label={m.nom} onPress={() => setMat(m.id)} />)}</Row>
       <Label>Titre du chapitre</Label>

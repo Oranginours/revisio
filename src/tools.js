@@ -8,6 +8,8 @@ import { useApp, Card, H2, Txt, Btn, Row, Chip, Opt, Fb, Progress, Input, Rich, 
 import { shuffle, items, grade, randomItems, errorItems, buildCloze, norm, stripTags, num, today, pickPhrase, goods, checkKeywords } from './logic';
 import { S, commit, matOf, activeChs } from './store';
 import { scheduleTimer, cancelTimer } from './notifs';
+import { addXp } from './progress';
+import { questEvent } from './streak';
 
 export const TIPS = [
   ['🧠 Teste-toi au lieu de relire', "Relire donne l'impression de savoir, mais on oublie vite. Chercher la réponse dans sa tête (quiz, fiches) fait beaucoup mieux retenir : c'est le « rappel actif »."],
@@ -95,7 +97,7 @@ function Eclair({ mats }) {
     const iv = setInterval(() => { const l = Math.max(0, Math.ceil((endRef.current - Date.now()) / 1000)); setLeft(l); if (!l) { setSt('end'); } }, 250);
     return () => clearInterval(iv);
   }, [st]);
-  useEffect(() => { if (st === 'end' && sc > (S.profil.best.eclair || 0)) { S.profil.best.eclair = sc; commit(); } }, [st]);
+  useEffect(() => { if (st === 'end') { questEvent('defi'); if (sc > (S.profil.best.eclair || 0)) S.profil.best.eclair = sc; addXp(sc * 2); commit(); } }, [st]);
   // la formulation et l'ordre des réponses sont choisis UNE fois par question (sinon ils changeaient à chaque seconde)
   const start = () => {
     const l = randomItems(selChs(mats), 300, ['q', 'f']).filter((o) => !(o.x.bonnes && o.x.bonnes.length > 1))

@@ -12,11 +12,14 @@ import { Item } from './item';
 import { TCours } from './cours';
 import { skipItem, TFiches, TPractice, TOrdre, TExos, TRedac, TBilan } from './tabs';
 import { S, commit, matOf, activeChs } from './store';
+import { ExpressCard } from './express';
 import { MatiereForm, ChapitreForm, AddNotesForm, ChSettings, loadExamples } from './forms';
 import { ImportForm, ShareChoice, exportBackup, importBackup } from './share';
 import { DsDetected, QrLogin, logoutPronote, firstName, NextLesson } from './school';
 import { tipOfDay } from './tools';
 import { levelInfo, levelTitle, sessionDone } from './progress';
+import { Flame, GoalBar, WeekDots, StreakNotices, QuestsCard } from './streak-ui';
+import { doneToday, xpGoal, xpToday, quests } from './streak';
 import { WakeCard, WakeSettings } from './alarm';
 import { HomeworkCard } from './devoirs';
 import { TomorrowCard, openBagEditor } from './tomorrow';
@@ -56,7 +59,6 @@ export function Home() {
   const sess = buildSession(chs, S.settings.goal); const done = P.lastDay === t; const by = {};
   sess.forEach((i) => { const m = matOf(i.ch); by[m.nom] = by[m.nom] || { n: 0, c: m.couleur }; by[m.nom].n++; });
   const up = chs.filter((c) => c.ds && diffDays(t, c.ds) >= 0).sort((a, b) => (a.ds < b.ds ? -1 : 1));
-  const week = [...Array(7)].map((_, i) => addDays(t, i - 6));
   const tip = tipOfDay();
   const name = S.profil.prenom || firstName(S.pronote && S.pronote.name);
   const hour = new Date().getHours();
@@ -68,13 +70,15 @@ export function Home() {
         <Text style={{ color: C.muted, fontSize: 14, fontWeight: '600', marginTop: 2 }}>{longDate()}</Text>
       </View>
       <NewsBanner />
+      <StreakNotices />
       <FadeIn>
         <View style={{ backgroundColor: C.pri, borderRadius: 24, padding: 20, marginBottom: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={{ flex: 1, color: '#fff', opacity: 0.85, fontWeight: '700', fontSize: 14 }}>AUJOURD'HUI</Text>
-            <View style={{ backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, paddingVertical: 4, paddingHorizontal: 10 }}>
-              <Text style={{ color: '#fff', fontWeight: '800' }}>🔥 {P.streak || 0} jour{(P.streak || 0) > 1 ? 's' : ''}</Text>
+            <View style={{ backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, paddingVertical: 5, paddingHorizontal: 10, marginRight: 6 }}>
+              <Text style={{ color: '#fff', fontWeight: '800' }}>💎 {S.profil.gems || 0}</Text>
             </View>
+            <Flame />
           </View>
           {!chs.length ? (
             <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 10 }}>Crée ton premier chapitre pour commencer 👇</Text>
@@ -92,24 +96,19 @@ export function Home() {
                 ))}
               </View>
               <Btn kind="white" label={done ? 'Session bonus ➜' : 'Commencer ➜'} style={{ marginTop: 16 }} onPress={() => setModal(<SessionSetup />)} />
+              {!done && <Pressable onPress={() => go({ name: 'session', mode: 'mini' })} style={{ marginTop: 10, alignItems: 'center', paddingVertical: 8 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 14, textDecorationLine: 'underline' }}>⚡ Pas le temps ? Juste 5 questions (1 min)</Text></Pressable>}
             </View>
           )}
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 18 }}>
-            {week.map((d) => (
-              <View key={d} style={{ flex: 1, alignItems: 'center' }}>
-                <View style={{ height: 28, alignSelf: 'stretch', borderRadius: 9, backgroundColor: P.hist && P.hist[d] ? '#FFFFFF' : 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}>
-                  {P.hist && P.hist[d] ? <Text style={{ color: C.pri, fontWeight: '900' }}>✓</Text> : null}
-                </View>
-                <Text style={{ fontSize: 11, color: '#fff', opacity: d === t ? 1 : 0.7, marginTop: 4, fontWeight: d === t ? '900' : '600' }}>{dayLetter(d)}</Text>
-              </View>
-            ))}
-          </View>
+          {chs.length > 0 && <GoalBar />}
+          <WeekDots />
         </View>
       </FadeIn>
 
       <JobBanner />
       <WebInstall />
       <GettingStarted />
+      {chs.length > 0 && <QuestsCard />}
+      {chs.length < 5 && <ExpressCard />}
       <TomorrowCard />
       <HomeworkCard />
       <WakeCard />
@@ -325,20 +324,19 @@ function SessionSetup() {
 }
 
 /* ================= Session (du jour, rapide, erreurs) ================= */
-const MODE_TITLES = { jour: 'Session du jour', rapide: '⚡ Mode rapide', erreurs: '❌ Mes erreurs' };
+const MODE_TITLES = { mini: '⚡ 5 questions', jour: 'Session du jour', rapide: '⚡ Mode rapide', erreurs: '❌ Mes erreurs' };
 export const sessionTitle = (mode) => MODE_TITLES[mode] || 'Session';
 export function Session({ mode, mats, chId }) {
   const { go, C } = useApp();
   const [st, setSt] = useState(() => {
     const chs = mode === 'chapitre' ? [S.chs[chId]].filter(Boolean) : activeChs().filter((c) => !mats || !mats.length || mats.includes(c.matiereId));
-    const list = mode === 'chapitre' ? (buildSession(chs, S.settings.goal || 15).length ? buildSession(chs, S.settings.goal || 15) : randomItems(chs, S.settings.goal || 15)) : mode === 'rapide' ? randomItems(chs, 20) : mode === 'erreurs' ? errorItems(chs).slice(0, 20) : buildSession(chs, S.settings.goal);
-    return { list, i: 0, ok: 0, again: {}, combo: 0, best: 0 };
+    const list = mode === 'chapitre' ? (buildSession(chs, S.settings.goal || 15).length ? buildSession(chs, S.settings.goal || 15) : randomItems(chs, S.settings.goal || 15)) : mode === 'mini' ? (buildSession(chs, 5).length >= 5 ? buildSession(chs, 5).slice(0, 5) : randomItems(chs, 5)) : mode === 'rapide' ? randomItems(chs, 20) : mode === 'erreurs' ? errorItems(chs).slice(0, 20) : buildSession(chs, S.settings.goal);
+    return { list, i: 0, ok: 0, again: {}, combo: 0, best: 0, wasDone: doneToday() };
   });
   const [ended, setEnded] = useState(false);
   if (!st.list.length) return <Card><Txt>Rien à revoir pour l'instant 🎉</Txt><Btn label="Retour" style={{ marginTop: 10 }} onPress={() => go({ name: 'home' })} /></Card>;
   const finish = () => {
     const P = S.profil, t = today(); P.hist = P.hist || {};
-    if (P.lastDay !== t) { P.streak = P.lastDay === addDays(t, -1) ? (P.streak || 0) + 1 : 1; P.lastDay = t; }
     P.hist[t] = (P.hist[t] || 0) + st.list.length;
     Object.keys(P.hist).forEach((d) => { if (diffDays(d, t) > 60) delete P.hist[d]; });
     sessionDone(st.list.length, st.ok);
@@ -360,6 +358,8 @@ export function Session({ mode, mats, chId }) {
               </View>
             ))}
           </View>
+          <Text style={{ color: '#fff', fontWeight: '800', textAlign: 'center', marginTop: 14, fontSize: 15 }}>{doneToday() ? (st.wasDone ? '✅ Objectif du jour déjà atteint : tout ce que tu fais en plus compte pour les quêtes.' : `🔥 Série prolongée : ${S.profil.streak} jour${S.profil.streak > 1 ? 's' : ''} !`) : `🎯 Objectif du jour : ${xpToday()}/${xpGoal()} XP. Encore un petit effort pour prolonger ta série !`}</Text>
+          {(() => { const q = quests(); const n = q.filter((x) => x.ok).length; return <Text style={{ color: '#fff', opacity: 0.85, textAlign: 'center', marginTop: 6, fontSize: 13 }}>Quêtes du jour : {n}/3{n === 3 ? ' · 🎁 ton coffre t\'attend sur l\'accueil' : ''}</Text>; })()}
           <Text style={{ color: '#fff', opacity: 0.85, textAlign: 'center', marginTop: 16, fontSize: 14 }}>Les questions ratées reviendront demain, celles que tu sais reviendront plus tard.</Text>
           <Btn kind="white" label="Retour à l'accueil" style={{ marginTop: 18, alignSelf: 'stretch' }} onPress={() => go({ name: 'home' })} />
         </View>
@@ -595,7 +595,11 @@ export function Settings() {
           <Btn small label="OK" onPress={saveTime} />
         </Row>
         <Err>{err}</Err>
-        <Txt muted style={{ marginTop: 8 }}>Le rappel saute les jours où ta session est faite, et te prévient quand un DS approche.</Txt>
+        <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap', marginTop: 10 }}>
+          <Txt style={{ flex: 1 }}>Rappel de 21 h 30 si ma série est en danger</Txt>
+          <Switch value={st.lateOn !== false} onValueChange={(v) => { st.lateOn = v; commit(); reschedule(S); }} trackColor={{ true: C.pri }} />
+        </Row>
+        <Txt muted style={{ marginTop: 8 }}>Les rappels sautent les jours où ton objectif est atteint, et te préviennent quand un DS approche.</Txt>
         <Btn kind="sec" small label="Tester (notification dans 5 s)" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={async () => { if (await askPermission()) { await testNotification(); toast('Notification dans 5 secondes…', 'info'); } }} />
       </Card>
       </>}

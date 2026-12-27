@@ -64,10 +64,7 @@ export async function reschedule(S) {
       if (date.getTime() <= Date.now() + 60000) continue;
       const soon = chs.filter((c) => c.ds && diffDays(day, c.ds) >= 0 && diffDays(day, c.ds) <= 3)
         .sort((a, b) => (a.ds < b.ds ? -1 : 1));
-      let title = '📚 C\'est l\'heure de réviser';
-      let body = (S.profil.streak || 0) > 0 && d === 0
-        ? `Ta session du jour t'attend. Garde ta série de ${S.profil.streak} jour${S.profil.streak > 1 ? 's' : ''} 🔥`
-        : 'Ta session du jour t\'attend : 10 minutes suffisent 🔥';
+      let [title, body] = pickTemplate(S, d);
       if (soon.length) {
         const c = soon[0]; const n = diffDays(day, c.ds);
         title = n === 0 ? `🚨 DS aujourd'hui : ${matName(c)}` : n === 1 ? `⏰ DS demain : ${matName(c)}` : `📅 DS dans ${n} jours : ${matName(c)}`;
@@ -81,10 +78,46 @@ export async function reschedule(S) {
         content: { title, body, data: { daily: true } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL },
       });
+      // 2e rappel en fin de soirée, seulement s'il y a une série à garder (annulé dès que l'objectif est atteint)
+      const st = (S.profil.streak || 0) + (d > 0 && S.profil.lastDay === t ? d : 0);
+      if (set.lateOn !== false && st > 0 && !(d === 0 && S.profil.lastDay === t)) {
+        const late = new Date(day + 'T12:00:00'); late.setHours(21, 30, 0, 0);
+        if (late.getTime() > date.getTime() + 30 * 60000 && late.getTime() > Date.now() + 60000) {
+          const g = S.profil.gels || 0;
+          await Notifications.scheduleNotificationAsync({
+            content: { title: `⚠️ Ta série de ${st} jour${st > 1 ? 's' : ''} s'arrête à minuit`, body: g ? `Un gel 🧊 la protégera, mais 5 questions suffisent pour la prolonger vraiment.` : 'Il reste deux heures et demie. 5 questions (1 minute) suffisent pour la garder 🔥', data: { daily: true } },
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: late, channelId: CHANNEL },
+          });
+        }
+      }
     }
   } catch (e) {
     // Les rappels ne doivent jamais bloquer l'appli.
   }
+}
+
+// Messages variés : un même rappel répété tous les jours finit par ne plus être lu.
+function pickTemplate(S, d) {
+  const P = S.profil || {}, t = today();
+  const st = (P.streak || 0) + (d > 0 && P.lastDay === t ? d : 0); // série si l'élève continue d'ici là
+  const best = P.bestStreak || 0;
+  const pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+  const list = [];
+  if (st > 0) {
+    list.push([`🔥 ${pl(st, 'jour')} de suite`, 'Ta série t\'attend : quelques questions suffisent pour la prolonger.']);
+    list.push(['⏱️ Une minute pour ta série', `Fais « Juste 5 questions » et ta série passe à ${st + 1} jours.`]);
+    const ms = [3, 7, 10, 14, 21, 30, 50, 75, 100, 150, 200, 365].find((m) => m > st);
+    if (ms && ms - st <= 3) list.push([`🏅 Plus que ${pl(ms - st, 'jour')} avant le palier des ${ms} jours`, 'Le palier rapporte des gemmes. Continue aujourd\'hui !']);
+    if (best > st && best - st <= 5) list.push([`🏆 Ton record : ${pl(best, 'jour')}`, `Encore ${pl(best - st + 1, 'jour')} pour le battre.`]);
+  } else {
+    list.push(['🌱 On repart ?', 'Une mini-session de 5 questions suffit pour lancer une nouvelle série.']);
+    list.push(['📚 C\'est l\'heure de réviser', 'Ta session du jour t\'attend. Quelques minutes suffisent.']);
+  }
+  list.push(['🎁 Ton coffre du jour t\'attend', 'Termine les 3 quêtes du jour pour l\'ouvrir : gemmes, gel de série ou double XP.']);
+  list.push(['🧠 Le bon moment pour réviser', 'Revoir un peu chaque jour fait mieux retenir que tout réviser la veille du contrôle.']);
+  // rotation : jamais deux fois de suite le même message
+  const k = (Number(t.replace(/-/g, '')) + d) % list.length;
+  return list[k];
 }
 
 export async function testNotification() {

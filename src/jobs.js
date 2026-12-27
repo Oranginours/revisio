@@ -6,7 +6,7 @@ import { Platform, AppState } from 'react-native';
 import { S, commit } from './store';
 import { gemini, prepareImage } from './ai';
 import { addPhotoB64, photosForAI, deleteChapterPhotos } from './photos';
-import { stripTags, normPack, mergePack, promptNotes, promptMore, promptVariants, applyVariants, items, uid, sanitize, checkList, promptCheck, applyCheck, noteRejected, tagBatch, startBatch } from './logic';
+import { stripTags, normPack, mergePack, promptNotes, promptProgramme, promptMore, promptVariants, applyVariants, items, uid, sanitize, checkList, promptCheck, applyCheck, noteRejected, tagBatch, startBatch } from './logic';
 import { toast } from './ui';
 import { scheduleTimer } from './notifs';
 import { syncClass } from './classe';
@@ -56,9 +56,9 @@ function dropImgs(job) {
 
 /* ---------- Ajouter un travail ---------- */
 // kind : 'chapter' (nouveau chapitre) | 'notes' (ajout de notes) | 'more' (nouvelles questions) | 'vary' (reformulations)
-export async function addJob({ kind, chId, uris = [], text = '', moreKind, label, fromPhotos }) {
+export async function addJob({ kind, chId, uris = [], text = '', moreKind, label, fromPhotos, prog }) {
   const id = 'j' + uid();
-  const job = { id, kind, chId, text, moreKind, label, imgs: [], chunks: [], done: 0, status: 'prep', tries: 0, created: Date.now(), added: 0 };
+  const job = { id, kind, chId, text, moreKind, label, prog: !!prog, imgs: [], chunks: [], done: 0, status: 'prep', tries: 0, created: Date.now(), added: 0 };
   jobs().push(job);
   commit();
   try {
@@ -131,9 +131,9 @@ async function runChunk(job, k) {
     const hasContent = ch.pack && (items({ pack: ch.pack }).length || ch.pack.resume.length);
     const replace = first || !hasContent;
     const text = k === 0 ? job.text : '';
-    const prompt = promptNotes({ matiere: m, titre: ch.titre, text, nImages: images.length, existing: replace ? undefined : ch.pack, ch });
+    const prompt = job.prog ? promptProgramme({ matiere: m, titre: ch.titre, text, ch }) : promptNotes({ matiere: m, titre: ch.titre, text, nImages: images.length, existing: replace ? undefined : ch.pack, ch });
     let pack = normPack(await gemini({ apiKey: key, model, prompt, images }));
-    pack = await quality(job, ch, pack, { existing: replace ? null : ch.pack, text, onlyText: !job.imgs.length, images, matiere: m });
+    pack = await quality(job, ch, pack, { existing: replace ? null : ch.pack, text: job.prog ? '' : text, onlyText: !job.prog && !job.imgs.length, images, matiere: m, course: job.prog ? "Aucune note fournie : la référence est le programme officiel français de la classe pour ce chapitre (« hors-cours » = hors programme)." : undefined });
     job.added += pack.vocab.length + pack.defs.length + pack.qcm.length + pack.vf.length + pack.exercices.length;
     if (job.kind === 'redo' && k === 0) {
       // on repart de zéro : l'ancienne progression ne correspond plus aux nouvelles questions.

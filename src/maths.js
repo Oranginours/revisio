@@ -5,6 +5,7 @@ import { View, Text, Pressable, Animated } from 'react-native';
 import { useApp, Card, H2, Txt, Btn, Row, Fb, Pop, FadeIn, Progress, toast } from './ui';
 import { S, commit } from './store';
 import { addXp } from './progress';
+import { questEvent } from './streak';
 
 /* ================= Outils ================= */
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -243,6 +244,7 @@ function Play({ lvl, mode, quit }) {
       const idx = LEVELS.findIndex((x) => x.id === lvl);
       if (sc >= UNLOCK && before < UNLOCK && LEVELS[idx + 1]) setTimeout(() => toast(`🔓 Niveau ${LEVELS[idx + 1].icon} ${LEVELS[idx + 1].name} débloqué !`), 600);
     }
+    questEvent('maths', sc);
     addXp(sc * 3 * L.mult);
     commit();
   };

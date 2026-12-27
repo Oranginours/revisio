@@ -4,6 +4,7 @@ import { View, Text, Image, ScrollView, Pressable, Modal, BackHandler, AppState,
 import { StatusBar } from 'expo-status-bar';
 import { Ctx, makeTheme, Btn, Chip, ToastHost, pull, isWeb, useKeyboard, KScroll } from './src/ui';
 import { S, load, commit, persistNow, setRefresher } from './src/store';
+import { settleStreak } from './src/streak';
 import { reschedule } from './src/notifs';
 import { checkClipboard } from './src/share';
 import { silentRefresh, Edt, Notes } from './src/school';
@@ -44,6 +45,7 @@ export default function App() {
     setRefresher(() => setTick((t) => t + 1));
     (async () => {
       await load();
+      try { settleStreak(); } catch (e) {}
       setReady(true);
       reschedule(S);
       if (!isWeb) { silentRefresh().then(() => fetchHomework()).catch(() => {}); fetchEntHomework().catch(() => {}); setTimeout(() => checkClipboard(go), 800); }
@@ -52,7 +54,7 @@ export default function App() {
       setTimeout(() => syncClass({ quiet: false }), 4000); // cours de la classe
     })();
     const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') { if (!isWeb) checkClipboard(go); dailyFresh().catch(() => {}); retryWaiting(); syncClass({ quiet: false }); }
+      if (st === 'active') { try { settleStreak(); } catch (e) {} if (!isWeb) checkClipboard(go); dailyFresh().catch(() => {}); retryWaiting(); syncClass({ quiet: false }); }
       else { persistNow(); reschedule(S); }
     });
     return () => sub.remove();

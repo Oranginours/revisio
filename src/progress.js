@@ -2,6 +2,7 @@
 import { hooks, today, diffDays, mastery } from './logic';
 import { S, setAfterCommit } from './store';
 import { toast } from './ui';
+import { onXp, questEvent, boostOn } from './streak';
 
 /* ---------- XP et niveaux ---------- */
 // Niveau n atteint à 50·(n-1)² XP : 0, 50, 200, 450, 800…
@@ -15,10 +16,12 @@ const TITLES = ['Débutant', 'Curieux', 'Studieux', 'Motivé', 'Assidu', 'Bosseu
 export const levelTitle = (lvl) => TITLES[Math.min(TITLES.length - 1, Math.floor((lvl - 1) / 2))];
 
 export function addXp(n) {
+  if (boostOn()) n *= 2;
   const before = levelOf(S.profil.xp || 0);
   S.profil.xp = (S.profil.xp || 0) + n;
   const after = levelOf(S.profil.xp);
-  if (after > before) setTimeout(() => toast(`⬆️ Niveau ${after} ! Tu passes « ${levelTitle(after)} »`), 400);
+  if (after > before) { S.profil.gems = (S.profil.gems || 0) + 10; setTimeout(() => toast(`⬆️ Niveau ${after} ! Tu passes « ${levelTitle(after)} » · +10 💎`), 400); }
+  onXp(n);
 }
 
 /* ---------- statistiques ---------- */
@@ -38,6 +41,9 @@ hooks.onGrade = (ok, ch, id, half) => {
   if (ok && id) bump('ok_' + id[0]);
   if (ok && !half) { c.run = (c.run || 0) + 1; if (c.run > (c.bestRun || 0)) c.bestRun = c.run; } else c.run = 0;
   if (S.settings.answer === 'tete') bump('tete');
+  if (ok) { questEvent('ok'); if (id && id[0] === 'd') questEvent('def'); if (new Date().getHours() < 12) questEvent('early'); }
+  questEvent('run', c.run || 0, 'max');
+  if (ch && ch.matiereId) questEvent('mats', ch.matiereId, 'set');
   const now = new Date(), md = `${now.getMonth() + 1}-${now.getDate()}`;
   if (md === '1-1') flag('newyear'); if (md === '12-25') flag('xmas'); if (md === '12-31') flag('nye');
   if (now.getDay() === 5 && now.getDate() === 13) flag('fri13');
@@ -52,6 +58,7 @@ hooks.onGrade = (ok, ch, id, half) => {
 };
 export function sessionDone(n, ok) {
   const st = stats(); st.sessions++;
+  questEvent('sess');
   const h = new Date().getHours();
   if (h >= 22 || h < 4) S.profil.flags = { ...(S.profil.flags || {}), night: 1 };
   if (h >= 4 && h < 8) S.profil.flags = { ...(S.profil.flags || {}), morning: 1 };
@@ -104,6 +111,13 @@ const A = [
   ['d150', '🏛️', 'Monument', 'Réviser 150 jours différents', () => C_('activeDays') || keyDays().length, 150, 'regu'],
   ['comeback', '🔁', 'Le retour', 'Revenir réviser après une pause d\'au moins 7 jours', () => +F('comeback'), 1, 'regu'],
   ['weekend', '🛋️', 'Même le week-end', 'Réviser un samedi ou un dimanche', () => +F('weekend'), 1, 'regu'],
+  ['quest10', '🎯', 'Aventurier', 'Réussir 10 quêtes du jour', () => C_('quests'), 10, 'regu'],
+  ['quest100', '🗺️', 'Explorateur', 'Réussir 100 quêtes du jour', () => C_('quests'), 100, 'regu'],
+  ['chest1', '🎁', 'Premier coffre', 'Ouvrir un coffre du jour', () => C_('chests'), 1, 'regu'],
+  ['chest30', '🧰', 'Chasseur de trésors', 'Ouvrir 30 coffres', () => C_('chests'), 30, 'regu'],
+  ['gel', '🧊', 'Sauvé par le gel', 'Un gel a protégé ta série', () => +F('gel'), 1, 'regu'],
+  ['rescue', '🔧', 'Remis sur les rails', 'Récupérer une série perdue', () => +F('rescue'), 1, 'regu'],
+  ['intense', '💪', 'Mode intense', 'Atteindre l\'objectif du jour « Intense »', () => +F('intense'), 1, 'regu'],
   ['night', '🦉', 'Couche-tard', 'Réviser après 22 h', () => +F('night'), 1, 'regu'],
   ['morning', '🐦', 'Lève-tôt', 'Réviser avant 8 h', () => +F('morning'), 1, 'regu'],
   // Réponses

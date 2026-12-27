@@ -10,6 +10,7 @@ export const VERSIONS = [
   {
     v: '3.9', date: '27 décembre 2026', titre: 'Accueil plus clair',
     items: [
+      ['🧹', 'Accueil allégé : une seule carte pour réviser, une ligne avec tes quêtes, ton niveau et tes gemmes, puis tes cours. La flamme 🔥 en haut ouvre ta série.'],
       ['⏮️', '« Reprendre » : tes derniers chapitres, en haut de l\'accueil, à un seul geste.'],
       ['🗂️', 'Les matières en grille, celles où tu travailles le plus récemment en premier.'],
       ['🫥', 'Les matières sans chapitre sont regroupées sur une ligne, au lieu de prendre toute la page.'],

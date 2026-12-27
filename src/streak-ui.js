@@ -41,7 +41,7 @@ export function GoalBar() {
       <View style={{ height: 10, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
         <View style={{ height: 10, width: `${Math.min(100, (x / g) * 100)}%`, backgroundColor: done ? '#FFD54A' : '#FFFFFF', borderRadius: 99 }} />
       </View>
-      {late && <Text style={{ color: '#FFE08A', fontWeight: '800', fontSize: 13, marginTop: 8 }}>⚠️ Ta série de {plural(st, 'jour')} s'arrête à minuit{gels() ? ` (ou un gel 🧊 la protège)` : ''}. 5 questions suffisent.</Text>}
+      {late && <Text style={{ color: '#FFE08A', fontWeight: '800', fontSize: 13, marginTop: 8 }}>⚠️ Ta série s'arrête à minuit : 5 questions suffisent.</Text>}
     </View>
   );
 }

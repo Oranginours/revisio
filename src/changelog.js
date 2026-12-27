@@ -8,6 +8,15 @@ import { flag } from './progress';
 // La plus récente en premier. Ajouter une entrée ici à chaque mise à jour.
 export const VERSIONS = [
   {
+    v: '3.9', date: '27 décembre 2026', titre: 'Accueil plus clair',
+    items: [
+      ['⏮️', '« Reprendre » : tes derniers chapitres, en haut de l\'accueil, à un seul geste.'],
+      ['🗂️', 'Les matières en grille, celles où tu travailles le plus récemment en premier.'],
+      ['🫥', 'Les matières sans chapitre sont regroupées sur une ligne, au lieu de prendre toute la page.'],
+      ['📘', 'Touche une matière : ses chapitres, les archives, et la création d\'un chapitre (avec photos ou express).'],
+    ],
+  },
+  {
     v: '3.8', date: '27 décembre 2026', titre: 'Ta série 🔥',
     items: [
       ['🎯', 'Objectif du jour en XP, réglable (Tranquille, Normal, Sérieux, Intense) : toutes les activités comptent pour la série, même le défi 60 s et les exos de maths.'],

@@ -68,6 +68,7 @@ export function importText(txt) {
   const i = txt.indexOf('REVISIONS:'); if (i < 0) throw new Error('none');
   const rest = txt.slice(i + 10); const a = rest.indexOf('{'), b = rest.lastIndexOf('}');
   const d = JSON.parse(rest.slice(a, b + 1));
+  flag('import');
   const list = d.v === 2 && Array.isArray(d.chapters) ? d.chapters : [d];
   const ids = [];
   list.forEach((c) => {

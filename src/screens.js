@@ -289,7 +289,7 @@ function LevelRow() {
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.ink, fontWeight: '800' }}>Niveau {L.lvl} · {levelTitle(L.lvl)}</Text>
           <Progress value={L.pct} height={8} />
-          <Text style={{ color: C.muted, fontSize: 12 }}>{L.need - L.into} XP avant le niveau {L.lvl + 1} · 🏅 {got} badge{got > 1 ? 's' : ''}</Text>
+          <Text style={{ color: C.muted, fontSize: 12 }}>{L.need - L.into} XP avant le niveau {L.lvl + 1} · 🏅 {got} succès</Text>
         </View>
         <Text style={{ color: C.muted, fontSize: 22 }}>›</Text>
       </Card>

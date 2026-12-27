@@ -5,6 +5,7 @@ import { useApp, Card, H2, Txt, Rich, Btn, Row, Input, Label, Err, ask, toast } 
 import { S, commit } from './store';
 import { removeAt, lastBatch, undoBatch, batchItems, restoreRejected, stripTags, items, goods, labelOf, checkList, promptCheck, applyAudit } from './logic';
 import { gemini } from './ai';
+import { flag } from './progress';
 
 const KIND = { v: 'vocab', d: 'defs', q: 'qcm', f: 'vf' };
 const plain = (t) => stripTags(t);
@@ -193,7 +194,7 @@ export function QualityCard({ ch }) {
         const r = await runAI(`Vérification du chapitre (${Math.min(list.length, i + 60)}/${list.length})`, () => gemini({ apiKey: S.settings.apiKey, model: S.settings.model, prompt: promptCheck({ ch, matiere: (S.profil.matieres.find((m) => m.id === ch.matiereId) || {}).nom || '', course, list: list.slice(i, i + 60), audit: true }) }), "Recherche des questions fausses, inutiles ou sans contexte");
         n += applyAudit(ch, r);
       }
-      commit(); refresh();
+      flag('audit'); commit(); refresh();
       toast(n ? `🧹 ${n} question${n > 1 ? 's' : ''} écartée${n > 1 ? 's' : ''} (récupérables ci-dessous)` : '👍 Aucune question à écarter');
     } catch (e) { toast(e.message, 'bad'); }
   };

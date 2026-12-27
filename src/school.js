@@ -10,6 +10,7 @@ import { S, commit, persistNow, chaptersOf } from './store';
 import { reschedule } from './notifs';
 import { ChapitreForm, newMatiere } from './forms';
 import { openAvgSim, AvgTrend } from './avgsim';
+import { flag } from './progress';
 import { subjectAvg as calcSubject, generalAvg as calcGeneral, anchored, on20, KIND_LABEL } from './moyenne';
 import { allHomework, openHomeworkForm } from './devoirs';
 
@@ -828,4 +829,4 @@ function GradeSim({ subject, grades, pronoteAvg }) {
     </View>
   );
 }
-export function openSim(subject, grades, setModal, pronoteAvg) { setModal(<GradeSim subject={subject} grades={grades} pronoteAvg={pronoteAvg ?? null} />); }
+export function openSim(subject, grades, setModal, pronoteAvg) { flag('sim'); setModal(<GradeSim subject={subject} grades={grades} pronoteAvg={pronoteAvg ?? null} />); }

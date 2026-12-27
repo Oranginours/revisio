@@ -3,9 +3,18 @@ import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Card, H2, Txt } from './ui';
 import { S, commit } from './store';
+import { flag } from './progress';
 
 // La plus récente en premier. Ajouter une entrée ici à chaque mise à jour.
 export const VERSIONS = [
+  {
+    v: '3.7', date: '27 décembre 2026', titre: '102 succès',
+    items: [
+      ['🏅', 'Plus de 100 succès à débloquer (au lieu de 18), rangés en catégories : régularité, réponses, sessions et défis, chapitres, écrit et rédaction, maths, vie scolaire, niveaux… et des succès secrets.'],
+      ['🎯', 'Barre de progression sur chaque succès, « Bientôt débloqués » pour savoir quoi viser, et filtre Débloqués / À débloquer.'],
+      ['💰', 'Chaque nouveau succès rapporte de l\'XP (25, 50 ou 100).'],
+    ],
+  },
   {
     v: '3.6', date: '14 décembre 2026', titre: 'Moyennes corrigées',
     items: [
@@ -92,7 +101,7 @@ export function NewsBanner() {
 
 export function News() {
   const { C } = useApp();
-  React.useEffect(() => { markSeen(); }, []);
+  React.useEffect(() => { flag('news'); markSeen(); }, []);
   return (
     <View>
       {VERSIONS.map((v, k) => (

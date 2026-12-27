@@ -4,6 +4,7 @@ import { View, Text, Pressable, ScrollView } from 'react-native';
 import { useApp, H2, Txt, Btn, Row, Label, Input, Dot, toast } from './ui';
 import { uid } from './logic';
 import { S, commit } from './store';
+import { flag } from './progress';
 import { counts, subjectAvg as calcSubject, generalAvg as calcGeneral, anchored, on20, KIND_LABEL } from './moyenne';
 
 const fmt = (v) => (v === null || v === undefined || isNaN(v) ? '—' : (Math.round(v * 100) / 100).toString().replace('.', ','));
@@ -176,7 +177,7 @@ export function AvgSim({ data, subject }) {
     </View>
   );
 }
-export const openAvgSim = (data, setModal, subject) => setModal(<AvgSim data={data} subject={subject} />);
+export const openAvgSim = (data, setModal, subject) => { flag('sim'); setModal(<AvgSim data={data} subject={subject} />); };
 
 // 📈 Évolution de la moyenne générale, note après note (recalculée à partir des notes visibles)
 export function avgHistory(data) {

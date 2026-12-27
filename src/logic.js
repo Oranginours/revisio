@@ -601,7 +601,7 @@ export function grade(ch, id, ok, half) {
   let due = addDays(today(), !ok || half ? 1 : IV[b]);
   if (ch.ds) { const dd = diffDays(today(), ch.ds); if (dd > 1 && diffDays(due, ch.ds) < 1) due = addDays(ch.ds, -1); }
   ch.srs[id] = { b, due, m: (s.m || 0) + (ok ? 0 : 1), l: ok ? 1 : 0 };
-  if (hooks.onGrade) hooks.onGrade(ok, ch);
+  if (hooks.onGrade) hooks.onGrade(ok, ch, id, half);
 }
 // Branché par progress.js : XP et statistiques à chaque réponse
 export const hooks = { onGrade: null };

@@ -27,13 +27,13 @@ export function Courses() {
   const count = (mid) => chs.filter((c) => c.matiereId === mid).length;
   const full = mats.filter((m) => count(m.id)).sort((a, b) => matAct(b.id) - matAct(a.id));
   const empty = mats.filter((m) => !count(m.id));
-  const recent = [...chs].sort((a, b) => lastAct(b) - lastAct(a)).slice(0, 6);
+  const recent = [...chs].sort((a, b) => lastAct(b) - lastAct(a)).slice(0, 4);
   const matOf = (id) => mats.find((m) => m.id === id) || { nom: '?', couleur: C.muted };
   return (
     <View style={{ marginBottom: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10, marginLeft: 2 }}>
         <Text style={{ flex: 1, color: C.ink, fontSize: 19, fontWeight: '900' }}>📚 Mes cours</Text>
-        <Pressable onPress={() => setModal(<ChapitreForm />)} hitSlop={8}><Text style={{ color: C.pri, fontWeight: '800', fontSize: 15 }}>＋ Chapitre</Text></Pressable>
+        <Pressable onPress={() => setModal(<AddMenu />)} hitSlop={8}><Text style={{ color: C.pri, fontWeight: '800', fontSize: 15 }}>＋ Ajouter</Text></Pressable>
       </View>
 
       {recent.length > 0 && (
@@ -100,10 +100,21 @@ export function Courses() {
         </View>
       )}
 
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-        <Btn small kind="ghost" label="＋ Matière" onPress={() => setModal(<MatiereForm />)} />
-        <Btn small kind="ghost" label="📥 Importer" onPress={() => setModal(<ImportForm />)} />
-      </View>
+    </View>
+  );
+}
+
+/* ---------- menu « Ajouter » ---------- */
+function AddMenu() {
+  const { setModal } = useApp();
+  return (
+    <View style={{ gap: 8 }}>
+      <H2>Ajouter</H2>
+      <Btn label="📷 Un chapitre avec mes cours" onPress={() => setModal(<ChapitreForm />)} />
+      <Btn kind="sec" label="⚡ Un chapitre express (sans photos)" onPress={() => setModal(<ExpressChapter />)} />
+      <Btn kind="sec" label="📚 Une matière" onPress={() => setModal(<MatiereForm />)} />
+      <Btn kind="sec" label="📥 Les chapitres d'un camarade" onPress={() => setModal(<ImportForm />)} />
+      <Btn kind="ghost" label="Annuler" onPress={() => setModal(null)} />
     </View>
   );
 }

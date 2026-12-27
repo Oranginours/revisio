@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Card, H2, Txt, Btn, Progress, Pop, FadeIn, toast } from './ui';
 import { S, commit } from './store';
+import { levelOf } from './progress';
 import { today, addDays, dayLetter } from './logic';
 import {
   GOALS, SGOALS, PRICES, MAX_GELS, xpGoal, xpToday, doneToday, gems, gels, boostOn, nextMilestone, streakGoal,
@@ -45,17 +46,39 @@ export function GoalBar() {
   );
 }
 
-/* ---------- 🔥 flamme cliquable ---------- */
+/* ---------- 🔥 flamme cliquable (en haut de l'accueil) ---------- */
 export function Flame() {
-  const { setModal } = useApp();
+  const { C, setModal } = useApp();
   const st = S.profil.streak || 0, done = doneToday();
   return (
-    <Pressable onPress={() => setModal(<StreakSheet />)} style={({ pressed }) => ({ backgroundColor: done ? 'rgba(255,213,74,0.95)' : 'rgba(255,255,255,0.18)', borderRadius: 99, paddingVertical: 5, paddingHorizontal: 12, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-      <Text style={{ color: done ? '#7A3E00' : '#fff', fontWeight: '900', fontSize: 15 }}>
-        <Text style={{ opacity: done ? 1 : 0.55 }}>🔥</Text> {st} {done ? '' : '·  à prolonger'}
-      </Text>
+    <Pressable onPress={() => setModal(<StreakSheet />)} hitSlop={6} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: done ? '#FF9F1C' : C.card, borderRadius: 99, paddingVertical: 7, paddingHorizontal: 13, borderWidth: done ? 0 : 1, borderColor: C.line, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+      <Text style={{ fontSize: 18, opacity: done ? 1 : 0.45 }}>🔥</Text>
+      <Text style={{ color: done ? '#fff' : C.ink, fontWeight: '900', fontSize: 17 }}>{st}</Text>
     </Pressable>
   );
+}
+
+/* ---------- ligne compacte : quêtes, niveau, gemmes ---------- */
+export function StatusStrip() {
+  const { C, setModal, go } = useApp();
+  const qs = quests(), n = qs.filter((q) => q.ok).length, ready = chestReady();
+  const lvl = levelOf(S.profil.xp || 0);
+  const Pill = ({ onPress, children, hot }) => (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 16, backgroundColor: hot ? C.warnSoft : C.card, borderWidth: hot ? 2 : C.dark ? 1 : 0, borderColor: hot ? C.warn : C.line, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      <Text style={{ color: C.ink, fontWeight: '800', fontSize: 14 }}>{children}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+      <Pill hot={ready} onPress={() => setModal(<QuestsModal />)}>{ready ? '🎁 Coffre !' : `🎯 Quêtes ${n}/3`}</Pill>
+      <Pill onPress={() => go({ name: 'progres', back: 'home' })}>⭐ Niveau {lvl}</Pill>
+      <Pill onPress={() => setModal(<StreakSheet />)}>💎 {gems()}</Pill>
+    </View>
+  );
+}
+function QuestsModal() {
+  const { setModal } = useApp();
+  return <View><QuestsCard /><Btn kind="ghost" label="Fermer" onPress={() => setModal(null)} /></View>;
 }
 
 /* ---------- semaine (✓ fait, 🧊 gelé) ---------- */

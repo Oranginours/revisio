@@ -12,14 +12,14 @@ import { Item } from './item';
 import { TCours } from './cours';
 import { skipItem, TFiches, TPractice, TOrdre, TExos, TRedac, TBilan } from './tabs';
 import { S, commit, matOf, activeChs } from './store';
-import { ExpressCard } from './express';
+import { ExpressChapter } from './express';
 import { Courses } from './home-courses';
 import { MatiereForm, ChapitreForm, AddNotesForm, ChSettings, loadExamples } from './forms';
 import { ImportForm, ShareChoice, exportBackup, importBackup } from './share';
 import { DsDetected, QrLogin, logoutPronote, firstName, NextLesson } from './school';
 import { tipOfDay } from './tools';
 import { levelInfo, levelTitle, sessionDone } from './progress';
-import { Flame, GoalBar, WeekDots, StreakNotices, QuestsCard } from './streak-ui';
+import { Flame, GoalBar, StreakNotices, StatusStrip } from './streak-ui';
 import { doneToday, xpGoal, xpToday, quests } from './streak';
 import { WakeCard, WakeSettings } from './alarm';
 import { HomeworkCard } from './devoirs';
@@ -58,89 +58,54 @@ export function Home() {
   const sess = buildSession(chs, S.settings.goal); const done = P.lastDay === t; const by = {};
   sess.forEach((i) => { const m = matOf(i.ch); by[m.nom] = by[m.nom] || { n: 0, c: m.couleur }; by[m.nom].n++; });
   const up = chs.filter((c) => c.ds && diffDays(t, c.ds) >= 0).sort((a, b) => (a.ds < b.ds ? -1 : 1));
-  const tip = tipOfDay();
   const name = S.profil.prenom || firstName(S.pronote && S.pronote.name);
   const hour = new Date().getHours();
   const hello = hour >= 5 && hour < 18 ? 'Bonjour' : 'Bonsoir';
   return (
     <View>
-      <View style={{ marginBottom: 12, marginTop: 2 }}>
-        <Text style={{ color: C.ink, fontSize: 26, fontWeight: '900', letterSpacing: -0.6 }}>{hello}{name ? ' ' + name : ''} 👋</Text>
-        <Text style={{ color: C.muted, fontSize: 14, fontWeight: '600', marginTop: 2 }}>{longDate()}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12, marginTop: 2 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: C.ink, fontSize: 24, fontWeight: '900', letterSpacing: -0.6 }}>{hello}{name ? ' ' + name : ''} 👋</Text>
+          <Text style={{ color: C.muted, fontSize: 13, fontWeight: '600', marginTop: 2 }}>{longDate()}</Text>
+        </View>
+        <Flame />
       </View>
       <NewsBanner />
       <StreakNotices />
       <FadeIn>
-        <View style={{ backgroundColor: C.pri, borderRadius: 24, padding: 20, marginBottom: 14 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={{ flex: 1, color: '#fff', opacity: 0.85, fontWeight: '700', fontSize: 14 }}>AUJOURD'HUI</Text>
-            <View style={{ backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 99, paddingVertical: 5, paddingHorizontal: 10, marginRight: 6 }}>
-              <Text style={{ color: '#fff', fontWeight: '800' }}>💎 {S.profil.gems || 0}</Text>
-            </View>
-            <Flame />
-          </View>
+        <View style={{ backgroundColor: C.pri, borderRadius: 24, padding: 20, marginBottom: 12 }}>
           {!chs.length ? (
-            <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 10 }}>Crée ton premier chapitre pour commencer 👇</Text>
+            <View>
+              <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>Crée ton premier chapitre pour commencer</Text>
+              <Btn kind="white" label="⚡ Chapitre express (sans photos)" style={{ marginTop: 14 }} onPress={() => setModal(<ExpressChapter />)} />
+              <Btn kind="white" label="📷 Avec mes cours en photo" style={{ marginTop: 8 }} onPress={() => setModal(<ChapitreForm />)} />
+            </View>
           ) : !sess.length ? (
-            <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 10 }}>✅ Tout est à jour !{'\n'}<Text style={{ fontSize: 15, fontWeight: '600' }}>Entraîne-toi librement dans 🧠.</Text></Text>
+            <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>✅ Tout est à jour !{'\n'}<Text style={{ fontSize: 15, fontWeight: '600' }}>Entraîne-toi librement dans 🧠.</Text></Text>
           ) : (
             <View>
-              <Text style={{ color: '#fff', fontSize: 40, fontWeight: '900', marginTop: 6, letterSpacing: -1 }}>{sess.length} <Text style={{ fontSize: 18, fontWeight: '700' }}>questions</Text></Text>
-              <Text style={{ color: '#fff', opacity: 0.85, fontSize: 14 }}>{done ? 'Session faite ✅ · une session bonus ?' : `environ ${Math.max(3, Math.round(sess.length * 0.4))} minutes`}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
-                {Object.entries(by).map(([n, o]) => (
-                  <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 99, paddingVertical: 4, paddingHorizontal: 10 }}>
-                    <Dot color={o.c} size={8} /><Text style={{ color: '#fff', fontSize: 13, fontWeight: '700' }}>{n} · {o.n}</Text>
-                  </View>
-                ))}
-              </View>
-              <Btn kind="white" label={done ? 'Session bonus ➜' : 'Commencer ➜'} style={{ marginTop: 16 }} onPress={() => setModal(<SessionSetup />)} />
-              {!done && <Pressable onPress={() => go({ name: 'session', mode: 'mini' })} style={{ marginTop: 10, alignItems: 'center', paddingVertical: 8 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 14, textDecorationLine: 'underline' }}>⚡ Pas le temps ? Juste 5 questions (1 min)</Text></Pressable>}
+              <Text style={{ color: '#fff', fontSize: 38, fontWeight: '900', letterSpacing: -1 }}>{sess.length} <Text style={{ fontSize: 18, fontWeight: '700' }}>questions</Text></Text>
+              <Text style={{ color: '#fff', opacity: 0.85, fontSize: 14 }}>{done ? 'Session faite ✅ · une session bonus ?' : `environ ${Math.max(3, Math.round(sess.length * 0.4))} minutes`}{up[0] && diffDays(t, up[0].ds) <= 7 ? ` · 📅 ${dsInfo(up[0].ds).label} en ${matOf(up[0]).nom}` : ''}</Text>
+              <Btn kind="white" label={done ? 'Session bonus ➜' : 'Commencer ➜'} style={{ marginTop: 14 }} onPress={() => setModal(<SessionSetup />)} />
+              {!done && <Pressable onPress={() => go({ name: 'session', mode: 'mini' })} style={{ marginTop: 6, alignItems: 'center', paddingVertical: 8 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>⚡ Pas le temps ? Juste 5 questions</Text></Pressable>}
             </View>
           )}
           {chs.length > 0 && <GoalBar />}
-          <WeekDots />
         </View>
       </FadeIn>
 
       <JobBanner />
+      {chs.length > 0 && <StatusStrip />}
       <GettingStarted />
       <Courses />
-      {chs.length > 0 && <QuestsCard />}
-      {chs.length < 5 && <ExpressCard />}
-      <WebInstall />
       <TomorrowCard />
       <HomeworkCard />
       <WakeCard />
       <NextLesson />
-      <LevelRow />
-
+      <WebInstall />
       <DsDetected />
 
-      {up.length > 0 && (
-        <View style={{ marginBottom: 14 }}>
-          <Text style={{ color: C.ink, fontSize: 19, fontWeight: '900', marginBottom: 10, marginLeft: 2 }}>📅 Prochains DS</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 6 }}>
-            {up.map((c) => { const m = matOf(c); const d = diffDays(t, c.ds); const mast = mastery(c); return (
-              <Pressable key={c.id} onPress={() => go({ name: 'ch', id: c.id, tab: 'cours' })} style={({ pressed }) => ({ width: 170, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-                <View style={{ backgroundColor: C.card, borderRadius: 20, padding: 14, borderWidth: d <= 3 ? 2 : C.dark ? 1 : 0, borderColor: d <= 3 ? C.bad : C.line, minHeight: 150 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Dot color={m.couleur} /><Text style={{ color: C.muted, fontSize: 12, fontWeight: '700', flex: 1 }} numberOfLines={1}>{m.nom}</Text></View>
-                  <Text style={{ color: d <= 3 ? C.bad : C.ink, fontSize: 30, fontWeight: '900', marginTop: 6 }}>{d === 0 ? "Aujourd'hui" : d === 1 ? 'Demain' : 'J-' + d}</Text>
-                  <Text style={{ color: C.ink, fontWeight: '700', marginTop: 2 }} numberOfLines={2}>{c.titre}</Text>
-                  <View style={{ flex: 1 }} />
-                  <Progress value={mast} color={m.couleur} height={6} />
-                  <Text style={{ color: C.muted, fontSize: 11 }}>maîtrisé à {mast} %</Text>
-                </View>
-              </Pressable>
-            ); })}
-          </ScrollView>
-        </View>
-      )}
 
-      <Card style={{ marginTop: 14 }}>
-        <Txt bold>{tip[0]}</Txt>
-        <Txt muted style={{ marginTop: 4 }}>{tip[1]}</Txt>
-      </Card>
     </View>
   );
 }
@@ -232,26 +197,6 @@ function GettingStarted() {
 }
 
 // Niveau et XP, touche pour voir « Mes progrès »
-function LevelRow() {
-  const { C, go } = useApp();
-  const L = levelInfo();
-  const got = Object.keys(S.profil.badges || {}).length;
-  return (
-    <Pressable onPress={() => go({ name: 'progres', back: 'home' })}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}>
-        <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: C.priSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: C.priInk, fontWeight: '900', fontSize: 18 }}>{L.lvl}</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: C.ink, fontWeight: '800' }}>Niveau {L.lvl} · {levelTitle(L.lvl)}</Text>
-          <Progress value={L.pct} height={8} />
-          <Text style={{ color: C.muted, fontSize: 12 }}>{L.need - L.into} XP avant le niveau {L.lvl + 1} · 🏅 {got} succès</Text>
-        </View>
-        <Text style={{ color: C.muted, fontSize: 22 }}>›</Text>
-      </Card>
-    </Pressable>
-  );
-}
 
 /* ================= Choix avant la session ================= */
 function SessionSetup() {

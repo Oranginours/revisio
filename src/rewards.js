@@ -4,15 +4,19 @@ import { toast } from './ui';
 
 let inSession = false;
 let queue = [];
-let last = 0;
+let wait = null, buf = [];
 
 export function setInSession(v) { inSession = v; if (v) queue = []; }
 export function reward(r) {
   if (inSession) { queue.push(r); return; }
-  // hors session : un message à la fois, espacés
-  const now = Date.now();
-  const at = Math.max(now + 300, last + 1500);
-  last = at;
-  setTimeout(() => toast(r.msg), at - now);
+  // Hors session : tout ce qui arrive en même temps tient dans un seul message
+  buf.push(r);
+  clearTimeout(wait);
+  wait = setTimeout(() => {
+    const b = buf; buf = [];
+    if (b.length === 1) { toast(b[0].msg); return; }
+    const n = (t) => b.filter((x) => x.type === t).length, pl = (k, w, e = 's') => (k ? `${k} ${w}${k > 1 ? e : ''}` : '');
+    toast([pl(n('quest'), 'quête') && pl(n('quest'), 'quête') + (n('quest') > 1 ? ' réussies' : ' réussie'), pl(n('badge'), 'succès', ''), n('item') ? `${pl(n('item'), 'objet')} débloqué${n('item') > 1 ? 's' : ''}` : '', n('level') ? 'niveau supérieur' : '', n('streak') ? 'série prolongée' : ''].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase()) + ' !');
+  }, 700);
 }
 export function takeRewards() { const q = queue; queue = []; return q; }

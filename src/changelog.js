@@ -8,6 +8,18 @@ import { flag } from './progress';
 // La plus récente en premier. Ajouter une entrée ici à chaque mise à jour.
 export const VERSIONS = [
   {
+    v: '4.0', date: '28 décembre 2026', titre: 'Ton personnage',
+    items: [
+      ['🧍', 'Crée ton personnage en pixels dans le nouvel onglet Perso : coiffure, peau, vêtements, lunettes, accessoires et même un compagnon.'],
+      ['🎯', 'Onglet Quêtes : 3 par jour (tu peux en changer une), 4 par semaine et 19 de long terme.'],
+      ['🎁', 'Deux coffres : celui du jour, et celui de la semaine qui contient un objet ou 120 gemmes.'],
+      ['🎨', 'Trois thèmes à débloquer : La ville (série de 14 jours), Les cartes (5 chapitres maîtrisés), L\'affiche (50 sessions).'],
+      ['🏠', 'Accueil refait : ton personnage, un gros bouton, puis tes quêtes. Cours, Quêtes, École et Perso ont chacun leur onglet.'],
+      ['⚙️', 'Réglages rangés en rubriques, avec une recherche.'],
+      ['🔕', 'Plus de messages en rafale : les récompenses arrivent en un seul message.'],
+    ],
+  },
+  {
     v: '3.9', date: '27 décembre 2026', titre: 'Accueil plus clair',
     items: [
       ['🧹', 'Accueil allégé : une seule carte pour réviser, une ligne avec tes quêtes, ton niveau et tes gemmes, puis tes cours. La flamme 🔥 en haut ouvre ta série.'],

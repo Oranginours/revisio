@@ -11,7 +11,7 @@ import { today, addDays, diffDays, mastery } from './logic';
 import { toast } from './ui';
 import { reward } from './rewards';
 import { reschedule } from './notifs';
-import { JOUR, SEMAINE, LONGUES } from './quests-data';
+import { JOUR, SEMAINE, LONGUES, questHooks } from './quests-data';
 import { chestItem, give, item } from './shop';
 
 export const GOALS = [[30, '🌱 Tranquille', '≈ 3 bonnes réponses'], [50, '🙂 Normal', '≈ 5 questions'], [100, '💪 Sérieux', '≈ 10 questions'], [150, '🔥 Intense', '≈ 15 questions']];
@@ -144,8 +144,6 @@ export function buy(what) {
 const hash = (x) => { let h = 2166136261; for (let i = 0; i < x.length; i++) h = Math.imul(h ^ x.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 const chs = () => Object.values(S.chs);
 const nItems = () => chs().reduce((a, c) => { const k = c.pack || {}; return a + (k.vocab || []).length + (k.defs || []).length + (k.qcm || []).length + (k.vf || []).length; }, 0);
-// Branché par devoirs.js : nombre de devoirs encore à faire
-export const questHooks = { todo: () => 0 };
 // Une quête n'est proposée que si elle est faisable avec les cours de l'élève
 const CAN = {
   xp: () => true, maths: () => true, pomodoro: () => true, jours: () => true, serie: () => true, maitrise: () => true,

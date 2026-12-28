@@ -108,3 +108,5 @@ export const LONGUES = [
   ['l18', 'Cinq chapitres solides', 'Maîtrise 5 chapitres à 80 %', 'maitrise', 5, 1, 200, 'Ceux-là, tu peux les oublier un peu.'],
   ['l19', 'Programme maîtrisé', 'Maîtrise 15 chapitres à 80 %', 'maitrise', 15, 3, 500, 'Tu es prêt pour l\'année prochaine.'],
 ];
+// Branché par devoirs.js : nombre de devoirs encore à faire
+export const questHooks = { todo: () => 0 };

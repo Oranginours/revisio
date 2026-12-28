@@ -34,7 +34,7 @@ export const SLOTS = [
   ['teinte', 'Couleur', { ambre: ['Ambre', 0], bleu: ['Bleu', 0], vert: ['Vert', 0], rouge: ['Rouge', 0], violet: ['Violet', 40], nuit: ['Nuit', 40], creme: ['Crème', 40] }],
   ['bas', 'Bas', { jean: ['Jean', 0], jogging: ['Jogging', 0], cargo: ['Cargo', 60], clair: ['Pantalon clair', 60] }],
   ['tete', 'Tête', { '': ['Rien', 0], bonnet: ['Bonnet', 60], capuche: ['Capuche', 70], casque: ['Casque audio', 80], casquette: ['Casquette', 'coffre'], beret: ['Béret', 'redac5'], couronne: ['Couronne', 'serie30'] }],
-  ['yeux', 'Lunettes', { '': ['Rien', 0], rondes: ['Rondes', 50], carrees: ['Carrées', 50], noires: ['Noires', 'coffre'] }],
+  ['yeux', 'Lunettes', { '': ['Rien', 0], rondes: ['Lunettes rondes', 50], carrees: ['Lunettes carrées', 50], noires: ['Lunettes noires', 'coffre'] }],
   ['cou', 'Accessoire', { '': ['Rien', 0], echarpe: ['Écharpe', 70], sac: ['Sac à dos', 90], medaille: ['Médaille', 'semaine'] }],
   ['pet', 'Compagnon', { '': ['Aucun', 0], chat: ['Chat', 250], renard: ['Renard', 'serie21'], hibou: ['Hibou', 'rep1000'] }],
 ];
@@ -48,6 +48,7 @@ export const GROUPS = {
 };
 const need = { amb: 'ville', ink: 'affiche' }; // utile seulement avec ce thème
 export const item = (g, k) => GROUPS[g][k];
+export const fullName = (g, k) => ({ amb: 'Ambiance : ', ink: 'Encres : ', skin: 'Thème : ' }[g] || '') + item(g, k)[0];
 export const own = (g, k) => item(g, k)[1] === 0 || !!(P().own || {})[g + ':' + k];
 export const give = (g, k) => { P().own = { ...(P().own || {}), [g + ':' + k]: 1 }; };
 export const condOf = (g, k) => { const c = COND[item(g, k)[1]]; return c ? { txt: c[0], v: Math.min(c[1](), c[2]), goal: c[2], chest: item(g, k)[1] === 'coffre' } : null; };
@@ -68,7 +69,7 @@ export function buyItem(g, k) {
 // Appelé après chaque modification : donne les objets dont la condition vient d'être remplie
 export function checkUnlocks() {
   Object.keys(GROUPS).forEach((g) => Object.keys(GROUPS[g]).forEach((k) => {
-    const [name, pr] = GROUPS[g][k];
+    const name = fullName(g, k), pr = GROUPS[g][k][1];
     if (typeof pr !== 'string' || pr === 'coffre' || own(g, k)) return;
     const c = COND[pr];
     if (c[1]() >= c[2]) { give(g, k); reward({ type: 'item', g, k, name, msg: `Débloqué : ${name}. À essayer dans l'onglet Perso.` }); }

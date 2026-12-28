@@ -1,5 +1,5 @@
 // Vignette d'un objet à débloquer (tenue, compagnon, thème, ambiance, encre).
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Image, Text } from 'react-native';
 import { AvatarPic, myAvatar } from './avatar';
 import { INK } from './themes';
@@ -10,7 +10,9 @@ export const CARTES = { svt: require('../assets/themes/carte-svt.jpg'), hist: re
 
 export function Print({ ink, style, children, top }) {
   const i = INK[ink] || INK.rouge;
-  return <View style={[{ backgroundColor: i[1], overflow: 'hidden' }, style]}><Image source={TRAME} resizeMode="cover" style={[{ position: 'absolute', left: 0, right: 0, width: '100%', tintColor: i[2] }, top ? { top: 0, aspectRatio: 0.7 } : { bottom: 0, height: '100%' }]} />{children}</View>;
+  const [w, setW] = useState(0); // top : image calée en haut, à ses vraies proportions
+  const pos = top ? { top: 0, width: w, height: w / 0.7 } : { top: 0, width: '100%', height: '100%' };
+  return <View onLayout={top ? (e) => setW(e.nativeEvent.layout.width) : undefined} style={[{ backgroundColor: i[1], overflow: 'hidden' }, style]}>{!top || w ? <Image source={TRAME} resizeMode="cover" style={[{ position: 'absolute', left: 0, tintColor: i[2] }, pos]} /> : null}{children}</View>;
 }
 const CUT = { base: 'tete', hair: 'tete', peau: 'tete', tete: 'tete', yeux: 'tete', haut: 'corps', teinte: 'corps', cou: 'corps', bas: 'jambes', pet: 'pet' };
 export function ItemArt({ g, k, size = 90, cfg }) {

@@ -12,7 +12,7 @@ import { toast } from './ui';
 import { reward } from './rewards';
 import { reschedule } from './notifs';
 import { JOUR, SEMAINE, LONGUES, questHooks } from './quests-data';
-import { chestItem, give, item } from './shop';
+import { chestItem, give, fullName } from './shop';
 
 export const GOALS = [[30, '🌱 Tranquille', '≈ 3 bonnes réponses'], [50, '🙂 Normal', '≈ 5 questions'], [100, '💪 Sérieux', '≈ 10 questions'], [150, '🔥 Intense', '≈ 15 questions']];
 export const MILESTONES = [3, 7, 10, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 730, 1000];
@@ -248,7 +248,7 @@ export function openChest(big) {
   if (week ? !weekChestReady() : !chestReady()) return null;
   const p = P(), r = Math.random(), it = week || r < 0.25 ? chestItem(week) : null;
   let res;
-  if (it) { give(it[0], it[1]); const g = week ? 40 : 10; p.gems = gems() + g; res = { kind: 'item', g: it[0], k: it[1], n: g, txt: item(it[0], it[1])[0], sub: `Et ${g} gemmes. À essayer dans l'onglet Perso.` }; }
+  if (it) { give(it[0], it[1]); const g = week ? 40 : 10; p.gems = gems() + g; res = { kind: 'item', g: it[0], k: it[1], n: g, txt: fullName(it[0], it[1]), sub: `Et ${g} gemmes. À essayer dans l'onglet Perso.` }; }
   else if (week) { p.gems = gems() + 120; res = { kind: 'jackpot', n: 120, txt: 'Grand coffre', sub: 'De quoi t\'offrir une nouvelle tenue.' }; }
   else if (r < 0.38 && gels() < MAX_GELS) { p.gels = gels() + 1; res = { kind: 'gel', n: 1, txt: 'Un gel de série', sub: 'Il protège ta série un jour de pause.' }; }
   else if (r < 0.5) { p.boost = Math.max(Date.now(), p.boost || 0) + 15 * 60000; res = { kind: 'boost', n: 15, txt: 'Double XP', sub: 'Toutes tes XP comptent double pendant 15 minutes.' }; }

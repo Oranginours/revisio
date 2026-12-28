@@ -14,13 +14,16 @@ import { skipItem, TFiches, TPractice, TOrdre, TExos, TRedac, TBilan } from './t
 import { S, commit, matOf, activeChs } from './store';
 import { ExpressChapter } from './express';
 import { Courses } from './home-courses';
+import { setInSession, takeRewards } from './rewards';
+import { SessionEnd } from './session-end';
+import { FlameArt, FloatUp } from './juice';
 import { MatiereForm, ChapitreForm, AddNotesForm, ChSettings, loadExamples } from './forms';
 import { ImportForm, ShareChoice, exportBackup, importBackup } from './share';
 import { DsDetected, QrLogin, logoutPronote, firstName, NextLesson } from './school';
 import { tipOfDay } from './tools';
 import { levelInfo, levelTitle, sessionDone } from './progress';
 import { Flame, GoalBar, StreakNotices, StatusStrip } from './streak-ui';
-import { doneToday, xpGoal, xpToday, quests } from './streak';
+import { doneToday, xpGoal, xpToday, quests, boostOn } from './streak';
 import { WakeCard, WakeSettings } from './alarm';
 import { HomeworkCard } from './devoirs';
 import { TomorrowCard, openBagEditor } from './tomorrow';
@@ -233,9 +236,11 @@ export function Session({ mode, mats, chId }) {
   const [st, setSt] = useState(() => {
     const chs = mode === 'chapitre' ? [S.chs[chId]].filter(Boolean) : activeChs().filter((c) => !mats || !mats.length || mats.includes(c.matiereId));
     const list = mode === 'chapitre' ? (buildSession(chs, S.settings.goal || 15).length ? buildSession(chs, S.settings.goal || 15) : randomItems(chs, S.settings.goal || 15)) : mode === 'mini' ? (buildSession(chs, 5).length >= 5 ? buildSession(chs, 5).slice(0, 5) : randomItems(chs, 5)) : mode === 'rapide' ? randomItems(chs, 20) : mode === 'erreurs' ? errorItems(chs).slice(0, 20) : buildSession(chs, S.settings.goal);
-    return { list, i: 0, ok: 0, again: {}, combo: 0, best: 0, wasDone: doneToday() };
+    return { list, i: 0, ok: 0, again: {}, combo: 0, best: 0, wasDone: doneToday(), xp0: S.profil.xp || 0, pops: 0 };
   });
   const [ended, setEnded] = useState(false);
+  const rw = React.useRef(null);
+  React.useEffect(() => { setInSession(true); return () => setInSession(false); }, []);
   if (!st.list.length) return <Card><Txt>Rien à revoir pour l'instant 🎉</Txt><Btn label="Retour" style={{ marginTop: 10 }} onPress={() => go({ name: 'home' })} /></Card>;
   const finish = () => {
     const P = S.profil, t = today(); P.hist = P.hist || {};
@@ -245,28 +250,8 @@ export function Session({ mode, mats, chId }) {
     commit(); reschedule(S); setEnded(true);
   };
   if (ended) {
-    const p = Math.round((st.ok / st.list.length) * 100);
-    const msg = p >= 90 ? 'Excellent' : p >= 70 ? 'Très bien' : p >= 50 ? 'Correct' : 'À retravailler';
-    return (
-      <FadeIn>
-        <View style={{ backgroundColor: C.pri, borderRadius: 24, padding: 24, alignItems: 'center' }}>
-          <Pop trigger={1}><Text style={{ fontSize: 64 }}>🎉</Text></Pop>
-          <Text style={{ color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 }}>{msg}</Text>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 18, alignSelf: 'stretch' }}>
-            {[[p + ' %', 'de réussite'], ['🔥 ' + S.profil.streak, 'jours de suite'], ['⚡ ' + st.best, 'meilleur combo']].map(([v, l]) => (
-              <View key={l} style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 16, padding: 12, alignItems: 'center' }}>
-                <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>{v}</Text>
-                <Text style={{ color: '#fff', opacity: 0.8, fontSize: 12, marginTop: 2 }}>{l}</Text>
-              </View>
-            ))}
-          </View>
-          <Text style={{ color: '#fff', fontWeight: '800', textAlign: 'center', marginTop: 14, fontSize: 15 }}>{doneToday() ? (st.wasDone ? '✅ Objectif du jour déjà atteint : tout ce que tu fais en plus compte pour les quêtes.' : `🔥 Série prolongée : ${S.profil.streak} jour${S.profil.streak > 1 ? 's' : ''} !`) : `🎯 Objectif du jour : ${xpToday()}/${xpGoal()} XP. Encore un petit effort pour prolonger ta série !`}</Text>
-          {(() => { const q = quests(); const n = q.filter((x) => x.ok).length; return <Text style={{ color: '#fff', opacity: 0.85, textAlign: 'center', marginTop: 6, fontSize: 13 }}>Quêtes du jour : {n}/3{n === 3 ? ' · 🎁 ton coffre t\'attend sur l\'accueil' : ''}</Text>; })()}
-          <Text style={{ color: '#fff', opacity: 0.85, textAlign: 'center', marginTop: 16, fontSize: 14 }}>Les questions ratées reviendront demain, celles que tu sais reviendront plus tard.</Text>
-          <Btn kind="white" label="Retour à l'accueil" style={{ marginTop: 18, alignSelf: 'stretch' }} onPress={() => go({ name: 'home' })} />
-        </View>
-      </FadeIn>
-    );
+    if (!rw.current) { rw.current = takeRewards(); setInSession(false); }
+    return <SessionEnd st={st} xpGain={Math.max(0, (S.profil.xp || 0) - st.xp0)} rewards={rw.current} onHome={() => go({ name: 'home' })} />;
   }
   const it = st.list[st.i]; const m = matOf(it.ch);
   const next = () => { if (st.i + 1 >= st.list.length) finish(); else setSt({ ...st, i: st.i + 1 }); };
@@ -279,14 +264,17 @@ export function Session({ mode, mats, chId }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
         <Chip color={m.couleur}>{m.nom}</Chip>
         <Text style={{ flex: 1, color: C.muted, fontSize: 13 }} numberOfLines={1}>{it.ch.titre}</Text>
-        {st.combo >= 2 && <Pop trigger={st.combo}><View style={{ backgroundColor: C.warnSoft, borderRadius: 99, paddingVertical: 4, paddingHorizontal: 10 }}><Text style={{ color: C.warn, fontWeight: '900' }}>🔥 x{st.combo}</Text></View></Pop>}
+        <View>
+          {st.combo >= 2 && <Pop trigger={st.combo}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: st.combo >= 5 ? '#FF8A00' : C.warnSoft, borderRadius: 99, paddingVertical: 2, paddingRight: 10, paddingLeft: 4 }}><FlameArt size={22} /><Text style={{ color: st.combo >= 5 ? '#fff' : C.warn, fontWeight: '900' }}>x{st.combo}</Text></View></Pop>}
+          <FloatUp trigger={st.pops} style={{ position: 'absolute', right: 0, top: -6 }}><Text style={{ color: '#F59E0B', fontWeight: '900', fontSize: 15 }}>+{boostOn() ? 20 : 10} XP</Text></FloatUp>
+        </View>
       </View>
       <FadeIn key={st.i}>
         <Card>
           <Item it={it}
             onGrade={(ok, half) => {
               grade(it.ch, it.id, ok, half); commit();
-              if (ok) { st.ok++; st.combo++; st.best = Math.max(st.best, st.combo); } else { st.combo = 0; if (!st.again[it.id]) { st.again[it.id] = 1; st.list.push(it); } }
+              if (ok) { st.ok++; st.combo++; st.pops++; st.best = Math.max(st.best, st.combo); } else { st.combo = 0; if (!st.again[it.id]) { st.again[it.id] = 1; st.list.push(it); } }
               setSt({ ...st });
             }}
             onNext={next}

@@ -4,6 +4,7 @@ import { View, Text, Pressable } from 'react-native';
 import { useApp, Card, H2, Txt, Btn, Progress, Pop, FadeIn, toast } from './ui';
 import { S, commit } from './store';
 import { levelOf } from './progress';
+import { FlameArt, Gem, IceArt, Coin, StarBurst, QuestMedal, ChestArt, ChestOpening, Breathe, Rays, Confetti, SpringIn } from './juice';
 import { today, addDays, dayLetter } from './logic';
 import {
   GOALS, SGOALS, PRICES, MAX_GELS, xpGoal, xpToday, doneToday, gems, gels, boostOn, nextMilestone, streakGoal,
@@ -52,7 +53,7 @@ export function Flame() {
   const st = S.profil.streak || 0, done = doneToday();
   return (
     <Pressable onPress={() => setModal(<StreakSheet />)} hitSlop={6} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: done ? '#FF9F1C' : C.card, borderRadius: 99, paddingVertical: 7, paddingHorizontal: 13, borderWidth: done ? 0 : 1, borderColor: C.line, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-      <Text style={{ fontSize: 18, opacity: done ? 1 : 0.45 }}>🔥</Text>
+      <FlameArt size={22} lit={done || st > 0} flicker={done} />
       <Text style={{ color: done ? '#fff' : C.ink, fontWeight: '900', fontSize: 17 }}>{st}</Text>
     </Pressable>
   );
@@ -61,18 +62,26 @@ export function Flame() {
 /* ---------- ligne compacte : quêtes, niveau, gemmes ---------- */
 export function StatusStrip() {
   const { C, setModal, go } = useApp();
+  const [chest, setChest] = useState(false);
+  const [, setT] = useState(0);
   const qs = quests(), n = qs.filter((q) => q.ok).length, ready = chestReady();
   const lvl = levelOf(S.profil.xp || 0);
   const Pill = ({ onPress, children, hot }) => (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 16, backgroundColor: hot ? C.warnSoft : C.card, borderWidth: hot ? 2 : C.dark ? 1 : 0, borderColor: hot ? C.warn : C.line, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      <Text style={{ color: C.ink, fontWeight: '800', fontSize: 14 }}>{children}</Text>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, borderRadius: 16, backgroundColor: hot ? '#FBBF24' : C.card, borderWidth: hot ? 0 : C.dark ? 1 : 0, borderBottomWidth: hot ? 4 : C.dark ? 1 : 3, borderColor: hot ? '#B45309' : C.line, transform: [{ translateY: pressed ? 2 : 0 }] })}>
+      {children}
     </Pressable>
   );
+  const T = ({ children, hot }) => <Text style={{ color: hot ? '#451A03' : C.ink, fontWeight: '900', fontSize: 14 }}>{children}</Text>;
   return (
     <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
-      <Pill hot={ready} onPress={() => setModal(<QuestsModal />)}>{ready ? '🎁 Coffre !' : `🎯 Quêtes ${n}/3`}</Pill>
-      <Pill onPress={() => go({ name: 'progres', back: 'home' })}>⭐ Niveau {lvl}</Pill>
-      <Pill onPress={() => setModal(<StreakSheet />)}>💎 {gems()}</Pill>
+      <Breathe on={ready} style={{ flex: 1 }}>
+        <Pill hot={ready} onPress={() => (ready ? setChest(true) : setModal(<QuestsModal />))}>
+          {ready ? <ChestArt size={30} /> : <QuestMedal size={24} />}<T hot={ready}>{ready ? 'Coffre !' : `${n}/3`}</T>
+        </Pill>
+      </Breathe>
+      <View style={{ flex: 1 }}><Pill onPress={() => go({ name: 'progres', back: 'home' })}><StarBurst size={26} label={lvl} /><T>Niveau</T></Pill></View>
+      <View style={{ flex: 1 }}><Pill onPress={() => setModal(<StreakSheet />)}><Gem size={26} /><T>{gems()}</T></Pill></View>
+      <ChestOpening visible={chest} onOpen={openChest} onClose={() => { setChest(false); setT((x) => x + 1); }} />
     </View>
   );
 }
@@ -118,11 +127,13 @@ export function StreakNotices() {
     <View>
       {cel && (
         <FadeIn>
-          <Pressable onPress={() => close('celebrate')} style={{ backgroundColor: '#FF9F1C', borderRadius: 24, padding: 20, marginBottom: 14, alignItems: 'center' }}>
-            <Pop trigger={cel.n}><Text style={{ fontSize: 64 }}>🔥</Text></Pop>
+          <Pressable onPress={() => close('celebrate')} style={{ backgroundColor: '#FF8A00', borderRadius: 24, padding: 20, marginBottom: 14, alignItems: 'center', overflow: 'hidden' }}>
+            <View style={{ position: 'absolute', top: -80, alignItems: 'center', justifyContent: 'center', width: 360, height: 360 }}><Rays size={360} color="#FFD166" opacity={0.4} /></View>
+            <SpringIn from={0}><FlameArt size={84} /></SpringIn>
             <Text style={{ color: '#fff', fontSize: 28, fontWeight: '900' }}>{cel.n} jours de suite !</Text>
             <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700', marginTop: 4, textAlign: 'center' }}>Palier atteint : +{cel.gems} 💎{cel.gel ? ' et un gel 🧊 offert' : ''}.{'\n'}Prochain palier : {nextMilestone(cel.n)} jours.</Text>
             <Text style={{ color: '#fff', opacity: 0.8, fontSize: 12, marginTop: 8 }}>Touche pour fermer</Text>
+            <Confetti run={cel.n} count={40} />
           </Pressable>
         </FadeIn>
       )}
@@ -172,7 +183,7 @@ export function QuestsCard() {
       </View>
       {qs.map((q, i) => (
         <View key={q.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
-          <Text style={{ fontSize: 22, opacity: q.ok ? 1 : 0.8 }}>{q.ok ? '✅' : q.icon}</Text>
+          {q.ok ? <QuestMedal size={30} /> : <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 16 }}>{q.icon}</Text></View>}
           <View style={{ flex: 1 }}>
             <Text style={{ color: q.ok ? C.muted : C.ink, fontWeight: '700', fontSize: 14, textDecorationLine: q.ok ? 'line-through' : 'none' }}>{q.label}</Text>
             <View style={{ marginTop: 4 }}><Progress value={(q.v / q.goal) * 100} height={6} color={q.ok ? C.ok : undefined} /></View>
@@ -180,18 +191,16 @@ export function QuestsCard() {
           <Text style={{ color: C.muted, fontSize: 12, fontWeight: '700', minWidth: 54, textAlign: 'right' }}>{q.ok ? `+${questReward(i)} 💎` : `${q.v}/${q.goal}`}</Text>
         </View>
       ))}
-      {res ? (
-        <Pop trigger={1} style={{ marginTop: 14, alignItems: 'center', backgroundColor: C.warnSoft, borderRadius: 16, padding: 14 }}>
-          <Text style={{ fontSize: 44 }}>{res.icon}</Text>
-          <Text style={{ color: C.ink, fontWeight: '900', fontSize: 17 }}>{res.txt}</Text>
-        </Pop>
-      ) : ready ? (
-        <Pop trigger={ready ? 1 : 0}>
-          <Btn label="🎁 Ouvrir le coffre du jour" style={{ marginTop: 14 }} onPress={() => setRes(openChest())} />
-        </Pop>
+      <ChestOpening visible={!!res} onOpen={openChest} onClose={() => setRes(null)} />
+      {ready && !res ? (
+        <Breathe style={{ marginTop: 14 }}>
+          <Pressable onPress={() => setRes(1)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#FBBF24', borderRadius: 18, paddingVertical: 10, borderBottomWidth: 5, borderColor: '#B45309', transform: [{ translateY: pressed ? 3 : 0 }] })}>
+            <ChestArt size={40} /><Text style={{ color: '#451A03', fontWeight: '900', fontSize: 16 }}>Ouvrir le coffre du jour</Text>
+          </Pressable>
+        </Breathe>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, opacity: opened ? 0.6 : 1 }}>
-          <Text style={{ fontSize: 22 }}>{opened ? '📭' : '🎁'}</Text>
+          <View style={{ opacity: opened ? 0.5 : 1 }}><ChestArt size={34} /></View>
           <Txt muted style={{ fontSize: 13, flex: 1 }}>{opened ? 'Coffre ouvert. De nouvelles quêtes arrivent demain.' : 'Réussis les 3 quêtes pour ouvrir le coffre : gemmes, gel de série ou double XP…'}</Txt>
         </View>
       )}
@@ -214,7 +223,7 @@ export function StreakSheet() {
   return (
     <View>
       <View style={{ alignItems: 'center', marginBottom: 6 }}>
-        <Text style={{ fontSize: 56, opacity: doneToday() ? 1 : 0.5 }}>🔥</Text>
+        <FlameArt size={76} lit={doneToday() || st > 0} flicker={doneToday()} />
         <Text style={{ color: C.ink, fontSize: 30, fontWeight: '900' }}>{plural(st, 'jour')} de suite</Text>
         <Txt muted>{doneToday() ? "Série prolongée aujourd'hui ✅" : `Gagne encore ${Math.max(0, xpGoal() - xpToday())} XP aujourd'hui pour la prolonger`}</Txt>
         <Txt muted style={{ fontSize: 13, marginTop: 2 }}>Record : {plural(Math.max(P.bestStreak || 0, st), 'jour')} · prochain palier : {nextMilestone(st)} jours</Txt>
@@ -228,7 +237,7 @@ export function StreakSheet() {
           return (
             <View key={d} style={{ width: '14.28%', alignItems: 'center', paddingVertical: 3 }}>
               <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: s === 'ok' ? '#FF9F1C' : s === 'gel' ? '#BFE6FF' : 'transparent', borderWidth: d === t ? 2 : 0, borderColor: C.pri, opacity: fut ? 0.3 : 1 }}>
-                <Text style={{ color: s === 'ok' ? '#fff' : C.ink, fontWeight: '800', fontSize: 12 }}>{s === 'gel' ? '🧊' : Number(d.slice(8))}</Text>
+                {s === 'gel' ? <IceArt size={24} /> : <Text style={{ color: s === 'ok' ? '#fff' : C.ink, fontWeight: '800', fontSize: 12 }}>{Number(d.slice(8))}</Text>}
               </View>
             </View>
           );
@@ -265,12 +274,12 @@ export function StreakSheet() {
           <Wallet />
         </View>
         {[
-          ['gel', '🧊', 'Gel de série', `Protège ta série un jour sans révision (max ${MAX_GELS}). Utilisé tout seul.`, gels() >= MAX_GELS],
-          ['boost', '⚡', 'Double XP · 15 min', "Toutes les XP comptent double : l'objectif est atteint deux fois plus vite.", false],
-          ...(lostActive() ? [['repair', '🔧', 'Réparer la série', `Récupère ta série de ${lostActive().n} jours.`, false]] : []),
+          ['gel', <IceArt size={36} />, 'Gel de série', `Protège ta série un jour sans révision (max ${MAX_GELS}). Utilisé tout seul.`, gels() >= MAX_GELS],
+          ['boost', <Coin size={34} label="x2" />, 'Double XP · 15 min', "Toutes les XP comptent double : l'objectif est atteint deux fois plus vite.", false],
+          ...(lostActive() ? [['repair', <FlameArt size={34} lit={false} flicker={false} />, 'Réparer la série', `Récupère ta série de ${lostActive().n} jours.`, false]] : []),
         ].map(([k, icon, name, desc, dis]) => (
           <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
-            <Text style={{ fontSize: 26 }}>{icon}</Text>
+            <View style={{ width: 40, alignItems: 'center' }}>{icon}</View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: C.ink, fontWeight: '800' }}>{name}</Text>
               <Text style={{ color: C.muted, fontSize: 12 }}>{desc}</Text>

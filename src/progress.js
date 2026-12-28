@@ -3,6 +3,7 @@ import { hooks, today, diffDays, mastery } from './logic';
 import { S, setAfterCommit } from './store';
 import { toast } from './ui';
 import { onXp, questEvent, boostOn } from './streak';
+import { reward } from './rewards';
 
 /* ---------- XP et niveaux ---------- */
 // Niveau n atteint à 50·(n-1)² XP : 0, 50, 200, 450, 800…
@@ -20,7 +21,7 @@ export function addXp(n) {
   const before = levelOf(S.profil.xp || 0);
   S.profil.xp = (S.profil.xp || 0) + n;
   const after = levelOf(S.profil.xp);
-  if (after > before) { S.profil.gems = (S.profil.gems || 0) + 10; setTimeout(() => toast(`⬆️ Niveau ${after} ! Tu passes « ${levelTitle(after)} » · +10 💎`), 400); }
+  if (after > before) { S.profil.gems = (S.profil.gems || 0) + 10; reward({ type: 'level', n: after, title: levelTitle(after), msg: `⬆️ Niveau ${after} ! Tu passes « ${levelTitle(after)} » · +10 💎` }); }
   onXp(n);
 }
 
@@ -221,7 +222,7 @@ export const ACH = A.map(([id, icon, name, desc, val, goal, cat, hidden]) => ({ 
 // compatibilité avec l'ancien format [id, icône, nom, description]
 export const BADGES = ACH.map((a) => [a.id, a.icon, a.name, a.desc]);
 export function progressOf(a) { let v = 0; try { v = Number(a.val()) || 0; } catch (e) {} return { v: Math.min(v, a.goal), pct: Math.min(100, Math.round((v / a.goal) * 100)) }; }
-const reward = (a) => (a.goal >= 100 || a.cat === 'secret' ? 100 : a.goal >= 10 ? 50 : 25);
+const reward_ = (a) => (a.goal >= 100 || a.cat === 'secret' ? 100 : a.goal >= 10 ? 50 : 25);
 
 // Vérifié après chaque modification : annonce les nouveaux succès (et donne de l'XP)
 setAfterCommit(() => {
@@ -232,12 +233,12 @@ setAfterCommit(() => {
     ACH.forEach((a) => {
       if (got[a.id]) return;
       let ok = false; try { ok = Number(a.val()) >= a.goal; } catch (e) {}
-      if (ok) { got[a.id] = today(); fresh.push(a); if (init) S.profil.xp = (S.profil.xp || 0) + reward(a); }
+      if (ok) { got[a.id] = today(); fresh.push(a); if (init) S.profil.xp = (S.profil.xp || 0) + reward_(a); }
     });
   }
   if (!fresh.length) { S.profil.badgesInit = 1; return; }
   const first = !init; // première fois avec la nouvelle liste : un seul message, et pas d'XP rétroactive
   S.profil.badgesInit = 1;
-  if (first && fresh.length > 3) setTimeout(() => toast(`🏅 ${fresh.length} succès déjà débloqués ! Va voir « Mes progrès ».`), 900);
-  else setTimeout(() => toast(fresh.length === 1 ? `🏅 Succès débloqué : ${fresh[0].icon} ${fresh[0].name} (+${reward(fresh[0])} XP)` : `🏅 ${fresh.length} succès débloqués : ${fresh.map((a) => a.icon).join(' ')}`), 900);
+  if (first && fresh.length > 3) toast(`🏅 ${fresh.length} succès déjà débloqués ! Va voir « Mes progrès ».`);
+  else fresh.forEach((a) => reward({ type: 'badge', icon: a.icon, name: a.name, desc: a.desc, xp: reward_(a), msg: `🏅 Succès débloqué : ${a.icon} ${a.name} (+${reward_(a)} XP)` }));
 });

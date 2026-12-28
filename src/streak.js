@@ -9,6 +9,7 @@
 import { S, commit } from './store';
 import { today, addDays, diffDays } from './logic';
 import { toast } from './ui';
+import { reward } from './rewards';
 import { reschedule } from './notifs';
 
 export const GOALS = [[30, '🌱 Tranquille', '≈ 3 bonnes réponses'], [50, '🙂 Normal', '≈ 5 questions'], [100, '💪 Sérieux', '≈ 10 questions'], [150, '🔥 Intense', '≈ 15 questions']];
@@ -103,7 +104,7 @@ function extendStreak() {
   p.gems = (p.gems || 0) + g;
   const n = p.streak, l = lostActive();
   const msg = l ? `🔥 Objectif du jour atteint · +${g} 💎. Va jusqu'à ${2 * xpGoal()} XP aujourd'hui pour récupérer ta série de ${l.n} jours !` : `🔥 Objectif du jour atteint ! Série : ${n} jour${n > 1 ? 's' : ''} · +${g} 💎${extra}`;
-  setTimeout(() => toast(msg), 1300);
+  reward({ type: 'streak', n, gems: g, gel: !!extra, milestone: MILESTONES.includes(n), msg });
   setTimeout(() => reschedule(S), 50);
 }
 
@@ -119,7 +120,7 @@ export function repairStreak(free) {
   delete p.lost;
   flagS('rescue');
   const n = p.streak;
-  setTimeout(() => toast(`🔧 Série récupérée : ${n} jour${n > 1 ? 's' : ''} 🔥`), free ? 1600 : 0);
+  if (free) reward({ type: 'repair', n, msg: `🔧 Série récupérée : ${n} jour${n > 1 ? 's' : ''} 🔥` }); else toast(`🔧 Série récupérée : ${n} jour${n > 1 ? 's' : ''} 🔥`);
   if (!free) commit();
   return true;
 }
@@ -190,7 +191,7 @@ export function checkQuests() {
       d.done[q.id] = 1;
       count('quests');
       P().gems = gems() + questReward(i);
-      setTimeout(() => toast(`🎯 Quête réussie : ${q.label} · +${questReward(i)} 💎`), 2200 + i * 300);
+      reward({ type: 'quest', label: q.label, gems: questReward(i), all: quests().every((x) => x.ok), msg: `🎯 Quête réussie : ${q.label} · +${questReward(i)} 💎` });
     }
   });
 }
@@ -201,10 +202,10 @@ export function openChest() {
   if (!chestReady()) return null;
   const p = P(), r = Math.random();
   let res;
-  if (r < 0.15 && gels() < MAX_GELS) { p.gels = gels() + 1; res = { icon: '🧊', txt: 'Un gel de série !' }; }
-  else if (r < 0.3) { p.boost = Math.max(Date.now(), p.boost || 0) + 15 * 60000; res = { icon: '⚡', txt: 'Double XP pendant 15 minutes !' }; }
-  else if (r < 0.38) { p.gems = gems() + 60; res = { icon: '💰', txt: 'Jackpot : 60 💎 !' }; }
-  else { const g = 10 + Math.floor(Math.random() * 21); p.gems = gems() + g; res = { icon: '💎', txt: `${g} gemmes` }; }
+  if (r < 0.15 && gels() < MAX_GELS) { p.gels = gels() + 1; res = { kind: 'gel', n: 1, txt: 'Un gel de série !', sub: 'Il protège ta série un jour de pause.' }; }
+  else if (r < 0.3) { p.boost = Math.max(Date.now(), p.boost || 0) + 15 * 60000; res = { kind: 'boost', n: 15, txt: 'Double XP !', sub: 'Toutes tes XP comptent double pendant 15 minutes.' }; }
+  else if (r < 0.38) { p.gems = gems() + 60; res = { kind: 'jackpot', n: 60, txt: 'JACKPOT !', sub: '60 gemmes d\'un coup.' }; }
+  else { const g = 10 + Math.floor(Math.random() * 21); p.gems = gems() + g; res = { kind: 'gems', n: g, txt: `${g} gemmes`, sub: 'Dépense-les dans la boutique de ta série.' }; }
   qd().chest = 1;
   count('chests');
   commit();

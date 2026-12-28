@@ -1,4 +1,5 @@
 // Fenêtres : matières, nouveau chapitre, ajout de notes, réglages d'un chapitre.
+import { R } from './look';
 import { ExpressChapter } from './express';
 import React, { useState } from 'react';
 import { View, Image, Alert, Switch, Pressable } from 'react-native';
@@ -83,7 +84,7 @@ export function PhotoPicker({ uris, setUris }) {
       <Row><Btn kind="sec" label="📷 Prendre une photo" onPress={camera} /><Btn kind="sec" label="🖼️ Galerie" onPress={gallery} /></Row>
       {uris.length > 0 && (
         <Row style={{ marginTop: 8 }}>
-          {uris.map((u, i) => <Image key={i} source={{ uri: u }} style={{ width: 60, height: 60, borderRadius: 8, borderWidth: 1, borderColor: C.line }} />)}
+          {uris.map((u, i) => <Image key={i} source={{ uri: u }} style={{ width: 60, height: 60, borderRadius: R(8), borderWidth: 1, borderColor: C.line }} />)}
           <Btn kind="ghost" small label="Vider" onPress={() => setUris([])} />
         </Row>
       )}

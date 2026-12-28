@@ -1,5 +1,6 @@
 // 🧮 Exos de maths à l'infini : des calculs générés au hasard, 5 niveaux (Noob → God).
 // Tout marche hors ligne, sans IA. Réponse à taper (pavé numérique) ou à choisir (QCM).
+import { R, T9 } from './look';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, Pressable, Animated } from 'react-native';
 import { useApp, Card, H2, Txt, Btn, Row, Fb, Pop, FadeIn, Progress, toast } from './ui';
@@ -190,16 +191,16 @@ export function Maths() {
         return (
           <Pressable key={L.id} onPress={() => (open ? setLvl(L.id) : toast(`Fais ${UNLOCK}/${N_Q} au niveau ${LEVELS[i - 1].name} pour débloquer ${L.name} 🔒`, 'info'))}
             onLongPress={() => { if (!open) { st.open = { ...(st.open || {}), [L.id]: true }; commit(); toast(`${L.icon} ${L.name} débloqué`); } }}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.card, borderRadius: 20, padding: 16, marginBottom: 10, borderWidth: 2, borderColor: open ? L.color : C.line, opacity: open ? 1 : 0.55, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-            <View style={{ width: 54, height: 54, borderRadius: 18, backgroundColor: L.color + '22', alignItems: 'center', justifyContent: 'center' }}>
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.card, borderRadius: R(20), padding: 16, marginBottom: 10, borderWidth: 2, borderColor: open ? L.color : C.line, opacity: open ? 1 : 0.55, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <View style={{ width: 54, height: 54, borderRadius: R(18), backgroundColor: L.color + '22', alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ fontSize: 30 }}>{open ? L.icon : '🔒'}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: C.ink, fontWeight: '900', fontSize: 18 }}>{L.name} <Text style={{ color: L.color, fontSize: 13 }}>×{L.mult} XP</Text></Text>
+              <Text style={{ color: C.ink, ...T9(), fontSize: 18 }}>{L.name} <Text style={{ color: L.color, fontSize: 13 }}>×{L.mult} XP</Text></Text>
               <Text style={{ color: C.muted, fontSize: 13 }}>{L.desc}</Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              {best !== undefined && <Text style={{ color: best >= UNLOCK ? C.ok : C.muted, fontWeight: '900' }}>{best}/{N_Q}</Text>}
+              {best !== undefined && <Text style={{ color: best >= UNLOCK ? C.ok : C.muted, ...T9() }}>{best}/{N_Q}</Text>}
               {rec ? <Text style={{ color: C.muted, fontSize: 11 }}>⏱️ {rec}</Text> : null}
             </View>
           </Pressable>
@@ -274,9 +275,9 @@ function Play({ lvl, mode, quit }) {
       <FadeIn>
         <Card style={{ alignItems: 'center' }}>
           <Pop trigger={1}><Text style={{ fontSize: 64 }}>{chrono ? (score >= 15 ? '🚀' : score >= 8 ? '🔥' : '💪') : score === N_Q ? '🏆' : great ? '🔥' : '💪'}</Text></Pop>
-          <Text style={{ color: C.ink, fontSize: 40, fontWeight: '900' }}>{chrono ? score : `${score}/${N_Q}`}</Text>
+          <Text style={{ color: C.ink, fontSize: 40, ...T9() }}>{chrono ? score : `${score}/${N_Q}`}</Text>
           <Txt muted center>{chrono ? `bonnes réponses en 60 s · record : ${best || score}` : great ? 'Niveau validé.' : `Encore un effort : ${UNLOCK}/${N_Q} pour valider le niveau.`}</Txt>
-          <Text style={{ color: L.color, fontWeight: '900', marginTop: 6 }}>+{score * 3 * L.mult} XP</Text>
+          <Text style={{ color: L.color, ...T9(), marginTop: 6 }}>+{score * 3 * L.mult} XP</Text>
         </Card>
         <Btn label="🔁 Rejouer" onPress={() => { setEnd(false); setI(0); scoreRef.current = 0; setScore(0); setCombo(0); setRes(null); setTyped(''); setQ(newQ(lvl)); endRef.current = Date.now() + 60000; setLeft(60); }} />
         <Btn kind="ghost" label="Changer de niveau" style={{ marginTop: 10 }} onPress={quit} />
@@ -287,17 +288,17 @@ function Play({ lvl, mode, quit }) {
   return (
     <View>
       <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-        <Text style={{ color: L.color, fontWeight: '900' }}>{L.icon} {L.name} · {q.t}</Text>
+        <Text style={{ color: L.color, ...T9() }}>{L.icon} {L.name} · {q.t}</Text>
         <Text style={{ color: C.muted, fontWeight: '800' }}>{chrono ? `⏱️ ${left} s · ${score} ✓` : `${i + 1}/${N_Q} · ${score} ✓`}{combo >= 3 ? `  🔥${combo}` : ''}</Text>
       </Row>
       <Progress value={(chrono ? left / 60 : (i + (res ? 1 : 0)) / N_Q) * 100} />
       <Animated.View style={{ transform: [{ translateX: shake }] }}>
         <Card style={{ marginTop: 12, alignItems: 'center', paddingVertical: 24 }}>
-          <Text style={{ color: C.ink, fontSize: q.q.length > 40 ? 19 : 26, fontWeight: '900', textAlign: 'center', lineHeight: q.q.length > 40 ? 27 : 34 }}>{q.q}</Text>
+          <Text style={{ color: C.ink, fontSize: q.q.length > 40 ? 19 : 26, ...T9(), textAlign: 'center', lineHeight: q.q.length > 40 ? 27 : 34 }}>{q.q}</Text>
           {q.hint ? <Text style={{ color: C.muted, marginTop: 6, fontSize: 13 }}>({q.hint})</Text> : null}
           {!q.choices && (
             <View style={{ marginTop: 16, minWidth: 160, borderBottomWidth: 3, borderColor: res ? (res.ok ? C.ok : C.bad) : L.color, paddingBottom: 4 }}>
-              <Text style={{ color: C.ink, fontSize: 32, fontWeight: '900', textAlign: 'center' }}>{typed || ' '}</Text>
+              <Text style={{ color: C.ink, fontSize: 32, ...T9(), textAlign: 'center' }}>{typed || ' '}</Text>
             </View>
           )}
         </Card>
@@ -308,7 +309,7 @@ function Play({ lvl, mode, quit }) {
           {q.choices.map((c) => {
             const isGood = res && c === q.good, isBad = res && c === res.pickd && !res.ok;
             return (
-              <Pressable key={c} onPress={() => answer(c)} style={({ pressed }) => ({ padding: 16, borderRadius: 16, marginBottom: 8, borderWidth: 2, borderColor: isGood ? C.ok : isBad ? C.bad : C.line, backgroundColor: isGood ? C.okSoft : isBad ? C.badSoft : C.card, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <Pressable key={c} onPress={() => answer(c)} style={({ pressed }) => ({ padding: 16, borderRadius: R(16), marginBottom: 8, borderWidth: 2, borderColor: isGood ? C.ok : isBad ? C.bad : C.line, backgroundColor: isGood ? C.okSoft : isBad ? C.badSoft : C.card, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
                 <Text style={{ color: C.ink, fontSize: 18, fontWeight: '800', textAlign: 'center' }}>{c}</Text>
               </Pressable>
             );
@@ -370,8 +371,8 @@ function Keypad({ value, onChange, onOk, color }) {
             const ok = k === 'OK';
             return (
               <Pressable key={k} onPress={() => (ok ? onOk() : press(k))}
-                style={({ pressed }) => ({ flex: ok ? 2.08 : 1, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? color : C.card, borderWidth: ok ? 0 : 1, borderColor: C.line, transform: [{ scale: pressed ? 0.93 : 1 }] })}>
-                <Text style={{ color: ok ? '#fff' : C.ink, fontSize: ok ? 18 : 24, fontWeight: '900' }}>{ok ? 'Valider' : k}</Text>
+                style={({ pressed }) => ({ flex: ok ? 2.08 : 1, height: 56, borderRadius: R(16), alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? color : C.card, borderWidth: ok ? 0 : 1, borderColor: C.line, transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+                <Text style={{ color: ok ? '#fff' : C.ink, fontSize: ok ? 18 : 24, ...T9() }}>{ok ? 'Valider' : k}</Text>
               </Pressable>
             );
           })}

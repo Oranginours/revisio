@@ -1,5 +1,6 @@
 // 🏫 Ma classe : les cours de chacun sont partagés automatiquement avec la classe,
 // et chacun peut laisser de petites notes sur un cours pour les autres.
+import { R, T9 } from './look';
 import React, { useState, useEffect } from 'react';
 import { View, Text, Pressable, Switch, Share, ActivityIndicator } from 'react-native';
 import { useApp, Card, H2, Txt, Btn, Row, Label, Input, Err, toast, ask, isWeb } from './ui';
@@ -161,11 +162,11 @@ export function ClassSettings() {
   return (
     <Card>
       <Txt muted bold style={{ fontSize: 12 }}>🏫 MA CLASSE</Txt>
-      <Text style={{ color: C.ink, fontSize: 22, fontWeight: '900' }}>{c.name}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, backgroundColor: C.bg, borderRadius: 14, padding: 12 }}>
+      <Text style={{ color: C.ink, fontSize: 22, ...T9() }}>{c.name}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, backgroundColor: C.bg, borderRadius: R(14), padding: 12 }}>
         <View style={{ flex: 1 }}>
           <Txt muted style={{ fontSize: 12 }}>Code à donner aux autres</Txt>
-          <Text selectable style={{ color: C.ink, fontSize: 24, fontWeight: '900', letterSpacing: 5 }}>{c.code}</Text>
+          <Text selectable style={{ color: C.ink, fontSize: 24, ...T9(), letterSpacing: 5 }}>{c.code}</Text>
         </View>
         <Btn small kind="sec" label={isWeb ? '📋 Copier' : '📤 Envoyer'} onPress={share} />
       </View>
@@ -212,7 +213,7 @@ export function ClassNotes({ ch }) {
   };
   const n = notes ? notes.length : 0;
   return (
-    <View style={{ backgroundColor: C.card, borderRadius: 18, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: n ? C.warn : C.line }}>
+    <View style={{ backgroundColor: C.card, borderRadius: R(18), padding: 14, marginBottom: 12, borderWidth: 1, borderColor: n ? C.warn : C.line }}>
       <Pressable onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text style={{ fontSize: 18 }}>💬</Text>
         <Text style={{ color: C.ink, fontWeight: '800', flex: 1 }}>Notes de la classe{notes ? ` (${n})` : ''}</Text>
@@ -226,7 +227,7 @@ export function ClassNotes({ ch }) {
           {notes && !n && <Txt muted style={{ fontSize: 13 }}>Pas encore de note. Ex. « La prof a dit que la partie 3 n'est pas au DS », « Attention, erreur dans la formule ».</Txt>}
           {(notes || []).map((x) => (
             <View key={x.id} style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
-              <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: 12, padding: 10 }}>
+              <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: R(12), padding: 10 }}>
                 <Text style={{ color: C.muted, fontSize: 12, fontWeight: '800' }}>{x.name} · {ago(x.ts)}{x.part ? ` · 📌 ${x.part}` : ''}</Text>
                 <Txt>{x.t}</Txt>
               </View>
@@ -236,7 +237,7 @@ export function ClassNotes({ ch }) {
           {ch.pack.resume.length > 0 && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
               {ch.pack.resume.map((r) => r.titre).filter(Boolean).slice(0, 8).map((t) => (
-                <Pressable key={t} onPress={() => setPart(part === t ? '' : t)} style={{ paddingHorizontal: 9, paddingVertical: 5, borderRadius: 99, backgroundColor: part === t ? C.pri : C.priSoft }}>
+                <Pressable key={t} onPress={() => setPart(part === t ? '' : t)} style={{ paddingHorizontal: 9, paddingVertical: 5, borderRadius: R(99), backgroundColor: part === t ? C.pri : C.priSoft }}>
                   <Text style={{ color: part === t ? '#fff' : C.priInk, fontSize: 12, fontWeight: '700' }} numberOfLines={1}>📌 {t.slice(0, 28)}</Text>
                 </Pressable>
               ))}

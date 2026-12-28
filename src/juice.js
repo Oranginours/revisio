@@ -1,6 +1,7 @@
 // ✨ Juice : objets en pixels (voir pixel.js)
 // et animations (rayons, confettis, compteurs, secousses). Uniquement des View + Animated :
 // aucun module natif, ça marche partout (téléphone et navigateur).
+import { T9 } from './look';
 import React, { useEffect, useRef, useState } from 'react';
 import { Px } from './avatar';
 import { ItemArt } from './item-art';
@@ -20,7 +21,7 @@ export const QuestMedal = ({ size = 48 }) => <Px name="check" size={size} />;
 export const StarBurst = ({ size = 60, label }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <Px name="star" size={size} style={{ position: 'absolute' }} />
-    {label != null && <Text style={{ color: '#5E3218', fontWeight: '900', fontSize: size * 0.27, marginTop: size * 0.06 }}>{label}</Text>}
+    {label != null && <Text style={{ color: '#5E3218', ...T9(), fontSize: size * 0.27, marginTop: size * 0.06 }}>{label}</Text>}
   </View>
 );
 export const Medal = ({ size = 56 }) => <Px name="medal" size={size} />;
@@ -256,7 +257,7 @@ export function ChestOpening({ visible, onOpen, onClose, title = 'COFFRE DU JOUR
       <Animated.View style={{ flex: 1, backgroundColor: '#130B2E', opacity: bg, alignItems: 'center', justifyContent: 'center' }}>
         {/* fond étoilé */}
         {[...Array(26)].map((_, i) => <View key={i} style={{ position: 'absolute', left: ((i * 137) % 100) + '%', top: ((i * 71) % 100) + '%', width: 2 + (i % 3), height: 2 + (i % 3), borderRadius: 4, backgroundColor: '#fff', opacity: 0.15 + (i % 4) * 0.12 }} />)}
-        <Text style={{ position: 'absolute', top: SH * 0.1, color: '#C4B5FD', fontWeight: '900', fontSize: 14, letterSpacing: 3 }}>{title}</Text>
+        <Text style={{ position: 'absolute', top: SH * 0.1, color: '#C4B5FD', ...T9(), fontSize: 14, letterSpacing: 3 }}>{title}</Text>
 
         <View style={{ alignItems: 'center', justifyContent: 'center', width: SW, height: size * 2.6 }}>
           {stage === 'open' && <Rays size={size * 3.2} color={RAY[kind]} opacity={0.35} />}
@@ -283,9 +284,9 @@ export function ChestOpening({ visible, onOpen, onClose, title = 'COFFRE DU JOUR
         {stage === 'open' && res ? (
           <Animated.View style={{ alignItems: 'center', opacity: item, paddingHorizontal: 30 }}>
             {res.kind === 'gems' || res.kind === 'jackpot'
-              ? <CountUp to={res.n} duration={900} delay={250} prefix="+" style={{ color: '#fff', fontSize: 46, fontWeight: '900', letterSpacing: -1 }} />
+              ? <CountUp to={res.n} duration={900} delay={250} prefix="+" style={{ color: '#fff', fontSize: 46, ...T9(), letterSpacing: -1 }} />
               : null}
-            <Text style={{ color: res.kind === 'jackpot' ? '#FDE047' : '#fff', fontSize: res.kind === 'gems' ? 20 : 32, fontWeight: '900', textAlign: 'center' }}>{res.txt}</Text>
+            <Text style={{ color: res.kind === 'jackpot' ? '#FDE047' : '#fff', fontSize: res.kind === 'gems' ? 20 : 32, ...T9(), textAlign: 'center' }}>{res.txt}</Text>
             <Text style={{ color: '#C4B5FD', fontSize: 15, marginTop: 6, textAlign: 'center' }}>{res.sub}</Text>
           </Animated.View>
         ) : (
@@ -297,10 +298,10 @@ export function ChestOpening({ visible, onOpen, onClose, title = 'COFFRE DU JOUR
 
         <Animated.View style={{ position: 'absolute', bottom: SH * 0.08, left: 24, right: 24, opacity: btn, transform: [{ translateY: btn.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }}>
           <Pressable onPress={close} style={({ pressed }) => ({ backgroundColor: '#FBBF24', borderRadius: 18, paddingVertical: 16, alignItems: 'center', borderBottomWidth: 5, borderColor: '#B45309', transform: [{ translateY: pressed ? 3 : 0 }] })}>
-            <Text style={{ color: '#451A03', fontWeight: '900', fontSize: 18 }}>Récupérer</Text>
+            <Text style={{ color: '#451A03', ...T9(), fontSize: 18 }}>Récupérer</Text>
           </Pressable>
         </Animated.View>
-        {stage === 'idle' && <Pressable onPress={close} style={{ position: 'absolute', top: SH * 0.06, right: 20, padding: 10 }}><Text style={{ color: '#A78BFA', fontSize: 22, fontWeight: '900' }}>✕</Text></Pressable>}
+        {stage === 'idle' && <Pressable onPress={close} style={{ position: 'absolute', top: SH * 0.06, right: 20, padding: 10 }}><Text style={{ color: '#A78BFA', fontSize: 22, ...T9() }}>✕</Text></Pressable>}
       </Animated.View>
     </Modal>
   );

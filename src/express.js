@@ -1,5 +1,6 @@
 // ⚡ Chapitre express : un titre suffit, l'IA prépare le chapitre d'après le programme officiel.
 // Pour réviser même quand on n'a pas envie de prendre ses cours en photo.
+import { R } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import { useApp, Card, H2, Txt, Btn, Row, Label, Input, Err, toast } from './ui';
@@ -74,7 +75,7 @@ export function ExpressChapter({ mid }) {
       {list ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
           {list.map((x) => (
-            <Pressable key={x} onPress={() => { setTitre(x); setErr(''); }} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99, backgroundColor: titre === x ? C.pri : C.priSoft }}>
+            <Pressable key={x} onPress={() => { setTitre(x); setErr(''); }} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: R(99), backgroundColor: titre === x ? C.pri : C.priSoft }}>
               <Text style={{ color: titre === x ? '#fff' : C.priInk, fontWeight: '700', fontSize: 13 }}>{x}</Text>
             </Pressable>
           ))}

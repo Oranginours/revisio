@@ -1,4 +1,5 @@
 // ⚔️ Défis entre camarades : 10 questions d'un chapitre, on joue, on envoie son score, l'autre essaie de faire mieux.
+import { R, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -100,18 +101,18 @@ export function DefiPlay({ id }) {
       <FadeIn>
         <Card style={{ alignItems: 'center' }}>
           <Pop trigger={me}><Text style={{ fontSize: 64 }}>{res === 'win' ? '🏆' : res === 'tie' ? '🤝' : res === 'lose' ? '😤' : me >= n * 0.8 ? '🔥' : '💪'}</Text></Pop>
-          <Text style={{ color: C.ink, fontSize: 22, fontWeight: '900', textAlign: 'center', marginTop: 6 }}>
+          <Text style={{ color: C.ink, fontSize: 22, ...T9(), textAlign: 'center', marginTop: 6 }}>
             {res === 'win' ? `Tu bats ${d.from.name} !` : res === 'tie' ? `Égalité avec ${d.from.name}` : res === 'lose' ? `${d.from.name} gagne… cette fois` : 'Défi prêt à envoyer'}
           </Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, alignSelf: 'stretch' }}>
-            <View style={{ flex: 1, backgroundColor: C.priSoft, borderRadius: 18, padding: 14, alignItems: 'center' }}>
+            <View style={{ flex: 1, backgroundColor: C.priSoft, borderRadius: R(18), padding: 14, alignItems: 'center' }}>
               <Text style={{ color: C.priInk, fontWeight: '800' }}>Toi</Text>
-              <Text style={{ color: C.ink, fontSize: 32, fontWeight: '900' }}>{me}/{n}</Text>
+              <Text style={{ color: C.ink, fontSize: 32, ...T9() }}>{me}/{n}</Text>
             </View>
             {vs && (
-              <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: 18, padding: 14, alignItems: 'center' }}>
+              <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: R(18), padding: 14, alignItems: 'center' }}>
                 <Text style={{ color: C.muted, fontWeight: '800' }}>{d.from.name}</Text>
-                <Text style={{ color: C.ink, fontSize: 32, fontWeight: '900' }}>{them}/{n}</Text>
+                <Text style={{ color: C.ink, fontSize: 32, ...T9() }}>{them}/{n}</Text>
               </View>
             )}
           </View>

@@ -1,5 +1,6 @@
 // 🖼️ Photos des cours : gardées avec le chapitre, consultables, et modifiables avant de les renvoyer à l'IA
 // (masquer des zones, surligner, ajouter un texte, rogner, pivoter, exclure une photo).
+import { R } from './look';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Image, Pressable, PanResponder, Modal, ScrollView, Platform, NativeModules, TurboModuleRegistry, useWindowDimensions } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
@@ -165,7 +166,7 @@ function Thumb({ p, size, onPress }) {
   const [u, setU] = useState(null);
   useEffect(() => { let on = true; photoUri(p.id, p.ai ? 'ai' : '').then((x) => on && setU(x)); return () => { on = false; }; }, [p.id, p.ai, S._pv]);
   return (
-    <Pressable onPress={onPress} style={{ width: size, height: size * 1.3, borderRadius: 12, overflow: 'hidden', backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, opacity: p.off ? 0.4 : 1 }}>
+    <Pressable onPress={onPress} style={{ width: size, height: size * 1.3, borderRadius: R(12), overflow: 'hidden', backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, opacity: p.off ? 0.4 : 1 }}>
       {u ? <Image source={{ uri: u }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
       <View style={{ position: 'absolute', left: 4, bottom: 4, flexDirection: 'row', gap: 4 }}>
         {p.off ? <Badge>🚫 exclue</Badge> : null}
@@ -174,7 +175,7 @@ function Thumb({ p, size, onPress }) {
     </Pressable>
   );
 }
-const Badge = ({ children }) => <View style={{ backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{children}</Text></View>;
+const Badge = ({ children }) => <View style={{ backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: R(8), paddingHorizontal: 6, paddingVertical: 2 }}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{children}</Text></View>;
 
 export function PhotosScreen({ id }) {
   const { C, setModal } = useApp();
@@ -317,7 +318,7 @@ function PhotoEditor({ ch, pid, onClose }) {
   const del = () => ask('Supprimer cette photo ?', 'Elle ne sera plus gardée avec le chapitre.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: async () => { await deletePhoto(ch, pid); onClose(); } }]);
   const MarkView = ({ m, i }) => {
     const s = { position: 'absolute', left: m.x * W, top: m.y * H };
-    if (m.k === 'txt') return <View pointerEvents="none" style={[s, { backgroundColor: '#fff3a0', borderWidth: 1.5, borderColor: '#c00', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2, maxWidth: W - m.x * W }]}><Text style={{ color: '#c00', fontWeight: '800', fontSize: Math.max(11, W / 30) }}>{m.t}</Text></View>;
+    if (m.k === 'txt') return <View pointerEvents="none" style={[s, { backgroundColor: '#fff3a0', borderWidth: 1.5, borderColor: '#c00', borderRadius: R(4), paddingHorizontal: 5, paddingVertical: 2, maxWidth: W - m.x * W }]}><Text style={{ color: '#c00', fontWeight: '800', fontSize: Math.max(11, W / 30) }}>{m.t}</Text></View>;
     return <View pointerEvents="none" style={[s, { width: m.w * W, height: m.h * H, backgroundColor: m.k === 'mask' ? '#000' : 'rgba(255,214,0,0.38)', borderWidth: m.k === 'hl' ? 1.5 : 0, borderColor: '#e0a800' }]} />;
   };
   return (
@@ -327,7 +328,7 @@ function PhotoEditor({ ch, pid, onClose }) {
           <Pressable onPress={onClose} hitSlop={10}><Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>✕ Fermer</Text></Pressable>
           <View style={{ flex: 1 }} />
           <Pressable onPress={() => setZoom(zoom === 1 ? 2 : 1)} hitSlop={8}><Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{zoom === 1 ? '🔍 Zoom' : '🔍 Normal'}</Text></Pressable>
-          <Pressable onPress={save} disabled={busy} hitSlop={8} style={{ backgroundColor: '#4f46e5', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 7 }}><Text style={{ color: '#fff', fontWeight: '800' }}>{busy ? '…' : 'Enregistrer'}</Text></Pressable>
+          <Pressable onPress={save} disabled={busy} hitSlop={8} style={{ backgroundColor: '#4f46e5', borderRadius: R(10), paddingHorizontal: 12, paddingVertical: 7 }}><Text style={{ color: '#fff', fontWeight: '800' }}>{busy ? '…' : 'Enregistrer'}</Text></Pressable>
         </View>
         <ScrollView style={{ flex: 1 }} scrollEnabled={!tool} contentContainerStyle={{ alignItems: zoom > 1 ? 'flex-start' : 'center', padding: zoom > 1 ? 0 : 12 }}>
           <ScrollView horizontal scrollEnabled={!tool && zoom > 1} contentContainerStyle={{ width: W }}>
@@ -353,16 +354,16 @@ function PhotoEditor({ ch, pid, onClose }) {
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {TOOLS.map(([k, l]) => (
-              <Pressable key={k} onPress={() => { setTool(tool === k ? null : k); setCrop(null); }} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: tool === k ? '#4f46e5' : '#2c2c33' }}>
+              <Pressable key={k} onPress={() => { setTool(tool === k ? null : k); setCrop(null); }} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: R(12), backgroundColor: tool === k ? '#4f46e5' : '#2c2c33' }}>
                 <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>{l}</Text>
               </Pressable>
             ))}
-            {crop && <Pressable onPress={doCrop} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: '#0891b2' }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>✔ Appliquer</Text></Pressable>}
-            <Pressable onPress={rotate} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: '#2c2c33' }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>↻ Pivoter</Text></Pressable>
-            <Pressable onPress={() => setMarks(marks.slice(0, -1))} disabled={!marks.length} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: '#2c2c33', opacity: marks.length ? 1 : 0.4 }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>↩️ Annuler</Text></Pressable>
-            <Pressable onPress={() => { p.off = !p.off; commit(); toast(p.off ? "🚫 Cette photo ne sera plus envoyée à l'IA" : "✅ Cette photo sera envoyée à l'IA"); tick((x) => x + 1); }} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: p.off ? '#b45309' : '#2c2c33' }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>{p.off ? '🚫 Exclue' : '🤖 Envoyée'}</Text></Pressable>
-            <Pressable onPress={reset} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: '#2c2c33' }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>⟲ Original</Text></Pressable>
-            <Pressable onPress={del} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, backgroundColor: '#7f1d1d' }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>🗑️</Text></Pressable>
+            {crop && <Pressable onPress={doCrop} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: R(12), backgroundColor: '#0891b2' }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>✔ Appliquer</Text></Pressable>}
+            <Pressable onPress={rotate} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: R(12), backgroundColor: '#2c2c33' }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>↻ Pivoter</Text></Pressable>
+            <Pressable onPress={() => setMarks(marks.slice(0, -1))} disabled={!marks.length} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: R(12), backgroundColor: '#2c2c33', opacity: marks.length ? 1 : 0.4 }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>↩️ Annuler</Text></Pressable>
+            <Pressable onPress={() => { p.off = !p.off; commit(); toast(p.off ? "🚫 Cette photo ne sera plus envoyée à l'IA" : "✅ Cette photo sera envoyée à l'IA"); tick((x) => x + 1); }} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: R(12), backgroundColor: p.off ? '#b45309' : '#2c2c33' }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>{p.off ? '🚫 Exclue' : '🤖 Envoyée'}</Text></Pressable>
+            <Pressable onPress={reset} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: R(12), backgroundColor: '#2c2c33' }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>⟲ Original</Text></Pressable>
+            <Pressable onPress={del} style={{ paddingHorizontal: 12, paddingVertical: 9, borderRadius: R(12), backgroundColor: '#7f1d1d' }}><Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>🗑️</Text></Pressable>
           </ScrollView>
         </View>
       </View>

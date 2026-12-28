@@ -1,4 +1,5 @@
 // 🎯 Écran « Quêtes » : jour, semaine, long terme, avec les coffres et les thèmes à débloquer.
+import { R, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Txt, Progress } from './ui';
@@ -13,7 +14,7 @@ export function QuestRow({ q, onSwap }) {
   const { C } = useApp();
   const col = q.ok ? C.ok : LV[q.lvl];
   return (
-    <View style={{ backgroundColor: C.card, borderRadius: 18, padding: 14, marginTop: 9, borderWidth: C.shadow ? 0 : 1, borderColor: C.line }}>
+    <View style={{ backgroundColor: C.card, borderRadius: R(18), padding: 14, marginTop: 9, borderWidth: C.shadow ? 0 : 1, borderColor: C.line, ...(C.px ? { borderWidth: 2, borderBottomWidth: 5, borderColor: C.edge } : {}) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.ink, fontWeight: '800', fontSize: 16 }}>{q.label}</Text>
@@ -21,7 +22,7 @@ export function QuestRow({ q, onSwap }) {
         </View>
         {q.ok ? <QuestMedal size={34} /> : (
           <View style={{ alignItems: 'flex-end' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Text style={{ color: C.ink, fontWeight: '900', fontSize: 15 }}>{q.gems}</Text><Gem size={19} /></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Text style={{ color: C.ink, ...T9(), fontSize: 15 }}>{q.gems}</Text><Gem size={19} /></View>
             <Text style={{ color: C.muted, fontSize: 13, fontWeight: '700', marginTop: 3 }}>{q.v.toLocaleString('fr-FR')}/{q.goal.toLocaleString('fr-FR')}</Text>
           </View>
         )}
@@ -42,10 +43,10 @@ export function ChestCard({ week, onShow }) {
   const list = week ? weekQuests() : quests(), n = list.filter((q) => q.ok).length, need = week ? WEEK_NEED : list.length;
   return (
     <Breathe on={ready} style={{ marginTop: 14 }}>
-      <Pressable onPress={() => ready && setShow(week ? 'semaine' : 'jour')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: 22, backgroundColor: ready ? '#FBBF24' : C.priSoft, borderBottomWidth: ready ? 5 : 0, borderColor: '#B45309', transform: [{ translateY: pressed && ready ? 3 : 0 }] })}>
+      <Pressable onPress={() => ready && setShow(week ? 'semaine' : 'jour')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: R(22), backgroundColor: ready ? '#FBBF24' : C.priSoft, borderBottomWidth: ready || C.px ? 5 : 0, borderWidth: C.px ? 2 : 0, borderColor: ready ? '#B45309' : C.edge || C.line, transform: [{ translateY: pressed && ready ? 3 : 0 }] })}>
         <View style={{ opacity: opened ? 0.45 : 1 }}><ChestArt size={78} /></View>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: ready ? '#451A03' : C.ink, fontWeight: '900', fontSize: 18 }}>{week ? 'Coffre de la semaine' : 'Coffre du jour'}</Text>
+          <Text style={{ color: ready ? '#451A03' : C.ink, ...T9(), fontSize: 18 }}>{week ? 'Coffre de la semaine' : 'Coffre du jour'}</Text>
           <Text style={{ color: ready ? '#451A03' : C.muted, fontSize: 14, marginTop: 2, fontWeight: '600' }}>{opened ? (week ? 'Ouvert. Le prochain arrive lundi.' : 'Ouvert. Le prochain arrive demain.') : ready ? 'Touche pour l\'ouvrir' : `${n}/${need} quêtes${week ? '. Il contient toujours un objet ou 120 gemmes.' : ' réussies'}`}</Text>
         </View>
       </Pressable>
@@ -57,9 +58,9 @@ export function ChestCard({ week, onShow }) {
 export function SegBar({ options, value, onChange }) {
   const { C } = useApp();
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: C.card, borderRadius: 16, padding: 4, gap: 4, marginBottom: 12, borderWidth: 1, borderColor: C.line }}>
+    <View style={{ flexDirection: 'row', backgroundColor: C.card, borderRadius: R(16), padding: 4, gap: 4, marginBottom: 12, borderWidth: C.px ? 2 : 1, borderColor: C.px ? C.edge : C.line }}>
       {options.map(([k, l, dot]) => (
-        <Pressable key={k} onPress={() => onChange(k)} style={{ flex: 1, minHeight: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: value === k ? C.pri : 'transparent' }}>
+        <Pressable key={k} onPress={() => onChange(k)} style={{ flex: 1, minHeight: 42, borderRadius: R(12), alignItems: 'center', justifyContent: 'center', backgroundColor: value === k ? C.pri : 'transparent' }}>
           <Text style={{ color: value === k ? '#fff' : C.muted, fontWeight: '800', fontSize: 14, textAlign: 'center' }}>{l}{dot ? ` · ${dot}` : ''}</Text>
         </Pressable>
       ))}
@@ -85,12 +86,12 @@ export function Quetes({ seg = 'jour', setSeg }) {
         <ChestCard week />
       </View>}
       {seg === 'long' && <View>
-        <Text style={{ color: C.ink, fontSize: 19, fontWeight: '900', marginBottom: 8 }}>Thèmes à débloquer</Text>
+        <Text style={{ color: C.ink, fontSize: 19, ...T9(), marginBottom: 8 }}>Thèmes à débloquer</Text>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {['ville', 'cartes', 'affiche'].map((k) => {
             const ok = own('skin', k), c = condOf('skin', k);
             return (
-              <Pressable key={k} onPress={() => go({ name: 'perso', slot: 'skin' })} style={{ flex: 1, backgroundColor: C.card, borderRadius: 18, padding: 10, alignItems: 'center', borderWidth: C.shadow ? 0 : 1, borderColor: C.line }}>
+              <Pressable key={k} onPress={() => go({ name: 'perso', slot: 'skin' })} style={{ flex: 1, backgroundColor: C.card, borderRadius: R(18), padding: 10, alignItems: 'center', borderWidth: C.shadow ? 0 : 1, borderColor: C.line }}>
                 <ItemArt g="skin" k={k} size={108} />
                 <Text style={{ color: C.ink, fontWeight: '800', fontSize: 14, marginTop: 8 }}>{SKINS[k][0]}</Text>
                 <Text style={{ color: ok ? C.ok : C.muted, fontSize: 12, textAlign: 'center', marginTop: 2, fontWeight: '600' }}>{ok ? 'Débloqué' : c.txt}</Text>
@@ -99,7 +100,7 @@ export function Quetes({ seg = 'jour', setSeg }) {
             );
           })}
         </View>
-        <Text style={{ color: C.ink, fontSize: 19, fontWeight: '900', marginTop: 22 }}>Sans limite de temps · {L.filter((q) => q.ok).length}/{L.length}</Text>
+        <Text style={{ color: C.ink, fontSize: 19, ...T9(), marginTop: 22 }}>Sans limite de temps · {L.filter((q) => q.ok).length}/{L.length}</Text>
         {lng.map((q) => <QuestRow key={q.id} q={q} />)}
       </View>}
     </View>
@@ -116,7 +117,7 @@ export function HomeQuests() {
   return (
     <View style={{ marginBottom: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ flex: 1, color: C.ink, fontSize: 19, fontWeight: '900' }}>Quêtes du jour</Text>
+        <Text style={{ flex: 1, color: C.ink, fontSize: 19, ...T9() }}>Quêtes du jour</Text>
         <Pressable onPress={() => go({ name: 'quetes' })} hitSlop={10}><Text style={{ color: C.priInk, fontWeight: '800', fontSize: 15 }}>Tout voir</Text></Pressable>
       </View>
       {chest || w || hold ? <ChestCard week={!chest && w} onShow={setHold} /> : open.length ? D.map((q) => <QuestRow key={q.id} q={q} />) : <QuestRow q={{ ...D[0], label: 'Les 3 quêtes sont réussies', bravo: 'De nouvelles arrivent demain.' }} />}

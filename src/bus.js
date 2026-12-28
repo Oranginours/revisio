@@ -1,6 +1,7 @@
 // Bus : photo de la fiche horaire → l'IA lit les heures de passage à ton arrêt.
 // Aller : l'appli dit à quelle heure quitter la maison. Retour : à quelle heure quitter le lycée.
 // « Avance » = combien de minutes tu veux être à l'arrêt avant que le bus passe.
+import { R, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable, Switch, Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -100,14 +101,14 @@ function MiniStepper({ value, onChange, step = 1, max = 120 }) {
   const { C } = useApp();
   const B = ({ d, l }) => (
     <Pressable onPress={() => onChange(Math.max(0, Math.min(max, value + d)))} hitSlop={6}
-      style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: C.priSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: C.priInk, fontSize: 20, fontWeight: '900' }}>{l}</Text>
+      style={{ width: 38, height: 38, borderRadius: R(12), backgroundColor: C.priSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: C.priInk, fontSize: 20, ...T9() }}>{l}</Text>
     </Pressable>
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <B d={-step} l="−" />
-      <Text style={{ color: C.ink, fontSize: 18, fontWeight: '900', minWidth: 70, textAlign: 'center' }}>{value} min</Text>
+      <Text style={{ color: C.ink, fontSize: 18, ...T9(), minWidth: 70, textAlign: 'center' }}>{value} min</Text>
       <B d={step} l="+" />
     </View>
   );
@@ -158,7 +159,7 @@ function Direction({ dir, kind, save }) {
   const remove = (i) => upd('passages', dir.passages.filter((_, k) => k !== i));
 
   return (
-    <View style={{ backgroundColor: C.bg, borderRadius: 18, padding: 12, marginTop: 12 }}>
+    <View style={{ backgroundColor: C.bg, borderRadius: R(18), padding: 12, marginTop: 12 }}>
       <Txt bold>{aller ? '🌅 Aller : de chez toi au lycée' : '🏠 Retour : du lycée à chez toi'}</Txt>
       <Label>{aller ? 'Ton arrêt près de chez toi' : 'Ton arrêt près du lycée'} (comme sur la fiche)</Label>
       <Input value={dir.stop} onChangeText={(v) => upd('stop', v, true)} placeholder={aller ? 'ex. Mulsant' : 'ex. Carnot'} />
@@ -166,7 +167,7 @@ function Direction({ dir, kind, save }) {
       {uris.length > 0 && (
         <View>
           <Row style={{ marginTop: 8 }}>
-            {uris.map((u, i) => <Image key={i} source={{ uri: u }} style={{ width: 52, height: 52, borderRadius: 8 }} />)}
+            {uris.map((u, i) => <Image key={i} source={{ uri: u }} style={{ width: 52, height: 52, borderRadius: R(8) }} />)}
             <Btn kind="ghost" small label="Vider" onPress={() => setUris([])} />
           </Row>
           <Btn label="✨ Lire les horaires" style={{ marginTop: 8 }} onPress={read} />
@@ -177,7 +178,7 @@ function Direction({ dir, kind, save }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {dir.passages.map((p, i) => (
             <Pressable key={i} onLongPress={() => remove(i)} onPress={() => toast('Appui long pour supprimer', 'info')}
-              style={{ backgroundColor: C.priSoft, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 6 }}>
+              style={{ backgroundColor: C.priSoft, borderRadius: R(10), paddingHorizontal: 9, paddingVertical: 6 }}>
               <Text style={{ color: C.priInk, fontWeight: '800' }}>{hmLabel(p.depart)}</Text>
               {p.jours !== '12345' && <Text style={{ color: C.muted, fontSize: 10 }}>{joursLabel(p.jours)}</Text>}
             </Pressable>

@@ -1,4 +1,5 @@
 // 🆕 Nouveautés : ce qui a été ajouté ou corrigé dans l'appli, version par version.
+import { R, T9 } from './look';
 import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Card, H2, Txt } from './ui';
@@ -7,6 +8,15 @@ import { flag } from './progress';
 
 // La plus récente en premier. Ajouter une entrée ici à chaque mise à jour.
 export const VERSIONS = [
+  {
+    v: '4.2', date: '28 décembre 2026', titre: 'Thèmes rétro',
+    items: [
+      ['🕹️', '10 thèmes rétro pour toute l\'appli : Console, Chambre, Forêt, Bonbon, Plage, Montagne, Bibliothèque, Terminal, Arcade et Espace.'],
+      ['🔲', 'Allure rétro : coins carrés, contours épais et titres en pixels. Elle marche avec tous les thèmes (Perso, Thème, Allure).'],
+      ['🎨', 'Nouvelles couleurs pour le thème Révisio, dont une assortie au haut de ton personnage.'],
+      ['🔗', 'Un décor et le thème du même nom se débloquent ensemble.'],
+    ],
+  },
   {
     v: '4.1', date: '28 décembre 2026', titre: 'Grande garde-robe',
     items: [
@@ -135,10 +145,10 @@ export function NewsBanner() {
   if (!hasNews()) return null;
   const v = VERSIONS[0];
   return (
-    <Pressable onPress={() => go({ name: 'news', back: 'home' })} style={{ backgroundColor: C.priSoft, borderRadius: 18, padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <Pressable onPress={() => go({ name: 'news', back: 'home' })} style={{ backgroundColor: C.priSoft, borderRadius: R(18), padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <Text style={{ fontSize: 26 }}>🆕</Text>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: C.priInk, fontWeight: '900', fontSize: 15 }}>Nouveau : {v.titre}</Text>
+        <Text style={{ color: C.priInk, ...T9(), fontSize: 15 }}>Nouveau : {v.titre}</Text>
         <Text style={{ color: C.muted, fontSize: 13 }} numberOfLines={2}>{v.items.slice(0, 3).map((i) => i[0]).join(' ')} Touche pour voir ce qui a changé.</Text>
       </View>
       <Pressable hitSlop={10} onPress={markSeen}><Text style={{ color: C.muted, fontSize: 16 }}>✕</Text></Pressable>
@@ -155,7 +165,7 @@ export function News() {
         <Card key={v.v}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <H2 style={{ flex: 1, marginBottom: 0 }}>{v.titre}</H2>
-            {k === 0 && <View style={{ backgroundColor: C.pri, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 11 }}>NOUVEAU</Text></View>}
+            {k === 0 && <View style={{ backgroundColor: C.pri, borderRadius: R(999), paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 11 }}>NOUVEAU</Text></View>}
           </View>
           <Txt muted style={{ fontSize: 12, marginBottom: 6 }}>Version {v.v} · {v.date}</Txt>
           {v.items.map(([i, t], j) => (

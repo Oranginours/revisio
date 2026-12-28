@@ -1,4 +1,5 @@
 // Écran « Mes progrès » : niveau, activité des 14 derniers jours, réussite par matière, succès.
+import { R, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Card, H2, Txt, Progress, FadeIn, Dot } from './ui';
@@ -17,19 +18,19 @@ export function Progres() {
   const mats = S.profil.matieres.map((m) => ({ m, s: st.mats[m.id] })).filter((o) => o.s && o.s.a >= 3)
     .map((o) => ({ ...o, r: Math.round((o.s.c / o.s.a) * 100) })).sort((a, b) => a.r - b.r);
   const Stat = ({ v, l }) => (
-    <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: 16, padding: 12, alignItems: 'center' }}>
-      <Text style={{ color: C.ink, fontSize: 22, fontWeight: '900' }}>{v}</Text>
+    <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: R(16), padding: 12, alignItems: 'center' }}>
+      <Text style={{ color: C.ink, fontSize: 22, ...T9() }}>{v}</Text>
       <Text style={{ color: C.muted, fontSize: 12, marginTop: 2, textAlign: 'center' }}>{l}</Text>
     </View>
   );
   return (
     <View>
       <FadeIn>
-        <View style={{ backgroundColor: C.pri, borderRadius: 24, padding: 20, marginBottom: 14 }}>
+        <View style={{ backgroundColor: C.pri, borderRadius: R(24), padding: 20, marginBottom: 14 }}>
           <Text style={{ color: '#fff', opacity: 0.85, fontWeight: '800', fontSize: 13 }}>NIVEAU</Text>
-          <Text style={{ color: '#fff', fontSize: 44, fontWeight: '900', letterSpacing: -1 }}>{L.lvl} <Text style={{ fontSize: 18 }}>· {levelTitle(L.lvl)}</Text></Text>
-          <View style={{ height: 12, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 99, overflow: 'hidden', marginTop: 10 }}>
-            <View style={{ height: '100%', width: `${L.pct}%`, backgroundColor: '#fff', borderRadius: 99 }} />
+          <Text style={{ color: '#fff', fontSize: 44, ...T9(), letterSpacing: -1 }}>{L.lvl} <Text style={{ fontSize: 18 }}>· {levelTitle(L.lvl)}</Text></Text>
+          <View style={{ height: 12, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: R(99), overflow: 'hidden', marginTop: 10 }}>
+            <View style={{ height: '100%', width: `${L.pct}%`, backgroundColor: '#fff', borderRadius: R(99) }} />
           </View>
           <Text style={{ color: '#fff', opacity: 0.85, marginTop: 6, fontSize: 13 }}>{L.into} / {L.need} XP avant le niveau {L.lvl + 1} · {L.xp} XP au total</Text>
         </View>
@@ -51,7 +52,7 @@ export function Progres() {
             const h = (x.a / max) * 100, hc = (x.c / max) * 100;
             return (
               <View key={d} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
-                <View style={{ width: '100%', height: `${Math.max(h, 3)}%`, backgroundColor: x.a ? C.soft : C.line, borderRadius: 6, justifyContent: 'flex-end', overflow: 'hidden' }}>
+                <View style={{ width: '100%', height: `${Math.max(h, 3)}%`, backgroundColor: x.a ? C.soft : C.line, borderRadius: R(6), justifyContent: 'flex-end', overflow: 'hidden' }}>
                   <View style={{ height: x.a ? `${(hc / h) * 100}%` : 0, backgroundColor: C.pri }} />
                 </View>
               </View>
@@ -74,7 +75,7 @@ export function Progres() {
             <View key={m.id} style={{ marginBottom: 6 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Dot color={m.couleur} /><Txt style={{ flex: 1 }} bold>{m.nom}</Txt>
-                <Text style={{ fontWeight: '900', color: r >= 75 ? C.ok : r >= 50 ? C.warn : C.bad }}>{r} %</Text>
+                <Text style={{ ...T9(), color: r >= 75 ? C.ok : r >= 50 ? C.warn : C.bad }}>{r} %</Text>
               </View>
               <Progress value={r} color={m.couleur} height={8} />
             </View>
@@ -103,7 +104,7 @@ function Achievements() {
     const secret = a.hidden && !on;
     const sel = open === a.id;
     return (
-      <Pressable onPress={() => setOpen(sel ? null : a.id)} style={{ width: '31%', backgroundColor: on ? C.priSoft : C.bg, borderRadius: 16, padding: 10, alignItems: 'center', borderWidth: sel ? 2 : 0, borderColor: C.pri }}>
+      <Pressable onPress={() => setOpen(sel ? null : a.id)} style={{ width: '31%', backgroundColor: on ? C.priSoft : C.bg, borderRadius: R(16), padding: 10, alignItems: 'center', borderWidth: sel ? 2 : 0, borderColor: C.pri }}>
         <Text style={{ fontSize: 28, opacity: on ? 1 : 0.35 }}>{secret ? '❓' : on ? a.icon : a.icon}</Text>
         <Text style={{ color: on ? C.ink : C.muted, fontWeight: '800', fontSize: 12, textAlign: 'center', marginTop: 4 }} numberOfLines={2}>{secret ? 'Secret' : a.name}</Text>
         {!on && !secret && a.goal > 1 ? <View style={{ alignSelf: 'stretch', marginTop: 5 }}><Progress value={p.pct} height={4} /></View> : null}
@@ -134,7 +135,7 @@ function Achievements() {
         </View>}
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 14 }}>
           {[['tout', 'Tous'], ['ok', 'Débloqués'], ['non', 'À débloquer']].map(([k, l]) => (
-            <Pressable key={k} onPress={() => setFilt(k)} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: filt === k ? C.pri : C.bg }}>
+            <Pressable key={k} onPress={() => setFilt(k)} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: R(999), backgroundColor: filt === k ? C.pri : C.bg }}>
               <Text style={{ color: filt === k ? '#fff' : C.ink, fontWeight: '700', fontSize: 13 }}>{l}</Text>
             </Pressable>
           ))}

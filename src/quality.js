@@ -1,4 +1,5 @@
 // 🛡️ Pour que l'IA ne fasse pas n'importe quoi : corriger, signaler, trier, annuler, restaurer.
+import { R } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable, Switch } from 'react-native';
 import { useApp, Card, H2, Txt, Rich, Btn, Row, Input, Label, Err, ask, toast } from './ui';
@@ -117,7 +118,7 @@ export function ReviewBanner({ ch }) {
   const its = batchItems(ch, ch.review).filter((it) => !(ch.skip || {})[it.id]);
   if (!its.length) return null;
   return (
-    <Pressable onPress={() => setModal(<ReviewBatch ch={ch} id={ch.review} />)} style={{ backgroundColor: C.priSoft, borderRadius: 16, padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <Pressable onPress={() => setModal(<ReviewBatch ch={ch} id={ch.review} />)} style={{ backgroundColor: C.priSoft, borderRadius: R(16), padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Text style={{ fontSize: 22 }}>🧐</Text>
       <View style={{ flex: 1 }}>
         <Text style={{ color: C.priInk, fontWeight: '800' }}>Vérifie ce que l'IA a ajouté ({its.length})</Text>
@@ -260,7 +261,7 @@ export function QualitySettings() {
   const Chips = ({ list, value, onPick }) => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {list.map(([v, l]) => (
-        <Pressable key={v} onPress={() => onPick(v)} style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, borderWidth: 1.5, borderColor: value === v ? C.pri : C.line, backgroundColor: value === v ? C.priSoft : 'transparent' }}>
+        <Pressable key={v} onPress={() => onPick(v)} style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: R(999), borderWidth: 1.5, borderColor: value === v ? C.pri : C.line, backgroundColor: value === v ? C.priSoft : 'transparent' }}>
           <Text style={{ color: C.ink, fontWeight: value === v ? '800' : '600', fontSize: 13 }}>{l}</Text>
         </Pressable>
       ))}
@@ -295,8 +296,8 @@ export function AnswerSettings() {
   const Opt2 = ({ k, v, title, sub }) => {
     const on = (st[k] || (k === 'answer' ? 'auto' : 'normal')) === v;
     return (
-      <Pressable onPress={() => set(k, v)} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', padding: 11, borderRadius: 14, borderWidth: 1.5, borderColor: on ? C.pri : C.line, backgroundColor: on ? C.priSoft : 'transparent', marginTop: 6 }}>
-        <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: on ? C.pri : C.muted, alignItems: 'center', justifyContent: 'center' }}>{on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.pri }} /> : null}</View>
+      <Pressable onPress={() => set(k, v)} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', padding: 11, borderRadius: R(14), borderWidth: 1.5, borderColor: on ? C.pri : C.line, backgroundColor: on ? C.priSoft : 'transparent', marginTop: 6 }}>
+        <View style={{ width: 18, height: 18, borderRadius: R(9), borderWidth: 2, borderColor: on ? C.pri : C.muted, alignItems: 'center', justifyContent: 'center' }}>{on ? <View style={{ width: 8, height: 8, borderRadius: R(4), backgroundColor: C.pri }} /> : null}</View>
         <View style={{ flex: 1 }}><Txt bold style={{ fontSize: 15 }}>{title}</Txt><Txt muted style={{ fontSize: 12 }}>{sub}</Txt></View>
       </Pressable>
     );

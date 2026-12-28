@@ -4,7 +4,7 @@ import { S, commit } from './store';
 import { toast } from './ui';
 import { mastery } from './logic';
 import { reward } from './rewards';
-import { AMB, INK } from './themes';
+import { AMB, INK, WORLDS } from './themes';
 
 const P = () => S.profil;
 const cnt = (k) => (P().cnt || {})[k] || 0;
@@ -58,29 +58,36 @@ export const SLOTS = [
   ['coffre', 'Coffre', { '': ['Bois', 0], royal: ['Royal', 80], glace: ['Glace', 80], ombre: ['Ombre', 'coffres10'], or: ['Or', 'semaine'] }],
 ];
 // Rayons de l'onglet Perso
-export const CATS = [['Visage', ['base', 'hair', 'peau', 'yeux']], ['Tenue', ['haut', 'teinte', 'bas', 'basc', 'pied']], ['Accessoires', ['tete', 'tetec', 'cou', 'couc', 'main']], ['Compagnon', ['pet']], ['Univers', ['decor', 'flamme', 'gemme', 'coffre']], ['Thème', ['skin', 'amb', 'ink']]];
+export const CATS = [['Visage', ['base', 'hair', 'peau', 'yeux']], ['Tenue', ['haut', 'teinte', 'bas', 'basc', 'pied']], ['Accessoires', ['tete', 'tetec', 'cou', 'couc', 'main']], ['Compagnon', ['pet']], ['Univers', ['decor', 'flamme', 'gemme', 'coffre']], ['Thème', ['skin', 'ui', 'accent', 'amb', 'ink']]];
 // Une couleur de chapeau ou d'accessoire n'est utile que s'il peut changer de couleur
 export const TINTABLE = { tetec: ['tete', ['bonnet', 'casquette', 'beret', 'casque', 'bob', 'bandana', 'cowboy', 'sorcier', 'fete', 'serretete']], couc: ['cou', ['echarpe', 'cape', 'cravate', 'noeud', 'sac']] };
-export const slotName = (k) => (SLOTS.find((x) => x[0] === k) || { skin: [0, 'Thème'], amb: [0, 'Ambiance'], ink: [0, 'Encres'] }[k])[1];
-export const SKINS = { base: ['Révisio', 0], ville: ['La ville', 'serie14'], cartes: ['Les cartes', 'chap5'], affiche: ["L'affiche", 'sess50'] };
+export const slotName = (k) => (SLOTS.find((x) => x[0] === k) || { skin: [0, 'Thème de l\'appli'], ui: [0, 'Allure'], accent: [0, 'Couleur'], amb: [0, 'Ambiance'], ink: [0, 'Encres'] }[k])[1];
+export const SKINS = { base: ['Révisio', 0], ville: ['La ville', 'serie14'], cartes: ['Les cartes', 'chap5'], affiche: ["L'affiche", 'sess50'],
+  ...Object.fromEntries(Object.entries({ console: 0, foret: 80, chambre: 0, bonbon: 100, plage: 120, neige: 120, biblio: 'sess10', terminal: 120, arcade: 200, espace: 'quetes50' }).map(([k, p]) => [k, [WORLDS[k][0], p]])) };
 const AMBP = { bleue: 0, couchant: 0, neige: 'coffre', pluie: 300, nuit: 'serie30', aube: 'chap5' };
 const INKP = { rouge: 0, bleu: 0, vert: 'coffre', noir: 'serie30', rose: 300, jaune: 'chap5' };
+// Allure des boutons et des titres, et couleur du thème Révisio : gratuites
+const UI = { '': ['Classique', 0], pixel: ['Rétro', 0] };
+const ACC = { indigo: ['Indigo', 0], perso: ['Assortie au haut', 0], violet: ['Violet', 0], bleu: ['Bleu', 0], turquoise: ['Turquoise', 0], vert: ['Vert', 0], rose: ['Rose', 0], rouge: ['Rouge', 0], orange: ['Orange', 0], ardoise: ['Ardoise', 0] };
 export const GROUPS = {
-  ...Object.fromEntries(SLOTS.map(([k, , o]) => [k, o])), skin: SKINS,
+  ...Object.fromEntries(SLOTS.map(([k, , o]) => [k, o])), skin: SKINS, ui: UI, accent: ACC,
   amb: Object.fromEntries(Object.keys(AMB).map((k) => [k, [AMB[k][0], AMBP[k]]])),
   ink: Object.fromEntries(Object.keys(INK).map((k) => [k, [INK[k][0], INKP[k]]])),
 };
 const need = { amb: 'ville', ink: 'affiche' }; // utile seulement avec ce thème
 export const item = (g, k) => GROUPS[g][k];
-export const fullName = (g, k) => ({ amb: 'Ambiance : ', ink: 'Encres : ', skin: 'Thème : ', decor: 'Décor : ', flamme: 'Flamme : ', gemme: 'Gemmes : ', coffre: 'Coffre : ', hair: 'Cheveux : ', teinte: 'Haut : ', basc: 'Bas : ', tetec: 'Chapeau : ', couc: 'Accessoire : ', pied: 'Chaussures : ' }[g] || '') + item(g, k)[0];
+export const fullName = (g, k) => ({ ui: 'Allure : ', accent: 'Couleur : ', amb: 'Ambiance : ', ink: 'Encres : ', skin: 'Thème : ', decor: 'Décor : ', flamme: 'Flamme : ', gemme: 'Gemmes : ', coffre: 'Coffre : ', hair: 'Cheveux : ', teinte: 'Haut : ', basc: 'Bas : ', tetec: 'Chapeau : ', couc: 'Accessoire : ', pied: 'Chaussures : ' }[g] || '') + item(g, k)[0];
+// Un décor et le thème du même nom se débloquent ensemble
+const TWIN = { skin: 'decor', decor: 'skin' };
 export const own = (g, k) => item(g, k)[1] === 0 || !!(P().own || {})[g + ':' + k];
-export const give = (g, k) => { P().own = { ...(P().own || {}), [g + ':' + k]: 1 }; };
+export const give = (g, k) => { const t = TWIN[g]; P().own = { ...(P().own || {}), [g + ':' + k]: 1, ...(t && k && GROUPS[t][k] ? { [t + ':' + k]: 1 } : {}) }; };
 export const condOf = (g, k) => { const c = COND[item(g, k)[1]]; return c ? { txt: c[0], v: Math.min(c[1](), c[2]), goal: c[2], chest: item(g, k)[1] === 'coffre' } : null; };
 export const countOwned = () => Object.keys(P().own || {}).length;
 
 export function equip(g, k) {
   if (!own(g, k)) return;
-  if (g === 'skin' || g === 'amb' || g === 'ink') S.settings[g] = k; else P().av = { ...(P().av || {}), [g]: k };
+  if (g === 'skin') S.settings.ui = WORLDS[k] ? 'pixel' : ''; // les univers rétro arrivent avec leur allure
+  if (['skin', 'amb', 'ink', 'ui', 'accent'].includes(g)) S.settings[g] = k; else P().av = { ...(P().av || {}), [g]: k };
   commit();
 }
 export function buyItem(g, k) {
@@ -92,6 +99,7 @@ export function buyItem(g, k) {
 }
 // Appelé après chaque modification : donne les objets dont la condition vient d'être remplie
 export function checkUnlocks() {
+  Object.keys(P().own || {}).forEach((x) => { const [g, k] = x.split(':'), t = TWIN[g]; if (t && k && GROUPS[t][k] && !P().own[t + ':' + k]) P().own[t + ':' + k] = 1; });
   Object.keys(GROUPS).forEach((g) => Object.keys(GROUPS[g]).forEach((k) => {
     const name = fullName(g, k), pr = GROUPS[g][k][1];
     if (typeof pr !== 'string' || pr === 'coffre' || own(g, k)) return;

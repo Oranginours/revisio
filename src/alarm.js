@@ -1,5 +1,6 @@
 // Réveil calé sur l'emploi du temps Pronote : premier cours − trajet − préparation.
 // Ex. cours à 9h00, trajet 40 min → départ 8h20, préparation 30 min → réveil 7h50.
+import { R, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable, Platform, Switch } from 'react-native';
 import { useApp, Card, Txt, Btn, Row, Label, toast } from './ui';
@@ -83,7 +84,7 @@ function ReturnCard({ r }) {
   return (
     <Card>
       <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12 }}>🏠 RETOUR CE SOIR</Text>
-      <Text style={{ color: C.ink, fontSize: 40, fontWeight: '900', letterSpacing: -1 }}>{r.label.leave}</Text>
+      <Text style={{ color: C.ink, fontSize: 40, ...T9(), letterSpacing: -1 }}>{r.label.leave}</Text>
       <Text style={{ color: C.muted, fontSize: 13 }}>Fin des cours {r.label.end} · sors à {r.label.leave} pour le bus de {r.label.bus}</Text>
     </Card>
   );
@@ -102,7 +103,7 @@ function MorningCard() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12 }}>{wakeMode ? '⏰ RÉVEIL' : '🚪 DÉPART'} {isToday ? "AUJOURD'HUI" : isTomorrow ? 'DEMAIN' : fmtDate(p.day).toUpperCase()}</Text>
-          <Text style={{ color: C.ink, fontSize: 40, fontWeight: '900', letterSpacing: -1 }}>{wakeMode ? p.label.wake : p.label.depart}</Text>
+          <Text style={{ color: C.ink, fontSize: 40, ...T9(), letterSpacing: -1 }}>{wakeMode ? p.label.wake : p.label.depart}</Text>
           <Text style={{ color: C.muted, fontSize: 13 }}>{wakeMode ? `🚪 départ ${p.label.depart} · ` : ''}🏫 {p.lesson.subject} à {p.label.start}</Text>
           {p.bus && <Text style={{ color: C.priInk, fontSize: 13, fontWeight: '800', marginTop: 2 }}>🚌 Bus de {p.bus.label.bus}{c.bus.aller.ligne ? ` (ligne ${c.bus.aller.ligne})` : ''}{p.bus.label.prev ? ` · plus tôt : ${p.bus.label.prev}` : ''}</Text>}
         </View>
@@ -123,14 +124,14 @@ function Stepper({ value, onChange, step = 5, min = 0, max = 180 }) {
   const { C } = useApp();
   const B = ({ d, l }) => (
     <Pressable onPress={() => onChange(Math.max(min, Math.min(max, value + d)))} hitSlop={6}
-      style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: C.priSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: C.priInk, fontSize: 22, fontWeight: '900' }}>{l}</Text>
+      style={{ width: 44, height: 44, borderRadius: R(14), backgroundColor: C.priSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: C.priInk, fontSize: 22, ...T9() }}>{l}</Text>
     </Pressable>
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <B d={-step} l="−" />
-      <Text style={{ color: C.ink, fontSize: 22, fontWeight: '900', minWidth: 90, textAlign: 'center' }}>{value} min</Text>
+      <Text style={{ color: C.ink, fontSize: 22, ...T9(), minWidth: 90, textAlign: 'center' }}>{value} min</Text>
       <B d={step} l="+" />
     </View>
   );
@@ -150,7 +151,7 @@ export function WakeSettings({ onChange }) {
       {b.on && (
         <View>
           {p && p.bus ? (
-            <View style={{ backgroundColor: C.priSoft, borderRadius: 16, padding: 14, marginTop: 14 }}>
+            <View style={{ backgroundColor: C.priSoft, borderRadius: R(16), padding: 14, marginTop: 14 }}>
               <Text style={{ color: C.priInk, fontWeight: '800' }}>{p.day === today() ? "Aujourd'hui" : p.day === addDays(today(), 1) ? 'Demain' : fmtDate(p.day)} : cours à {p.label.start} → pars de chez toi à {p.label.depart} (bus de {p.bus.label.bus})</Text>
               {r && <Text style={{ color: C.priInk, marginTop: 4 }}>🏠 Retour : fin des cours {r.label.end} → sors à {r.label.leave} pour le bus de {r.label.bus}</Text>}
             </View>

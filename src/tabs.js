@@ -1,4 +1,5 @@
 // Les outils d'un chapitre : fiches, quiz, vrai/faux, ordre, exercices, rédaction, bilan.
+import { R } from './look';
 import React, { useMemo, useState, useRef } from 'react';
 import { View, Text, Pressable, Animated, Alert, PanResponder } from 'react-native';
 import { useApp, Card, H2, Txt, Rich, Btn, Row, Opt, Fb, Note, Progress, Input, Err, FadeIn, ask, toast } from './ui';
@@ -85,7 +86,7 @@ function Match({ V, ids }) {
     const isDone = done.includes(id), isSel = sel && sel.side === side && sel.id === id, bad = flash === side + id;
     return (
       <Pressable key={side + id} onPress={() => tap(side, id)}
-        style={{ flex: 1, minHeight: 52, padding: 10, borderRadius: 14, borderWidth: 1.5, justifyContent: 'center', borderColor: bad ? C.bad : isSel ? C.pri : C.line, backgroundColor: isDone ? C.okSoft : isSel ? C.priSoft : C.bg, opacity: isDone ? 0.4 : 1 }}>
+        style={{ flex: 1, minHeight: 52, padding: 10, borderRadius: R(14), borderWidth: 1.5, justifyContent: 'center', borderColor: bad ? C.bad : isSel ? C.pri : C.line, backgroundColor: isDone ? C.okSoft : isSel ? C.priSoft : C.bg, opacity: isDone ? 0.4 : 1 }}>
         <Rich style={{ fontSize: 13, lineHeight: 18, fontWeight: side === 'w' ? '800' : '400' }}>{label}</Rich>
       </Pressable>
     );
@@ -124,7 +125,7 @@ export function TPractice({ ch, kind }) {
   const filters = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
       {[['tout', 'Toutes'], ['new', 'Jamais vues'], ['dur', '🔺 Difficiles'], ['err', '❌ Mes erreurs']].map(([k, l]) => (
-        <Pressable key={k} onPress={() => restart(k)} style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, borderWidth: 1.5, borderColor: filt === k ? C.pri : C.line, backgroundColor: filt === k ? C.priSoft : 'transparent' }}>
+        <Pressable key={k} onPress={() => restart(k)} style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: R(999), borderWidth: 1.5, borderColor: filt === k ? C.pri : C.line, backgroundColor: filt === k ? C.priSoft : 'transparent' }}>
           <Text style={{ color: C.ink, fontWeight: filt === k ? '800' : '600', fontSize: 13 }}>{l}</Text>
         </Pressable>
       ))}
@@ -183,7 +184,7 @@ export function TOrdre({ ch }) {
       <Txt bold style={{ marginTop: 12 }}>Ton ordre</Txt>
       {done.length ? done.map((i, p) => (
         <Pressable key={i} onPress={() => { setPool([...pool, i]); setDone(done.filter((_, q) => q !== p)); setChecked(false); setMsg(''); }}
-          style={{ flexDirection: 'row', gap: 8, padding: 10, borderRadius: 14, borderWidth: 1.5, marginVertical: 4, borderColor: checked ? (i === p ? C.ok : C.bad) : C.line, backgroundColor: checked ? (i === p ? C.okSoft : C.badSoft) : C.bg }}>
+          style={{ flexDirection: 'row', gap: 8, padding: 10, borderRadius: R(14), borderWidth: 1.5, marginVertical: 4, borderColor: checked ? (i === p ? C.ok : C.bad) : C.line, backgroundColor: checked ? (i === p ? C.okSoft : C.badSoft) : C.bg }}>
           <Text style={{ color: C.pri, fontWeight: '700' }}>{p + 1}.</Text>
           <View style={{ flex: 1 }}><Rich style={{ fontSize: 15 }}>{E[i].t + (checked && E[i].d ? `  <b>(${E[i].d})</b>` : '')}</Rich></View>
         </Pressable>
@@ -191,7 +192,7 @@ export function TOrdre({ ch }) {
       <Txt bold style={{ marginTop: 12 }}>À placer</Txt>
       {pool.length ? pool.map((i) => (
         <Pressable key={i} onPress={() => { setPool(pool.filter((x) => x !== i)); setDone([...done, i]); setChecked(false); setMsg(''); }}
-          style={{ flexDirection: 'row', gap: 8, padding: 10, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.bg, marginVertical: 4 }}>
+          style={{ flexDirection: 'row', gap: 8, padding: 10, borderRadius: R(14), borderWidth: 1.5, borderColor: C.line, backgroundColor: C.bg, marginVertical: 4 }}>
           <Text style={{ color: C.pri, fontWeight: '700' }}>＋</Text>
           <View style={{ flex: 1 }}><Rich style={{ fontSize: 15 }}>{E[i].t}</Rich></View>
         </Pressable>
@@ -257,7 +258,7 @@ export function TExos({ ch, onMore }) {
         </Row>
         <Rich style={{ marginVertical: 10 }}>{x.enonce}</Rich>
         {(x.methode || []).slice(0, tips).map((t, k) => (
-          <View key={k} style={{ backgroundColor: C.warnSoft, borderRadius: 12, padding: 10, marginBottom: 6 }}>
+          <View key={k} style={{ backgroundColor: C.warnSoft, borderRadius: R(12), padding: 10, marginBottom: 6 }}>
             <Rich style={{ fontSize: 14 }}>{`💡 ${t}`}</Rich>
           </View>
         ))}
@@ -353,7 +354,7 @@ export function TBilan({ ch }) {
   const exams = ch.exams || [];
   it.forEach((i) => { const b = s[i.id] ? s[i.id].b : 0; box[b === 0 ? 0 : b < 3 ? 1 : 2]++; });
   ch.auto = ch.auto || {};
-  const Stat = ({ v, l }) => <View style={{ flex: 1, minWidth: '45%', backgroundColor: C.bg, borderRadius: 14, padding: 10 }}><Text style={{ fontSize: 24, fontWeight: '800', color: C.ink }}>{v}</Text><Txt muted>{l}</Txt></View>;
+  const Stat = ({ v, l }) => <View style={{ flex: 1, minWidth: '45%', backgroundColor: C.bg, borderRadius: R(14), padding: 10 }}><Text style={{ fontSize: 24, fontWeight: '800', color: C.ink }}>{v}</Text><Txt muted>{l}</Txt></View>;
   return (
     <View>
       <ChapterGrades ch={ch} />
@@ -377,7 +378,7 @@ export function TBilan({ ch }) {
               <Row style={{ marginTop: 6 }}>
                 {['☹️', '😐', '😊'].map((e, kk) => (
                   <Pressable key={kk} onPress={() => { ch.auto[i] = kk; commit(); }}
-                    style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 14, borderWidth: 2, borderColor: ch.auto[i] === kk ? C.pri : 'transparent', opacity: ch.auto[i] === kk ? 1 : 0.45 }}>
+                    style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: R(14), borderWidth: 2, borderColor: ch.auto[i] === kk ? C.pri : 'transparent', opacity: ch.auto[i] === kk ? 1 : 0.45 }}>
                     <Text style={{ fontSize: 24 }}>{e}</Text>
                   </Pressable>
                 ))}

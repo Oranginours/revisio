@@ -1,4 +1,5 @@
 // Mes révisions : structure de l'appli (en-tête, onglets du bas, fenêtres).
+import { R, T9, look, loadPixelFont } from './src/look';
 import React, { useEffect, useState } from 'react';
 import { View, Text, Image, ScrollView, Pressable, Modal, BackHandler, AppState, ActivityIndicator, Platform, StatusBar as RNStatusBar, useColorScheme, KeyboardAvoidingView, RefreshControl } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -11,7 +12,7 @@ import { silentRefresh, Edt, Notes } from './src/school';
 import { Home, Cours, Session, sessionTitle, Chapter, Settings, RUB } from './src/screens';
 import { Quetes, SegBar } from './src/quetes';
 import { Perso } from './src/perso';
-import { Px } from './src/avatar';
+import { Px, Motif } from './src/avatar';
 import { chestReady, weekChestReady } from './src/streak';
 import { Train, Tool, TOOL_TITLES } from './src/tools';
 import './src/progress';
@@ -39,7 +40,8 @@ export default function App() {
   const [pulling, setPulling] = useState(false);
   const kb = useKeyboard(); // hauteur du clavier : l'écran se réduit pour que le texte reste visible
   const themePref = S.settings.theme || 'auto';
-  const C = makeTheme(themePref === 'dark' || (themePref !== 'light' && scheme === 'dark'), S.settings.accent, S.settings);
+  const C = makeTheme(themePref === 'dark' || (themePref !== 'light' && scheme === 'dark'), S.settings.accent, S.settings, S.profil.av);
+  look.px = !!C.px;
   const topPad = Platform.OS === 'android' ? (RNStatusBar.currentHeight || 24) : isWeb ? 8 : 50;
   const [, setTick] = useState(0);
   const [view, setView] = useState({ name: 'home' });
@@ -50,7 +52,7 @@ export default function App() {
   useEffect(() => {
     setRefresher(() => setTick((t) => t + 1));
     (async () => {
-      await load();
+      await Promise.all([load(), loadPixelFont()]);
       try { settleStreak(); } catch (e) {}
       setReady(true);
       reschedule(S);
@@ -112,16 +114,17 @@ export default function App() {
       <StatusBar style={C.dark ? 'light' : 'dark'} />
       <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center' }}>
       <View style={{ flex: 1, width: '100%', maxWidth: isWeb ? 640 : undefined, backgroundColor: C.bg, paddingTop: topPad, paddingBottom: kb }}>
+        <Motif k={C.motif} col={C.bgdot} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10 }}>
-          {!isTop && <Pressable onPress={back} hitSlop={10} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line }}><Text style={{ fontSize: 20, color: C.ink, fontWeight: '800' }}>‹</Text></Pressable>}
+          {!isTop && <Pressable onPress={back} hitSlop={10} style={{ width: 40, height: 40, borderRadius: R(14), backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: C.px ? 2 : 1, borderBottomWidth: C.px ? 4 : 1, borderColor: C.px ? C.edge : C.line }}><Text style={{ fontSize: 20, color: C.ink, fontWeight: '800' }}>‹</Text></Pressable>}
           {title === null ? (
             <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <LogoMark C={C} />
-              <Text style={{ fontSize: 24, fontWeight: '800', letterSpacing: -1, color: C.ink }}>révisio</Text>
+              <Text style={{ fontSize: 24, fontWeight: '800', letterSpacing: -1, color: C.ink, ...(C.px ? T9() : {}) }}>révisio</Text>
             </View>
-          ) : <Text numberOfLines={1} style={{ flex: 1, fontSize: isTop ? 26 : 20, fontWeight: '900', letterSpacing: -0.6, color: C.ink }}>{title}</Text>}
-          {isTop && <Pressable onPress={() => go({ name: 'search', back: v.name })} hitSlop={10} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line }}><Text style={{ fontSize: 17 }}>🔍</Text></Pressable>}
-          {isTop && <Pressable onPress={() => go({ name: 'settings', back: v.name })} hitSlop={10} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line }}><Text style={{ fontSize: 18 }}>⚙️</Text></Pressable>}
+          ) : <Text numberOfLines={1} style={{ flex: 1, fontSize: isTop ? 26 : 20, ...T9(), letterSpacing: -0.6, color: C.ink }}>{title}</Text>}
+          {isTop && <Pressable onPress={() => go({ name: 'search', back: v.name })} hitSlop={10} style={{ width: 40, height: 40, borderRadius: R(14), backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: C.px ? 2 : 1, borderBottomWidth: C.px ? 4 : 1, borderColor: C.px ? C.edge : C.line }}><Text style={{ fontSize: 17 }}>🔍</Text></Pressable>}
+          {isTop && <Pressable onPress={() => go({ name: 'settings', back: v.name })} hitSlop={10} style={{ width: 40, height: 40, borderRadius: R(14), backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: C.px ? 2 : 1, borderBottomWidth: C.px ? 4 : 1, borderColor: C.px ? C.edge : C.line }}><Text style={{ fontSize: 18 }}>⚙️</Text></Pressable>}
         </View>
         <KScroll kb={modal ? 0 : kb} key={v.name + (v.id || '') + (v.tool || '') + (v.mode || '') + (v.sec || '') + (v.seg || '')} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 40 }}
           refreshControl={(v.name === 'edt' || v.name === 'notes' || v.name === 'devoirs') ? <RefreshControl refreshing={pulling} colors={[C.pri]} tintColor={C.pri}
@@ -130,8 +133,8 @@ export default function App() {
           <Guard key={v.name + (v.id || '') + (v.tool || '') + (v.sec || '')} C={C} onHome={() => setView({ name: 'home' })}>{screen}</Guard>
         </KScroll>
         {isTop && !kb && (
-          <View style={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: Platform.OS === 'android' ? 24 : isWeb ? 10 : 22, backgroundColor: C.bg }}>
-            <View style={{ flexDirection: 'row', backgroundColor: C.card, borderRadius: 20, padding: 4, borderWidth: 1, borderColor: C.line,
+          <View style={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: Platform.OS === 'android' ? 24 : isWeb ? 10 : 22, backgroundColor: C.motif ? 'transparent' : C.bg }}>
+            <View style={{ flexDirection: 'row', backgroundColor: C.card, borderRadius: R(20), padding: 4, borderWidth: C.px ? 2 : 1, borderBottomWidth: C.px ? 5 : 1, borderColor: C.px ? C.edge : C.line,
               shadowColor: '#000', shadowOpacity: C.dark ? 0.35 : 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}>
               {NAV.map(([k, icon, label]) => {
                 const on = tabOf(v.name) === k;
@@ -139,11 +142,11 @@ export default function App() {
                 const dest = k === 'ecole' ? S.settings.sub_ecole || (isWeb ? 'devoirs' : 'edt') : k === 'cours' ? S.settings.sub_cours || 'cours' : k;
                 return (
                   <Pressable key={k} onPress={() => go({ name: dest })}
-                    style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 4, borderRadius: 16, backgroundColor: on ? C.priSoft : 'transparent', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+                    style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 4, borderRadius: R(16), backgroundColor: on ? C.priSoft : 'transparent', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
                     <Px name={icon} size={24} tint={on ? C.priInk : C.muted} style={{ marginTop: 3, marginBottom: 3 }} />
                     <Text numberOfLines={1} style={{ fontSize: 11.5, color: on ? C.priInk : C.muted, fontWeight: on ? '800' : '600' }}>{label}</Text>
-                    {!!badge && <View style={{ position: 'absolute', top: 1, right: '22%', minWidth: 16, height: 16, borderRadius: 8, backgroundColor: C.bad, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}>
-                      <Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{badge}</Text>
+                    {!!badge && <View style={{ position: 'absolute', top: 1, right: '22%', minWidth: 16, height: 16, borderRadius: R(8), backgroundColor: C.bad, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}>
+                      <Text style={{ color: '#fff', fontSize: 10, ...T9() }}>{badge}</Text>
                     </View>}
                   </Pressable>
                 );
@@ -155,8 +158,8 @@ export default function App() {
       </View>
       <Modal visible={!!modal} transparent animationType="slide" onRequestClose={() => setModal(null)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end', paddingBottom: kb }}>
-          <View style={{ backgroundColor: C.card, borderTopLeftRadius: 26, borderTopRightRadius: 26, maxHeight: kb ? '96%' : '92%', width: '100%', maxWidth: isWeb ? 640 : undefined, alignSelf: 'center' }}>
-            <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: C.line, marginTop: 10 }} />
+          <View style={{ backgroundColor: C.card, borderTopLeftRadius: R(26), borderTopRightRadius: R(26), maxHeight: kb ? '96%' : '92%', width: '100%', maxWidth: isWeb ? 640 : undefined, alignSelf: 'center' }}>
+            <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: R(3), backgroundColor: C.line, marginTop: 10 }} />
             <KScroll kb={modal ? kb : 0} contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
               {modal || null}
             </KScroll>
@@ -177,9 +180,9 @@ function Busy({ title, sub, C }) {
   const [s, setS] = useState(0);
   useEffect(() => { const t0 = Date.now(); const iv = setInterval(() => setS(Math.round((Date.now() - t0) / 1000)), 1000); return () => clearInterval(iv); }, []);
   return (
-    <View style={{ backgroundColor: C.card, borderRadius: 24, padding: 26, alignItems: 'center', width: '100%', maxWidth: 400 }}>
+    <View style={{ backgroundColor: C.card, borderRadius: R(24), padding: 26, alignItems: 'center', width: '100%', maxWidth: 400 }}>
       <Text style={{ fontSize: 34, marginBottom: 6 }}>🤖</Text>
-      <Text style={{ fontSize: 19, fontWeight: '900', color: C.ink, marginBottom: 14, textAlign: 'center' }}>{title}</Text>
+      <Text style={{ fontSize: 19, ...T9(), color: C.ink, marginBottom: 14, textAlign: 'center' }}>{title}</Text>
       <ActivityIndicator size="large" color={C.pri} />
       <Text style={{ color: C.muted, marginTop: 14, textAlign: 'center' }}>{sub || "L'IA lit tes cours… Ça peut prendre 1 à 2 minutes. Garde l'appli ouverte."} {s} s</Text>
     </View>
@@ -194,12 +197,12 @@ class Guard extends React.Component {
     const { C, onHome } = this.props;
     if (!this.state.err) return this.props.children;
     return (
-      <View style={{ backgroundColor: C.card, borderRadius: 20, padding: 20, marginTop: 10 }}>
+      <View style={{ backgroundColor: C.card, borderRadius: R(20), padding: 20, marginTop: 10 }}>
         <Text style={{ fontSize: 40 }}>🐛</Text>
-        <Text style={{ color: C.ink, fontSize: 20, fontWeight: '900', marginTop: 6 }}>Oups, cet écran a planté</Text>
+        <Text style={{ color: C.ink, fontSize: 20, ...T9(), marginTop: 6 }}>Oups, cet écran a planté</Text>
         <Text style={{ color: C.muted, marginTop: 8 }}>Fais une capture et envoie-la à Claude pour qu'il corrige :</Text>
         <Text style={{ color: C.bad, marginTop: 8, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 12 }}>{String(this.state.err && (this.state.err.stack || this.state.err.message || this.state.err)).slice(0, 600)}</Text>
-        <Pressable onPress={onHome} style={{ backgroundColor: C.pri, borderRadius: 14, padding: 13, alignItems: 'center', marginTop: 16 }}>
+        <Pressable onPress={onHome} style={{ backgroundColor: C.pri, borderRadius: R(14), padding: 13, alignItems: 'center', marginTop: 16 }}>
           <Text style={{ color: '#fff', fontWeight: '800' }}>Retour à l'accueil</Text>
         </Pressable>
       </View>
@@ -211,9 +214,9 @@ class Guard extends React.Component {
 function LogoMark({ C }) {
   return (
     <View style={{ width: 30, height: 32 }}>
-      <View style={{ position: 'absolute', right: 0, top: 0, width: 20, height: 26, borderRadius: 6, backgroundColor: '#C7D2FE' }} />
-      <View style={{ position: 'absolute', left: 0, bottom: 0, width: 21, height: 26, borderRadius: 6, backgroundColor: '#4F46E5', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.bg }}>
-        <Text style={{ color: '#fff', fontSize: 14, fontWeight: '900', marginTop: -1 }}>✓</Text>
+      <View style={{ position: 'absolute', right: 0, top: 0, width: 20, height: 26, borderRadius: R(6), backgroundColor: '#C7D2FE' }} />
+      <View style={{ position: 'absolute', left: 0, bottom: 0, width: 21, height: 26, borderRadius: R(6), backgroundColor: '#4F46E5', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.bg }}>
+        <Text style={{ color: '#fff', fontSize: 14, ...T9(), marginTop: -1 }}>✓</Text>
       </View>
     </View>
   );

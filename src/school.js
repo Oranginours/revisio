@@ -1,5 +1,6 @@
 // Pronote : connexion par QR code, emploi du temps, notes et DS repérés.
 // Utilise Pawnote, une bibliothèque NON officielle : elle peut arrêter de marcher si Pronote change.
+import { R, T9 } from './look';
 import React, { useState, useEffect } from 'react';
 import { View, Text, Pressable, Alert, Platform, Modal as RNModal } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -229,7 +230,7 @@ export function QrLogin() {
       <H2>🔗 Connecter Pronote</H2>
       <Txt muted style={{ fontSize: 13 }}>Choisis la méthode qui te convient :</Txt>
       {METHODS.map(([k, t, d]) => (
-        <Pressable key={k} onPress={() => setM(k)} style={({ pressed }) => ({ marginTop: 10, padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: C.line, backgroundColor: pressed ? C.priSoft : C.card })}>
+        <Pressable key={k} onPress={() => setM(k)} style={({ pressed }) => ({ marginTop: 10, padding: 14, borderRadius: R(16), borderWidth: 1.5, borderColor: C.line, backgroundColor: pressed ? C.priSoft : C.card })}>
           <Text style={{ color: C.ink, fontWeight: '800', fontSize: 16 }}>{t}{k === 'ent' ? '  ·  conseillé' : ''}</Text>
           <Text style={{ color: C.muted, fontSize: 13, marginTop: 3 }}>{d}</Text>
         </Pressable>
@@ -290,7 +291,7 @@ function QrMethod({ mode, onDone, onBack }) {
             {!perm ? null : !perm.granted ? (
               <Btn label="Autoriser l'appareil photo" style={{ marginTop: 12 }} onPress={requestPerm} />
             ) : (
-              <View style={{ height: 280, borderRadius: 14, overflow: 'hidden', marginTop: 12, backgroundColor: '#000' }}>
+              <View style={{ height: 280, borderRadius: R(14), overflow: 'hidden', marginTop: 12, backgroundColor: '#000' }}>
                 <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }} onBarcodeScanned={onScan} />
               </View>
             )}
@@ -487,7 +488,7 @@ export function Edt() {
         {days.slice(0, hasSat ? 6 : 5).map((d, i) => {
           const n = ((week && week.lessons) || []).filter((l) => dstr(new Date(l.start)) === d && l.test).length;
           return (
-            <Pressable key={d} onPress={() => setDay(i)} style={{ flex: 1, paddingVertical: 10, borderRadius: 16, alignItems: 'center', backgroundColor: i === day ? C.pri : C.card, borderWidth: i === day ? 0 : d === today() ? 2 : 1, borderColor: d === today() ? C.pri : C.line }}>
+            <Pressable key={d} onPress={() => setDay(i)} style={{ flex: 1, paddingVertical: 10, borderRadius: R(16), alignItems: 'center', backgroundColor: i === day ? C.pri : C.card, borderWidth: i === day ? 0 : d === today() ? 2 : 1, borderColor: d === today() ? C.pri : C.line }}>
               <Text style={{ color: i === day ? '#fff' : C.ink, fontWeight: '700', fontSize: 13 }}>{['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'][i]}</Text>
               <Text style={{ color: i === day ? '#fff' : C.muted, fontSize: 12 }}>{d.slice(8)}{n ? ' 📝' : ''}</Text>
             </Pressable>
@@ -502,14 +503,14 @@ export function Edt() {
         const nowIso = new Date().toISOString(); const live = l.start <= nowIso && nowIso < l.end; const past = l.end <= nowIso;
         return (
           <Pressable key={l.id + l.start} onPress={() => openSubject(l.subject, ctx)}
-            style={({ pressed }) => ({ flexDirection: 'row', gap: 10, backgroundColor: live ? C.priSoft : C.card, borderWidth: live || l.test ? 2 : 1, borderColor: live ? C.pri : l.test ? C.bad : C.line, borderRadius: 18, padding: 14, marginBottom: 8, opacity: l.canceled ? 0.5 : past ? 0.6 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-            <View style={{ width: 4, borderRadius: 2, backgroundColor: l.color || (m && m.couleur) || C.pri }} />
+            style={({ pressed }) => ({ flexDirection: 'row', gap: 10, backgroundColor: live ? C.priSoft : C.card, borderWidth: live || l.test ? 2 : 1, borderColor: live ? C.pri : l.test ? C.bad : C.line, borderRadius: R(18), padding: 14, marginBottom: 8, opacity: l.canceled ? 0.5 : past ? 0.6 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            <View style={{ width: 4, borderRadius: R(2), backgroundColor: l.color || (m && m.couleur) || C.pri }} />
             <View style={{ width: 52 }}><Txt bold>{hhmm(l.start)}</Txt><Txt muted>{hhmm(l.end)}</Txt></View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: C.ink, fontWeight: '700', fontSize: 15, textDecorationLine: l.canceled ? 'line-through' : 'none' }}>{l.subject}</Text>
               <Txt muted>{[l.room, l.teacher].filter(Boolean).join(' · ')}</Txt>
               {hwFor(l, mid).map((h) => (
-                <Pressable key={h.src + h.id} onPress={() => ctx.go({ name: 'devoirs' })} style={{ flexDirection: 'row', gap: 6, marginTop: 6, backgroundColor: h.done ? C.okSoft : C.warnSoft, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5 }}>
+                <Pressable key={h.src + h.id} onPress={() => ctx.go({ name: 'devoirs' })} style={{ flexDirection: 'row', gap: 6, marginTop: 6, backgroundColor: h.done ? C.okSoft : C.warnSoft, borderRadius: R(10), paddingHorizontal: 8, paddingVertical: 5 }}>
                   <Text style={{ fontSize: 12 }}>{h.done ? '✅' : '📝'}</Text>
                   <Text numberOfLines={2} style={{ flex: 1, color: C.ink, fontSize: 13, textDecorationLine: h.done ? 'line-through' : 'none' }}>{h.text}</Text>
                 </Pressable>
@@ -690,7 +691,7 @@ function GradePicker({ ch }) {
           const on = linked(g.id); const other = !on && chapterOfGrade(g.id);
           return (
             <Pressable key={g.id} onPress={() => { if (on) unlinkGrade(ch, g.id); else linkGrade(ch, g); setT((t) => t + 1); }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, borderWidth: 1.5, marginBottom: 6, borderColor: on ? C.pri : C.line, backgroundColor: on ? C.priSoft : C.bg }}>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: R(14), borderWidth: 1.5, marginBottom: 6, borderColor: on ? C.pri : C.line, backgroundColor: on ? C.priSoft : C.bg }}>
               <Text style={{ fontSize: 18 }}>{on ? '☑️' : '⬜'}</Text>
               <View style={{ flex: 1 }}>
                 <Txt bold>{g.comment || 'Évaluation'}</Txt>
@@ -771,10 +772,10 @@ export function NextLesson() {
   return (
     <Pressable onPress={() => openSubject(l.subject, ctx)} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 6, alignSelf: 'stretch', borderRadius: 3, backgroundColor: l.color || (m && m.couleur) || C.pri }} />
+        <View style={{ width: 6, alignSelf: 'stretch', borderRadius: R(3), backgroundColor: l.color || (m && m.couleur) || C.pri }} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12 }}>{live ? '⏺ EN COURS' : '⏭ PROCHAIN COURS · ' + until(l.start).toUpperCase()}</Text>
-          <Text style={{ color: C.ink, fontWeight: '900', fontSize: 18, marginTop: 2 }} numberOfLines={1}>{l.subject}</Text>
+          <Text style={{ color: C.ink, ...T9(), fontSize: 18, marginTop: 2 }} numberOfLines={1}>{l.subject}</Text>
           <Text style={{ color: C.muted, fontSize: 13 }}>{hhmm(l.start)} – {hhmm(l.end)}{l.room ? ' · ' + l.room : ''}{l.test ? ' · 📝 DS' : ''}</Text>
         </View>
         <View style={{ alignItems: 'center' }}>
@@ -804,7 +805,7 @@ function GradeSim({ subject, grades, pronoteAvg }) {
     else if (withNote(20) < t) need = 21;
     else { let lo = 0, hi = 20; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (withNote(m) >= t) hi = m; else lo = m; } need = hi; }
   }
-  const Big = ({ v, l, col }) => <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: 16, padding: 12, alignItems: 'center' }}><Text style={{ fontSize: 24, fontWeight: '900', color: col || C.ink }}>{v}</Text><Text style={{ color: C.muted, fontSize: 12 }}>{l}</Text></View>;
+  const Big = ({ v, l, col }) => <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: R(16), padding: 12, alignItems: 'center' }}><Text style={{ fontSize: 24, ...T9(), color: col || C.ink }}>{v}</Text><Text style={{ color: C.muted, fontSize: 12 }}>{l}</Text></View>;
   return (
     <View>
       <H2>🎯 Note à viser · {subject}</H2>

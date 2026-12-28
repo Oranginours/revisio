@@ -1,7 +1,7 @@
 // 🧍 Affichage du personnage et des objets en pixels.
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Image, Animated } from 'react-native';
-import { avatar, head, body, legs, hand, petOnly, sprite, scene, toPng, varOf } from './pixel';
+import { avatar, head, body, legs, hand, petOnly, sprite, scene, pattern, toPng, varOf } from './pixel';
 import { S } from './store';
 
 export const DEF = { base: 'court', hair: 'brun', peau: 'c', haut: 'hoodie', teinte: 'ambre', bas: 'jean', basc: '', pied: 'baskets', tete: '', tetec: '', yeux: '', cou: '', couc: '', main: '', pet: '' };
@@ -33,6 +33,13 @@ export function Decor({ k, style }) {
   if (!k) return null;
   const g = img('dc-' + k, () => scene(k), 5), w = box ? Math.max(box.width, box.height * 1.5) : 0;
   return <View pointerEvents="none" onLayout={(e) => setBox(e.nativeEvent.layout)} style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden' }, style]}>{box && <Image source={{ uri: g.uri }} fadeDuration={0} style={{ position: 'absolute', bottom: 0, left: (box.width - w) / 2, width: w, height: w / 1.5 }} />}</View>;
+}
+
+// Motif de fond du thème, derrière tous les écrans
+export function Motif({ k, col }) {
+  if (!k) return null;
+  const g = img('mo-' + k + col, () => pattern(k, col), 4);
+  return <Image pointerEvents="none" source={{ uri: g.uri }} fadeDuration={0} resizeMode="cover" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' }} />;
 }
 
 // Personnage vivant : respire, cligne des yeux, saute de joie quand « joy » change

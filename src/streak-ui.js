@@ -1,4 +1,5 @@
 // Interface de la série : quêtes du jour, coffre, fiche « Ma série » (calendrier, gels, boutique, objectifs).
+import { R, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Card, Txt, Btn, Progress, FadeIn, toast } from './ui';
@@ -16,7 +17,7 @@ const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
 export function Wallet({ light }) {
   const col = light ? '#fff' : undefined;
   const { C } = useApp();
-  const pill = (art, t) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: light ? 'rgba(255,255,255,0.18)' : C.bg, borderRadius: 99, paddingVertical: 4, paddingHorizontal: 10 }}>{art}<Text style={{ color: col || C.ink, fontWeight: '800', fontSize: 13 }}>{t}</Text></View>;
+  const pill = (art, t) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: light ? 'rgba(255,255,255,0.18)' : C.bg, borderRadius: R(99), paddingVertical: 4, paddingHorizontal: 10 }}>{art}<Text style={{ color: col || C.ink, fontWeight: '800', fontSize: 13 }}>{t}</Text></View>;
   return (
     <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
       {pill(<Gem size={17} />, gems())}
@@ -36,8 +37,8 @@ export function GoalBar({ fg = '#FFFFFF' }) {
         <Text style={{ flex: 1, color: fg, fontWeight: '800', fontSize: 13 }}>{done ? 'Objectif du jour atteint' : late ? 'Ta série s\'arrête à minuit' : 'Objectif du jour'}</Text>
         <Text style={{ color: fg, fontSize: 13, fontWeight: '800' }}>{Math.min(x, g)}/{g} XP</Text>
       </View>
-      <View style={{ height: 10, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.2)', overflow: 'hidden' }}>
-        <View style={{ height: 10, width: `${Math.min(100, (x / g) * 100)}%`, backgroundColor: done && fg === '#FFFFFF' ? '#FFD54A' : fg, borderRadius: 99 }} />
+      <View style={{ height: 10, borderRadius: R(99), backgroundColor: 'rgba(0,0,0,0.2)', overflow: 'hidden' }}>
+        <View style={{ height: 10, width: `${Math.min(100, (x / g) * 100)}%`, backgroundColor: done && fg === '#FFFFFF' ? '#FFD54A' : fg, borderRadius: R(99) }} />
       </View>
     </View>
   );
@@ -58,10 +59,10 @@ export function StreakNotices() {
     <View>
       {cel && (
         <FadeIn>
-          <Pressable onPress={() => close('celebrate')} style={{ backgroundColor: '#FF8A00', borderRadius: 24, padding: 20, marginBottom: 14, alignItems: 'center', overflow: 'hidden' }}>
+          <Pressable onPress={() => close('celebrate')} style={{ backgroundColor: '#FF8A00', borderRadius: R(24), padding: 20, marginBottom: 14, alignItems: 'center', overflow: 'hidden' }}>
             <View style={{ position: 'absolute', top: -80, alignItems: 'center', justifyContent: 'center', width: 360, height: 360 }}><Rays size={360} color="#FFD166" opacity={0.4} /></View>
             <SpringIn from={0}><FlameArt size={84} /></SpringIn>
-            <Text style={{ color: '#fff', fontSize: 28, fontWeight: '900' }}>{cel.n} jours de suite !</Text>
+            <Text style={{ color: '#fff', fontSize: 28, ...T9() }}>{cel.n} jours de suite !</Text>
             <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700', marginTop: 4, textAlign: 'center' }}>Palier atteint : +{cel.gems} gemmes{cel.gel ? ' et un gel offert' : ''}.{'\n'}Prochain palier : {nextMilestone(cel.n)} jours.</Text>
             <Text style={{ color: '#fff', opacity: 0.8, fontSize: 12, marginTop: 8 }}>Touche pour fermer</Text>
             <Confetti run={cel.n} count={40} />
@@ -113,7 +114,7 @@ export function StreakSheet() {
     <View>
       <View style={{ alignItems: 'center', marginBottom: 6 }}>
         <FlameArt size={76} lit={doneToday() || st > 0} flicker={doneToday()} />
-        <Text style={{ color: C.ink, fontSize: 30, fontWeight: '900' }}>{plural(st, 'jour')} de suite</Text>
+        <Text style={{ color: C.ink, fontSize: 30, ...T9() }}>{plural(st, 'jour')} de suite</Text>
         <Txt muted>{doneToday() ? "Série prolongée aujourd'hui ✅" : `Gagne encore ${Math.max(0, xpGoal() - xpToday())} XP aujourd'hui pour la prolonger`}</Txt>
         <Txt muted style={{ fontSize: 13, marginTop: 2 }}>Record : {plural(Math.max(P.bestStreak || 0, st), 'jour')} · prochain palier : {nextMilestone(st)} jours</Txt>
       </View>
@@ -125,7 +126,7 @@ export function StreakSheet() {
           const fut = d > t;
           return (
             <View key={d} style={{ width: '14.28%', alignItems: 'center', paddingVertical: 3 }}>
-              <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: s === 'ok' ? '#FF9F1C' : s === 'gel' ? '#BFE6FF' : 'transparent', borderWidth: d === t ? 2 : 0, borderColor: C.pri, opacity: fut ? 0.3 : 1 }}>
+              <View style={{ width: 32, height: 32, borderRadius: R(16), alignItems: 'center', justifyContent: 'center', backgroundColor: s === 'ok' ? '#FF9F1C' : s === 'gel' ? '#BFE6FF' : 'transparent', borderWidth: d === t ? 2 : 0, borderColor: C.pri, opacity: fut ? 0.3 : 1 }}>
                 {s === 'gel' ? <IceArt size={24} /> : <Text style={{ color: s === 'ok' ? '#fff' : C.ink, fontWeight: '800', fontSize: 12 }}>{Number(d.slice(8))}</Text>}
               </View>
             </View>
@@ -149,7 +150,7 @@ export function StreakSheet() {
         <Txt muted style={{ fontSize: 13, marginTop: 2 }}>Le nombre d'XP pour prolonger la série. Toutes les activités comptent : sessions, défi 60 s, exos de maths…</Txt>
         <View style={{ gap: 6, marginTop: 8 }}>
           {GOALS.map(([v, l, d]) => (
-            <Pressable key={v} onPress={() => { P.xpGoal = v; commit(); re(); }} style={{ flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 12, backgroundColor: xpGoal() === v ? C.priSoft : C.card, borderWidth: xpGoal() === v ? 2 : 0, borderColor: C.pri }}>
+            <Pressable key={v} onPress={() => { P.xpGoal = v; commit(); re(); }} style={{ flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: R(12), backgroundColor: xpGoal() === v ? C.priSoft : C.card, borderWidth: xpGoal() === v ? 2 : 0, borderColor: C.pri }}>
               <Text style={{ flex: 1, color: C.ink, fontWeight: '800' }}>{l}</Text>
               <Text style={{ color: C.muted, fontSize: 12 }}>{v} XP · {d}</Text>
             </Pressable>

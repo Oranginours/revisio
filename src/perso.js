@@ -1,4 +1,5 @@
 // 🧍 Écran « Perso » : personnage, tenues, compagnon et thèmes de l'appli.
+import { R, T9 } from './look';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, ImageBackground } from 'react-native';
 import { useApp, Txt, Btn, Progress, Pop } from './ui';
@@ -21,11 +22,11 @@ export function Starter() {
   const { C, go } = useApp();
   return (
     <View>
-      <Text style={{ color: C.ink, fontSize: 24, fontWeight: '900' }}>Choisis ton personnage</Text>
+      <Text style={{ color: C.ink, fontSize: 24, ...T9() }}>Choisis ton personnage</Text>
       <Txt muted style={{ marginTop: 4, marginBottom: 12 }}>Coiffure, peau et vêtements se changent juste après.</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
         {PRE.map((c, i) => (
-          <Pressable key={i} onPress={() => { S.profil.av = c; commit(); go({ name: 'perso' }); }} style={({ pressed }) => ({ width: '31.5%', backgroundColor: ['#4F46E5', '#E0851B', '#2A9A7E', '#D0447A', '#2F6FDB', '#7B4FD1'][i], borderRadius: 20, paddingTop: 14, alignItems: 'center', overflow: 'hidden', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+          <Pressable key={i} onPress={() => { S.profil.av = c; commit(); go({ name: 'perso' }); }} style={({ pressed }) => ({ width: '31.5%', backgroundColor: ['#4F46E5', '#E0851B', '#2A9A7E', '#D0447A', '#2F6FDB', '#7B4FD1'][i], borderRadius: R(20), paddingTop: 14, alignItems: 'center', overflow: 'hidden', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
             <AvatarPic cfg={c} height={150} style={{ marginBottom: -6 }} />
           </Pressable>
         ))}
@@ -42,12 +43,12 @@ function TrySheet({ g, k }) {
   const cfg = isT || obj ? me : { ...me, [g]: k }, price = item(g, k)[1], cond = condOf(g, k), gems = S.profil.gems || 0;
   return (
     <View>
-      <View style={{ height: 230, borderRadius: 22, overflow: 'hidden', backgroundColor: C.skin ? C.pri : '#4F46E5', alignItems: 'center', justifyContent: isT || obj ? 'center' : 'flex-end' }}>
-        {!isT && <Decor k={cfg.decor} />}
+      <View style={{ height: 230, borderRadius: R(22), overflow: 'hidden', backgroundColor: C.skin ? C.pri : '#4F46E5', alignItems: 'center', justifyContent: isT || obj ? 'center' : 'flex-end' }}>
+        {!isT && <Decor k={cfg.decor || C.scene} />}
         <PixBurst trigger={got} n={46} r={180} size={12} />
         {isT || obj ? <Pop trigger={got}><ItemArt g={g} k={k} size={isT ? 190 : 130} /></Pop> : <Avatar cfg={cfg} height={200} joy={got} style={{ marginBottom: 12 }} />}
       </View>
-      <Text style={{ color: C.ink, fontSize: 24, fontWeight: '900', marginTop: 14 }}>{got ? `${item(g, k)[0]}, à toi !` : item(g, k)[0]}</Text>
+      <Text style={{ color: C.ink, fontSize: 24, ...T9(), marginTop: 14 }}>{got ? `${item(g, k)[0]}, à toi !` : item(g, k)[0]}</Text>
       {got ? <Btn label="Continuer" style={{ marginTop: 14 }} onPress={() => setModal(null)} /> : <View>
         {cond ? <View>
           <Text style={{ color: C.muted, fontSize: 15, fontWeight: '600', marginTop: 4 }}>{cond.txt}{cond.chest ? ' (du jour ou de la semaine).' : ` : ${cond.v.toLocaleString('fr-FR')} sur ${cond.goal.toLocaleString('fr-FR')}.`}</Text>
@@ -71,26 +72,26 @@ export function Perso({ slot }) {
   useEffect(() => { if (slot) { setTab(slot); setTimeout(() => sc.current && sc.current.scrollToEnd({ animated: false }), 50); } }, [slot]);
   if (!S.profil.av) return <Starter />;
   const me = myAvatar(), st = S.settings, skin = st.skin || 'base';
-  const isT = tab === 'skin' || tab === 'amb' || tab === 'ink';
-  const cur = isT ? st[tab] || { skin: 'base', amb: 'bleue', ink: 'rouge' }[tab] : me[tab] || '';
+  const isT = ['skin', 'ui', 'accent', 'amb', 'ink'].includes(tab);
+  const cur = isT ? st[tab] || { skin: 'base', ui: '', accent: 'indigo', amb: 'bleue', ink: 'rouge' }[tab] : me[tab] || '';
   const cat = CATS.find((x) => x[1].includes(tab)) || CATS[0];
-  const show = (k) => (k === 'amb' ? skin === 'ville' : k === 'ink' ? skin === 'affiche' : TINTABLE[k] ? TINTABLE[k][1].includes(me[TINTABLE[k][0]]) : true);
+  const show = (k) => (k === 'accent' ? skin === 'base' : k === 'amb' ? skin === 'ville' : k === 'ink' ? skin === 'affiche' : TINTABLE[k] ? TINTABLE[k][1].includes(me[TINTABLE[k][0]]) : true);
   const subs = cat[1].filter(show);
   const pickTab = (k) => setTab(k);
   const tap = (k) => { if (own(tab, k)) { equip(tab, k); if (!isT) setJoy((x) => x + 1); buzz(); } else setModal(<TrySheet g={tab} k={k} />); };
   const gems = S.profil.gems || 0;
   const stage = (
     <View style={{ height: 236, alignItems: 'center', justifyContent: 'flex-end' }}>
-      <View style={{ position: 'absolute', bottom: 6, width: 190, height: 22, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.22)' }} />
+      <View style={{ position: 'absolute', bottom: 6, width: 190, height: 22, borderRadius: R(99), backgroundColor: 'rgba(0,0,0,0.22)' }} />
       <Pressable onPress={() => setJoy((x) => x + 1)} accessibilityLabel="Ton personnage"><PixBurst trigger={joy} r={110} size={9} /><Avatar cfg={me} height={216} joy={joy} style={{ marginBottom: 12 }} /></Pressable>
     </View>
   );
-  const dec = me.decor;
-  const box = { borderRadius: 26, overflow: 'hidden', marginBottom: 14, paddingTop: 10 };
+  const dec = me.decor || C.scene;
+  const box = { borderRadius: R(26), overflow: 'hidden', marginBottom: 14, paddingTop: 10 };
   const chips = (
     <View style={{ position: 'absolute', left: 14, right: 14, top: 12, flexDirection: 'row', justifyContent: 'space-between', zIndex: 2 }}>
-      <Pressable onPress={() => go({ name: 'progres', back: 'perso' })} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(15,12,35,0.5)', borderRadius: 99, paddingVertical: 5, paddingHorizontal: 11 }}><StarBurst size={24} /><Text style={{ color: '#fff', fontWeight: '900' }}>Niveau {levelOf(S.profil.xp || 0)}</Text></Pressable>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(15,12,35,0.5)', borderRadius: 99, paddingVertical: 5, paddingHorizontal: 11 }}><Gem size={22} /><Bump value={gems}><Text style={{ color: '#fff', fontWeight: '900' }}>{gems}</Text></Bump></View>
+      <Pressable onPress={() => go({ name: 'progres', back: 'perso' })} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(15,12,35,0.5)', borderRadius: R(99), paddingVertical: 5, paddingHorizontal: 11 }}><StarBurst size={24} /><Text style={{ color: '#fff', ...T9() }}>Niveau {levelOf(S.profil.xp || 0)}</Text></Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(15,12,35,0.5)', borderRadius: R(99), paddingVertical: 5, paddingHorizontal: 11 }}><Gem size={22} /><Bump value={gems}><Text style={{ color: '#fff', ...T9() }}>{gems}</Text></Bump></View>
     </View>
   );
   return (
@@ -102,7 +103,7 @@ export function Perso({ slot }) {
         {CATS.map((c) => {
           const on = c === cat;
           return (
-            <Pressable key={c[0]} onPress={() => pickTab(c[1][0])} style={{ minHeight: 42, justifyContent: 'center', paddingHorizontal: 15, borderRadius: 99, backgroundColor: on ? C.ink : C.card, borderWidth: 1, borderColor: on ? C.ink : C.line }}>
+            <Pressable key={c[0]} onPress={() => pickTab(c[1][0])} style={{ minHeight: 42, justifyContent: 'center', paddingHorizontal: 15, borderRadius: R(99), backgroundColor: on ? C.ink : C.card, borderWidth: 1, borderColor: on ? C.ink : C.line }}>
               <Text style={{ color: on ? C.bg : C.ink, fontWeight: '800', fontSize: 14 }}>{c[0]}</Text>
             </Pressable>
           );
@@ -119,9 +120,9 @@ export function Perso({ slot }) {
         {Object.keys(GROUPS[tab]).map((k) => {
           const [name, price] = item(tab, k), mine = own(tab, k), on = cur === k;
           return (
-            <Pressable key={k || 'rien'} onPress={() => tap(k)} accessibilityLabel={name} style={({ pressed }) => ({ width: '31.5%', backgroundColor: C.card, borderRadius: 18, overflow: 'hidden', borderWidth: on ? 3 : 1, borderColor: on ? C.pri : C.line, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-              <View style={{ height: isT ? 128 : 92, backgroundColor: SW[tab] && k ? SW[tab][k][0] : C.priSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                {SW[tab] ? (k ? null : <Text style={{ color: C.muted, fontWeight: '800', fontSize: 13 }}>Auto</Text>) : <ItemArt g={tab} k={k} cfg={me} size={isT ? 116 : 82} />}
+            <Pressable key={k || 'rien'} onPress={() => tap(k)} accessibilityLabel={name} style={({ pressed }) => ({ width: '31.5%', backgroundColor: C.card, borderRadius: R(18), overflow: 'hidden', borderWidth: on ? 3 : 1, borderColor: on ? C.pri : C.line, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+              <View style={{ height: isT && tab !== 'ui' && tab !== 'accent' ? 128 : 92, backgroundColor: SW[tab] && k ? SW[tab][k][0] : C.priSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                {SW[tab] ? (k ? null : <Text style={{ color: C.muted, fontWeight: '800', fontSize: 13 }}>Auto</Text>) : <ItemArt g={tab} k={k} cfg={me} size={isT && tab !== 'ui' && tab !== 'accent' ? 116 : 82} />}
               </View>
               <View style={{ padding: 8, alignItems: 'center' }}>
                 <Text style={{ color: C.ink, fontWeight: '800', fontSize: 13, textAlign: 'center' }} numberOfLines={2}>{name}</Text>
@@ -133,6 +134,7 @@ export function Perso({ slot }) {
             </Pressable>
           );
         })}
+        {tab === 'skin' && <Txt muted style={{ width: '100%' }}>Le thème change toute l'appli : fonds, cartes, boutons, titres et motif.</Txt>}
         {[...Array((3 - (Object.keys(GROUPS[tab]).length % 3)) % 3)].map((_, i) => <View key={'v' + i} style={{ width: '31.5%' }} />)}
       </View>
     </View>

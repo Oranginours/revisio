@@ -1,4 +1,5 @@
 // Devoirs : ceux de Pronote + ceux qu'on ajoute soi-même (quand les profs ne les mettent pas sur Pronote).
+import { R, T9 } from './look';
 import React, { useState, useEffect } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import * as pronote from './pawnote';
@@ -124,7 +125,7 @@ function HomeworkForm({ item, preset }) {
         {S.profil.matieres.map((m) => {
           const on = mid === m.id;
           return (
-            <Pressable key={m.id} onPress={() => { setMid(m.id); setDue(''); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 99, backgroundColor: on ? m.couleur : C.bg, borderWidth: 1.5, borderColor: on ? m.couleur : C.line }}>
+            <Pressable key={m.id} onPress={() => { setMid(m.id); setDue(''); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: R(99), backgroundColor: on ? m.couleur : C.bg, borderWidth: 1.5, borderColor: on ? m.couleur : C.line }}>
               {!on && <Dot color={m.couleur} />}
               <Text style={{ color: on ? '#fff' : C.ink, fontWeight: '800', fontSize: 13 }}>{m.nom}</Text>
             </Pressable>
@@ -138,7 +139,7 @@ function HomeworkForm({ item, preset }) {
         {quick.map(([l, day]) => {
           const on = due === day && !typed;
           return (
-            <Pressable key={l} onPress={() => { setDue(day); setTyped(''); }} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: on ? C.pri : C.priSoft }}>
+            <Pressable key={l} onPress={() => { setDue(day); setTyped(''); }} style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: R(12), backgroundColor: on ? C.pri : C.priSoft }}>
               <Text style={{ color: on ? '#fff' : C.priInk, fontWeight: '800', fontSize: 13 }}>{l}</Text>
               <Text style={{ color: on ? '#fff' : C.muted, fontSize: 11 }}>{fmtDate(day)}</Text>
             </Pressable>
@@ -166,8 +167,8 @@ function HwRow({ h }) {
   return (
     <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderColor: C.line, opacity: h.done ? 0.5 : 1 }}>
       <Pressable onPress={() => toggle(h)} hitSlop={10}
-        style={{ width: 26, height: 26, borderRadius: 9, borderWidth: 2, borderColor: h.done ? C.ok : late ? C.bad : C.line, backgroundColor: h.done ? C.ok : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-        {h.done && <Text style={{ color: '#fff', fontWeight: '900', fontSize: 14 }}>✓</Text>}
+        style={{ width: 26, height: 26, borderRadius: R(9), borderWidth: 2, borderColor: h.done ? C.ok : late ? C.bad : C.line, backgroundColor: h.done ? C.ok : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+        {h.done && <Text style={{ color: '#fff', ...T9(), fontSize: 14 }}>✓</Text>}
       </Pressable>
       <Pressable style={{ flex: 1 }} onPress={() => setOpen(!open)} onLongPress={() => (h.src === 'moi' ? openHomeworkForm(setModal, h) : null)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -215,7 +216,7 @@ export function Devoirs() {
     <View>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: C.ink, fontSize: 34, fontWeight: '900', letterSpacing: -1 }}>{todo.length}</Text>
+          <Text style={{ color: C.ink, fontSize: 34, ...T9(), letterSpacing: -1 }}>{todo.length}</Text>
           <Txt muted>{todo.length === 0 ? 'Rien à faire, profites-en 😎' : `devoir${todo.length > 1 ? 's' : ''} à faire${tomorrow ? ` · ${tomorrow} pour demain` : ''}`}</Txt>
         </View>
         <Btn label="＋ Ajouter" onPress={() => openHomeworkForm(setModal)} />
@@ -225,14 +226,14 @@ export function Devoirs() {
 
       {late.length > 0 && (
         <Card>
-          <Text style={{ color: C.bad, fontWeight: '900', fontSize: 15, marginBottom: 2 }}>⚠️ En retard</Text>
+          <Text style={{ color: C.bad, ...T9(), fontSize: 15, marginBottom: 2 }}>⚠️ En retard</Text>
           {late.map((h) => <HwRow key={h.id} h={h} />)}
         </Card>
       )}
       {Object.keys(groups).map((day) => (
         <Card key={day}>
           <Row style={{ justifyContent: 'space-between', marginBottom: 2 }}>
-            <Text style={{ color: diffDays(t, day) <= 1 ? C.pri : C.ink, fontWeight: '900', fontSize: 15 }}>{dayTitle(day)}</Text>
+            <Text style={{ color: diffDays(t, day) <= 1 ? C.pri : C.ink, ...T9(), fontSize: 15 }}>{dayTitle(day)}</Text>
             <Txt muted style={{ fontSize: 12 }}>{fmtDate(day)}</Txt>
           </Row>
           {groups[day].map((h) => <HwRow key={h.src + h.id} h={h} />)}
@@ -268,7 +269,7 @@ export function HomeworkCard() {
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
           <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12 }}>📝 DEVOIRS {day ? 'POUR DEMAIN' : "AUJOURD'HUI ET DEMAIN"}</Text>
-          <Text style={{ color: C.pri, fontWeight: '900' }}>{list.length} ›</Text>
+          <Text style={{ color: C.pri, ...T9() }}>{list.length} ›</Text>
         </Row>
         {list.slice(0, 3).map((h) => (
           <View key={h.src + h.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>

@@ -1,5 +1,5 @@
 // 🎒 Carte « Demain » : le prochain jour de cours en un coup d'œil (le sac à préparer, les DS, les devoirs).
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable, Switch } from 'react-native';
 import { useApp, Card, Dot, H2, Txt, Btn, Row, Label, Input, Err, toast, ask } from './ui';
@@ -47,7 +47,7 @@ export function TomorrowCard() {
           <Text key={l.id + l.start} style={{ color: C.bad, fontWeight: '800', marginTop: 8 }}>🚨 DS de {pretty(l.subject)} à {hh(l.start)}</Text>
         ))}
         {hw.length > 0 && (
-          <Pressable onPress={() => go({ name: 'devoirs' })} style={{ marginTop: 8, backgroundColor: C.warnSoft, borderRadius: R(12), padding: 10 }}>
+          <Pressable onPress={() => go({ name: 'devoirs' })} style={{ marginTop: 8, backgroundColor: C.warnSoft, borderRadius: rad(12), padding: 10 }}>
             <Text style={{ color: C.ink, fontWeight: '800' }}>📝 {hw.length} devoir{hw.length > 1 ? 's' : ''} à finir : {[...new Set(hw.map((h) => pretty(h.subject)))].join(', ')} ›</Text>
           </Pressable>
         )}
@@ -87,10 +87,10 @@ function BagList({ day, subjects, color }) {
         const on = ok.includes(it.id);
         return (
           <Pressable key={it.id} onPress={() => tick(it.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
-            <View style={{ width: 22, height: 22, borderRadius: R(7), borderWidth: 2, borderColor: on ? C.ok : C.line, backgroundColor: on ? C.ok : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 22, height: 22, borderRadius: rad(7), borderWidth: 2, borderColor: on ? C.ok : C.line, backgroundColor: on ? C.ok : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
               {on && <Text style={{ color: '#fff', fontSize: 12, ...T9() }}>✓</Text>}
             </View>
-            <View style={{ width: 14, height: 18, borderRadius: R(3), backgroundColor: it.couleur }} />
+            <View style={{ width: 14, height: 18, borderRadius: rad(3), backgroundColor: it.couleur }} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: C.ink, fontWeight: '800', textDecorationLine: on ? 'line-through' : 'none' }}>{it.nom}</Text>
               {!it.always && <Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>{matNames(it)}</Text>}
@@ -101,7 +101,7 @@ function BagList({ day, subjects, color }) {
       {loose.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
           {loose.map((s) => (
-            <View key={s.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.bg, borderRadius: R(99), paddingHorizontal: 10, paddingVertical: 5 }}>
+            <View key={s.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.bg, borderRadius: rad(99), paddingHorizontal: 10, paddingVertical: 5 }}>
               <Dot color={color(s)} size={8} />
               <Text style={{ color: C.ink, fontSize: 13, fontWeight: '700' }}>{pretty(s.name)}</Text>
             </View>
@@ -126,7 +126,7 @@ function BagEditor() {
       <View style={{ marginTop: 8 }}>
         {items.map((it) => (
           <Pressable key={it.id} onPress={() => setEdit(it)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderColor: C.line }}>
-            <View style={{ width: 18, height: 24, borderRadius: R(4), backgroundColor: it.couleur }} />
+            <View style={{ width: 18, height: 24, borderRadius: rad(4), backgroundColor: it.couleur }} />
             <View style={{ flex: 1 }}>
               <Txt bold>{it.nom}</Txt>
               <Txt muted numberOfLines={1}>{it.always ? 'Tous les jours' : (it.mats || []).map((m) => (S.profil.matieres.find((x) => x.id === m) || {}).nom).filter(Boolean).join(', ') || 'Aucune matière'}</Txt>
@@ -167,7 +167,7 @@ function BagItemForm({ item, done }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {BAG_COLORS.map(([l, c]) => (
           <Pressable key={c} onPress={() => setCouleur(c)} hitSlop={4}
-            style={{ width: 36, height: 36, borderRadius: R(10), backgroundColor: c, borderWidth: couleur === c ? 3 : 0, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: 36, height: 36, borderRadius: rad(10), backgroundColor: c, borderWidth: couleur === c ? 3 : 0, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
             {couleur === c && <Text style={{ color: '#fff', ...T9() }}>✓</Text>}
           </Pressable>
         ))}
@@ -190,7 +190,7 @@ function BagItemForm({ item, done }) {
               const other = bag().find((x) => x !== item && (x.mats || []).includes(m.id));
               return (
                 <Pressable key={m.id} onPress={() => setMats(on ? mats.filter((x) => x !== m.id) : [...mats, m.id])}
-                  style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: R(99), backgroundColor: on ? couleur : C.bg, borderWidth: 1.5, borderColor: on ? couleur : C.line }}>
+                  style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: rad(99), backgroundColor: on ? couleur : C.bg, borderWidth: 1.5, borderColor: on ? couleur : C.line }}>
                   <Text style={{ color: on ? '#fff' : C.ink, fontWeight: '800', fontSize: 13 }}>{m.nom}</Text>
                   {other && !on && <Text style={{ color: C.muted, fontSize: 10 }}>déjà : {other.nom}</Text>}
                 </Pressable>

@@ -1,5 +1,5 @@
 // 🎯 Écran « Quêtes » : jour, semaine, long terme, avec les coffres et les thèmes à débloquer.
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Txt, Progress } from './ui';
@@ -14,7 +14,7 @@ export function QuestRow({ q, onSwap }) {
   const { C } = useApp();
   const col = q.ok ? C.ok : LV[q.lvl];
   return (
-    <View style={{ backgroundColor: C.card, borderRadius: R(18), padding: 14, marginTop: 9, borderWidth: C.shadow ? 0 : 1, borderColor: C.line, ...(C.px ? { borderWidth: 2, borderBottomWidth: 5, borderColor: C.edge } : {}) }}>
+    <View style={{ backgroundColor: C.card, borderRadius: rad(18), padding: 14, marginTop: 9, borderWidth: C.shadow ? 0 : 1, borderColor: C.line, ...(C.px ? { borderWidth: 2, borderBottomWidth: 5, borderColor: C.edge } : {}) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.ink, fontWeight: '800', fontSize: 16 }}>{q.label}</Text>
@@ -43,7 +43,7 @@ export function ChestCard({ week, onShow }) {
   const list = week ? weekQuests() : quests(), n = list.filter((q) => q.ok).length, need = week ? WEEK_NEED : list.length;
   return (
     <Breathe on={ready} style={{ marginTop: 14 }}>
-      <Pressable onPress={() => ready && setShow(week ? 'semaine' : 'jour')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: R(22), backgroundColor: ready ? '#FBBF24' : C.priSoft, borderBottomWidth: ready || C.px ? 5 : 0, borderWidth: C.px ? 2 : 0, borderColor: ready ? '#B45309' : C.edge || C.line, transform: [{ translateY: pressed && ready ? 3 : 0 }] })}>
+      <Pressable onPress={() => ready && setShow(week ? 'semaine' : 'jour')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: rad(22), backgroundColor: ready ? '#FBBF24' : C.priSoft, borderBottomWidth: ready || C.px ? 5 : 0, borderWidth: C.px ? 2 : 0, borderColor: ready ? '#B45309' : C.edge || C.line, transform: [{ translateY: pressed && ready ? 3 : 0 }] })}>
         <View style={{ opacity: opened ? 0.45 : 1 }}><ChestArt size={78} /></View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: ready ? '#451A03' : C.ink, ...T9(), fontSize: 18 }}>{week ? 'Coffre de la semaine' : 'Coffre du jour'}</Text>
@@ -58,9 +58,9 @@ export function ChestCard({ week, onShow }) {
 export function SegBar({ options, value, onChange }) {
   const { C } = useApp();
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: C.card, borderRadius: R(16), padding: 4, gap: 4, marginBottom: 12, borderWidth: C.px ? 2 : 1, borderColor: C.px ? C.edge : C.line }}>
+    <View style={{ flexDirection: 'row', backgroundColor: C.card, borderRadius: rad(16), padding: 4, gap: 4, marginBottom: 12, borderWidth: C.px ? 2 : 1, borderColor: C.px ? C.edge : C.line }}>
       {options.map(([k, l, dot]) => (
-        <Pressable key={k} onPress={() => onChange(k)} style={{ flex: 1, minHeight: 42, borderRadius: R(12), alignItems: 'center', justifyContent: 'center', backgroundColor: value === k ? C.pri : 'transparent' }}>
+        <Pressable key={k} onPress={() => onChange(k)} style={{ flex: 1, minHeight: 42, borderRadius: rad(12), alignItems: 'center', justifyContent: 'center', backgroundColor: value === k ? C.pri : 'transparent' }}>
           <Text style={{ color: value === k ? '#fff' : C.muted, fontWeight: '800', fontSize: 14, textAlign: 'center' }}>{l}{dot ? ` · ${dot}` : ''}</Text>
         </Pressable>
       ))}
@@ -91,7 +91,7 @@ export function Quetes({ seg = 'jour', setSeg }) {
           {['ville', 'cartes', 'affiche'].map((k) => {
             const ok = own('skin', k), c = condOf('skin', k);
             return (
-              <Pressable key={k} onPress={() => go({ name: 'perso', slot: 'skin' })} style={{ flex: 1, backgroundColor: C.card, borderRadius: R(18), padding: 10, alignItems: 'center', borderWidth: C.shadow ? 0 : 1, borderColor: C.line }}>
+              <Pressable key={k} onPress={() => go({ name: 'perso', slot: 'skin' })} style={{ flex: 1, backgroundColor: C.card, borderRadius: rad(18), padding: 10, alignItems: 'center', borderWidth: C.shadow ? 0 : 1, borderColor: C.line }}>
                 <ItemArt g="skin" k={k} size={108} />
                 <Text style={{ color: C.ink, fontWeight: '800', fontSize: 14, marginTop: 8 }}>{SKINS[k][0]}</Text>
                 <Text style={{ color: ok ? C.ok : C.muted, fontSize: 12, textAlign: 'center', marginTop: 2, fontWeight: '600' }}>{ok ? 'Débloqué' : c.txt}</Text>

@@ -1,6 +1,6 @@
 // 📒 Listes de vocabulaire : TA liste, recopiée exactement (tapée ou en photo), sans mots inventés par l'IA.
 // Entraînement : flashcards dans les deux sens, écrire le mot (tolère les petites fautes), QCM fabriqué avec ta liste.
-import { R } from './look';
+import { rad } from './look';
 import React, { useMemo, useState } from 'react';
 import { View, Text, Pressable, Switch } from 'react-native';
 import { useApp, Card, H2, Txt, Rich, Btn, Row, Input, Label, Err, Opt, Fb, Progress, toast, ask } from './ui';
@@ -21,7 +21,7 @@ function LangChips({ value, onPick }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {Object.entries(LANGS).map(([k, l]) => (
-        <Pressable key={k} onPress={() => onPick(k)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: R(999), borderWidth: 1.5, borderColor: value === k ? C.pri : C.line, backgroundColor: value === k ? C.priSoft : 'transparent' }}>
+        <Pressable key={k} onPress={() => onPick(k)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: rad(999), borderWidth: 1.5, borderColor: value === k ? C.pri : C.line, backgroundColor: value === k ? C.priSoft : 'transparent' }}>
           <Text style={{ color: C.ink, fontWeight: value === k ? '800' : '600', fontSize: 13 }}>{l}</Text>
         </Pressable>
       ))}
@@ -34,9 +34,9 @@ export function DirSeg({ ch, onChange }) {
   const L = v.lang ? (LANGS[v.lang] || '').replace(/^\S+ /, '') : '';
   const opts = [['mot', L ? `${L} → français` : 'Mot → définition'], ['sens', L ? `Français → ${L.toLowerCase()}` : 'Définition → mot'], ['mix', '🔀 Mélange']];
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: C.bg, borderRadius: R(14), padding: 4, gap: 4, marginBottom: 10 }}>
+    <View style={{ flexDirection: 'row', backgroundColor: C.bg, borderRadius: rad(14), padding: 4, gap: 4, marginBottom: 10 }}>
       {opts.map(([k, l]) => (
-        <Pressable key={k} onPress={() => { v.dir = k; commit(); if (onChange) onChange(k); }} style={{ flex: 1, paddingVertical: 8, borderRadius: R(11), alignItems: 'center', backgroundColor: (v.dir || 'mix') === k ? C.card : 'transparent' }}>
+        <Pressable key={k} onPress={() => { v.dir = k; commit(); if (onChange) onChange(k); }} style={{ flex: 1, paddingVertical: 8, borderRadius: rad(11), alignItems: 'center', backgroundColor: (v.dir || 'mix') === k ? C.card : 'transparent' }}>
           <Text style={{ color: (v.dir || 'mix') === k ? C.ink : C.muted, fontWeight: (v.dir || 'mix') === k ? '800' : '600', fontSize: 12, textAlign: 'center' }}>{l}</Text>
         </Pressable>
       ))}

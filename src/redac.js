@@ -1,6 +1,6 @@
 // ✍️ Atelier de rédaction : dissertation, commentaire, essai, réponse argumentée, synthèse…
 // L'élève choisit (ou reçoit) un sujet, travaille une partie ou la copie entière, puis l'IA corrige et conseille.
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Card, H2, Txt, Rich, Btn, Row, Input, Label, Err, Note, FadeIn, toast, ask } from './ui';
@@ -136,7 +136,7 @@ function Chips({ list, value, onPick }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {list.map(([k, l]) => (
-        <Pressable key={k} onPress={() => onPick(k)} style={{ paddingHorizontal: 11, paddingVertical: 7, borderRadius: R(999), borderWidth: 1.5, borderColor: value === k ? C.pri : C.line, backgroundColor: value === k ? C.priSoft : 'transparent' }}>
+        <Pressable key={k} onPress={() => onPick(k)} style={{ paddingHorizontal: 11, paddingVertical: 7, borderRadius: rad(999), borderWidth: 1.5, borderColor: value === k ? C.pri : C.line, backgroundColor: value === k ? C.priSoft : 'transparent' }}>
           <Text style={{ color: C.ink, fontWeight: value === k ? '800' : '600', fontSize: 13 }}>{l}</Text>
         </Pressable>
       ))}
@@ -290,7 +290,7 @@ function Writer({ id, onBack }) {
       {w.doc && w.doc.texte ? (
         <View style={{ marginTop: 10 }}>
           <Pressable onPress={() => setShowDoc(!showDoc)}><Text style={{ color: C.pri, fontWeight: '800' }}>📄 {w.doc.titre || 'Document'} {showDoc ? '▴' : '▾'}</Text></Pressable>
-          {showDoc && <View style={{ backgroundColor: C.bg, borderRadius: R(12), padding: 12, marginTop: 6 }}>
+          {showDoc && <View style={{ backgroundColor: C.bg, borderRadius: rad(12), padding: 12, marginTop: 6 }}>
             <Rich style={{ fontSize: 15, lineHeight: 23 }}>{w.doc.texte}</Rich>
             {w.doc.source ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 6, fontStyle: 'italic' }}>{w.doc.source}</Text> : null}
           </View>}
@@ -318,10 +318,10 @@ function Writer({ id, onBack }) {
           <Btn small kind="sec" label="💡 Coup de pouce" onPress={hint} />
           {last && <Btn small kind="ghost" label="Dernière correction" onPress={() => setView('corr')} />}
         </Row>
-        {showM && <FadeIn><View style={{ backgroundColor: C.priSoft, borderRadius: R(14), padding: 12, marginBottom: 10 }}>
+        {showM && <FadeIn><View style={{ backgroundColor: C.priSoft, borderRadius: rad(14), padding: 12, marginBottom: 10 }}>
           {method.map((m, i) => <Txt key={i} style={{ fontSize: 14, marginBottom: 3 }}>☐ {m}</Txt>)}
         </View></FadeIn>}
-        {hints.length > 0 && <View style={{ backgroundColor: C.bg, borderRadius: R(14), padding: 12, marginBottom: 10 }}>
+        {hints.length > 0 && <View style={{ backgroundColor: C.bg, borderRadius: rad(14), padding: 12, marginBottom: 10 }}>
           <Txt bold style={{ fontSize: 13, marginBottom: 4 }}>💡 Pistes</Txt>
           {hints.map((h, i) => <Txt key={i} style={{ fontSize: 14, marginBottom: 3 }}>• {h}</Txt>)}
         </View>}

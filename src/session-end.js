@@ -1,5 +1,5 @@
 // 🎉 Fin de session : célébration de la série, bilan animé, récompenses une par une, coffre.
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import React, { useRef, useState, useEffect } from 'react';
 import { View, Text, Pressable, Animated, Easing, Platform } from 'react-native';
 import { useApp, Btn } from './ui';
@@ -26,7 +26,7 @@ function StreakCelebration({ n, r, onNext }) {
   const week = [...Array(7)].map((_, i) => addDays(t, i - 6));
   const H = 64;
   return (
-    <View style={{ backgroundColor: '#FF8A00', borderRadius: R(28), paddingVertical: 34, paddingHorizontal: 20, alignItems: 'center', overflow: 'hidden' }}>
+    <View style={{ backgroundColor: '#FF8A00', borderRadius: rad(28), paddingVertical: 34, paddingHorizontal: 20, alignItems: 'center', overflow: 'hidden' }}>
       <View style={{ position: 'absolute', top: -60, alignItems: 'center', justifyContent: 'center', width: 420, height: 420 }}><Rays size={420} color="#FFD166" opacity={0.45} /></View>
       <SpringIn from={0}>
         <View style={{ alignItems: 'center', justifyContent: 'center', width: 170, height: 170 }}>
@@ -43,7 +43,7 @@ function StreakCelebration({ n, r, onNext }) {
       </View>
       <Text style={{ color: '#fff', fontSize: 24, ...T9() }}>{n > 1 ? 'jours de suite !' : 'jour de série !'}</Text>
       {r && r.milestone && (
-        <SpringIn delay={1600} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.15)', borderRadius: R(99), paddingVertical: 6, paddingHorizontal: 14, marginTop: 10 }}>
+        <SpringIn delay={1600} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.15)', borderRadius: rad(99), paddingVertical: 6, paddingHorizontal: 14, marginTop: 10 }}>
           <Text style={{ color: '#fff', ...T9(), fontSize: 15 }}>Palier atteint : +{r.gems}</Text><Gem size={22} shine={false} />{r.gel && <><Text style={{ color: '#fff', ...T9() }}>+1</Text><IceArt size={22} /></>}
         </SpringIn>
       )}
@@ -53,7 +53,7 @@ function StreakCelebration({ n, r, onNext }) {
           const on = sd[d] === 'ok' || d === t, gel = sd[d] === 'gel', isT = d === t;
           return (
             <View key={d} style={{ flex: 1, alignItems: 'center' }}>
-              <Animated.View style={{ width: 34, height: 34, borderRadius: R(17), alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#fff' : gel ? '#BFE6FF' : 'rgba(255,255,255,0.25)', transform: isT ? [{ scale: dot.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] : [] }}>
+              <Animated.View style={{ width: 34, height: 34, borderRadius: rad(17), alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#fff' : gel ? '#BFE6FF' : 'rgba(255,255,255,0.25)', transform: isT ? [{ scale: dot.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] : [] }}>
                 {on ? <Text style={{ color: '#FF8A00', ...T9(), fontSize: 16 }}>✓</Text> : gel ? <IceArt size={22} /> : null}
               </Animated.View>
               <Text style={{ color: '#fff', fontSize: 11, fontWeight: isT ? '900' : '600', marginTop: 4, opacity: isT ? 1 : 0.8 }}>{dayLetter(d)}</Text>
@@ -63,7 +63,7 @@ function StreakCelebration({ n, r, onNext }) {
       </View>
       <Confetti run={1} count={50} />
       <SpringIn delay={1300} style={{ alignSelf: 'stretch', marginTop: 24 }}>
-        <Pressable onPress={onNext} style={({ pressed }) => ({ backgroundColor: '#fff', borderRadius: R(18), paddingVertical: 15, alignItems: 'center', borderBottomWidth: 5, borderColor: '#E8D3B8', transform: [{ translateY: pressed ? 3 : 0 }] })}>
+        <Pressable onPress={onNext} style={({ pressed }) => ({ backgroundColor: '#fff', borderRadius: rad(18), paddingVertical: 15, alignItems: 'center', borderBottomWidth: 5, borderColor: '#E8D3B8', transform: [{ translateY: pressed ? 3 : 0 }] })}>
           <Text style={{ color: '#E86A00', ...T9(), fontSize: 17 }}>Continuer</Text>
         </Pressable>
       </SpringIn>
@@ -83,7 +83,7 @@ function RewardRow({ r, delay }) {
   const gain = r.type === 'quest' ? `+${r.gems}` : r.type === 'badge' ? `+${r.xp} XP` : r.type === 'level' ? '+10' : '';
   return (
     <SlideIn delay={delay}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.13)', borderRadius: R(18), padding: 10, marginTop: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.13)', borderRadius: rad(18), padding: 10, marginTop: 8 }}>
         <View style={{ width: 52, alignItems: 'center' }}>{art}</View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: '#FDE68A', ...T9(), fontSize: 12, letterSpacing: 1 }}>{title.toUpperCase()}</Text>
@@ -117,7 +117,7 @@ function Summary({ st, xpGain, rewards, onHome }) {
   const ready = chestReady() && !opened;
   const base = 700;
   return (
-    <View style={{ backgroundColor: C.skin ? (C.dark ? C.priSoft : C.pri) : '#4F46E5', borderRadius: R(28), padding: 22, overflow: 'hidden' }}>
+    <View style={{ backgroundColor: C.skin ? (C.dark ? C.priSoft : C.pri) : '#4F46E5', borderRadius: rad(28), padding: 22, overflow: 'hidden' }}>
       <View style={{ alignItems: 'center' }}>
         <SpringIn from={0.3}><Avatar height={170} joy={p >= 50 ? joy : 0} /></SpringIn>
         <SpringIn delay={150}><Text style={{ color: '#fff', fontSize: 30, ...T9(), marginTop: 8 }}>{msg}</Text></SpringIn>
@@ -125,7 +125,7 @@ function Summary({ st, xpGain, rewards, onHome }) {
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 18 }}>
         {[[p, ' %', 'réussite', '#34D399'], [xpGain, '', 'XP gagnées', '#FBBF24'], [st.best, '', 'meilleur combo', '#F472B6']].map(([v, suf, l, col], i) => (
           <SpringIn key={l} delay={250 + i * 120} style={{ flex: 1 }}>
-            <View style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: R(18), paddingVertical: 12, alignItems: 'center', borderBottomWidth: 4, borderColor: col }}>
+            <View style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: rad(18), paddingVertical: 12, alignItems: 'center', borderBottomWidth: 4, borderColor: col }}>
               <CountUp to={v} delay={300 + i * 120} suffix={suf} style={{ color: '#fff', fontSize: 24, ...T9() }} />
               <Text style={{ color: '#E0E7FF', fontSize: 11, fontWeight: '700', marginTop: 2 }}>{l}</Text>
             </View>
@@ -138,9 +138,9 @@ function Summary({ st, xpGain, rewards, onHome }) {
           <Text style={{ flex: 1, color: '#fff', fontWeight: '800', fontSize: 13 }}>{x >= g ? 'Objectif du jour atteint' : 'Objectif du jour'}</Text>
           <Text style={{ color: '#E0E7FF', fontWeight: '800', fontSize: 13 }}>{Math.min(x, g)}/{g} XP</Text>
         </View>
-        <View style={{ height: 14, borderRadius: R(99), backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' }}>
-          <Animated.View style={{ height: 14, borderRadius: R(99), backgroundColor: x >= g ? '#FBBF24' : '#fff', width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }}>
-            <View style={{ position: 'absolute', top: 3, left: 8, right: 8, height: 3, borderRadius: R(3), backgroundColor: '#fff', opacity: 0.5 }} />
+        <View style={{ height: 14, borderRadius: rad(99), backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' }}>
+          <Animated.View style={{ height: 14, borderRadius: rad(99), backgroundColor: x >= g ? '#FBBF24' : '#fff', width: bar.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }}>
+            <View style={{ position: 'absolute', top: 3, left: 8, right: 8, height: 3, borderRadius: rad(3), backgroundColor: '#fff', opacity: 0.5 }} />
           </Animated.View>
         </View>
       </View>
@@ -150,7 +150,7 @@ function Summary({ st, xpGain, rewards, onHome }) {
       {ready ? (
         <SpringIn delay={base + 700 + list.length * 380}>
           <Breathe style={{ marginTop: 16 }}>
-            <Pressable onPress={() => setChest(true)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#FBBF24', borderRadius: R(18), paddingVertical: 12, borderBottomWidth: 5, borderColor: '#B45309', transform: [{ translateY: pressed ? 3 : 0 }] })}>
+            <Pressable onPress={() => setChest(true)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#FBBF24', borderRadius: rad(18), paddingVertical: 12, borderBottomWidth: 5, borderColor: '#B45309', transform: [{ translateY: pressed ? 3 : 0 }] })}>
               <ChestArt size={44} />
               <Text style={{ color: '#451A03', ...T9(), fontSize: 17 }}>Ouvrir le coffre du jour</Text>
             </Pressable>
@@ -163,7 +163,7 @@ function Summary({ st, xpGain, rewards, onHome }) {
       )}
 
       <SpringIn delay={base + 900 + list.length * 380} style={{ marginTop: 16 }}>
-        <Pressable onPress={onHome} style={({ pressed }) => ({ backgroundColor: '#fff', borderRadius: R(18), paddingVertical: 15, alignItems: 'center', borderBottomWidth: 5, borderColor: '#C7D2FE', transform: [{ translateY: pressed ? 3 : 0 }] })}>
+        <Pressable onPress={onHome} style={({ pressed }) => ({ backgroundColor: '#fff', borderRadius: rad(18), paddingVertical: 15, alignItems: 'center', borderBottomWidth: 5, borderColor: '#C7D2FE', transform: [{ translateY: pressed ? 3 : 0 }] })}>
           <Text style={{ color: '#4338CA', ...T9(), fontSize: 17 }}>Retour à l'accueil</Text>
         </Pressable>
       </SpringIn>

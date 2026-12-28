@@ -1,5 +1,5 @@
 // Simulateur de moyenne : générale ou par matière, en cachant des notes ou en en ajoutant.
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import { useApp, H2, Txt, Btn, Row, Label, Input, Dot, toast } from './ui';
@@ -40,7 +40,7 @@ function generalAvg(data, st) {
 function Big({ v, l, col }) {
   const { C } = useApp();
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: R(18), padding: 12, alignItems: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: C.bg, borderRadius: rad(18), padding: 12, alignItems: 'center' }}>
       <Text style={{ fontSize: 28, ...T9(), color: col || C.ink, letterSpacing: -0.5 }}>{v}</Text>
       <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>{l}</Text>
     </View>
@@ -82,7 +82,7 @@ export function AvgSim({ data, subject }) {
         {[null, ...data.subjects.map((x) => x.name)].map((n) => {
           const on = sel === n;
           return (
-            <Pressable key={n || '_'} onPress={() => setSel(n)} style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: R(99), backgroundColor: on ? C.pri : C.priSoft }}>
+            <Pressable key={n || '_'} onPress={() => setSel(n)} style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: rad(99), backgroundColor: on ? C.pri : C.priSoft }}>
               <Text style={{ color: on ? '#fff' : C.priInk, fontWeight: '800', fontSize: 13 }}>{n || 'Générale'}</Text>
             </Pressable>
           );
@@ -110,7 +110,7 @@ export function AvgSim({ data, subject }) {
                   <Text style={{ ...T9(), fontSize: 16, color: color(r.avg) }}>{fmt(r.avg)}</Text>
                 </Pressable>
                 <Pressable onPress={() => { st.coefs[x.name] = c >= 8 ? 0.5 : c === 0.5 ? 1 : c + 1; save(); }} hitSlop={6}
-                  style={{ minWidth: 48, paddingVertical: 6, borderRadius: R(10), backgroundColor: C.bg, alignItems: 'center' }}>
+                  style={{ minWidth: 48, paddingVertical: 6, borderRadius: rad(10), backgroundColor: C.bg, alignItems: 'center' }}>
                   <Text style={{ color: C.muted, fontSize: 10 }}>coef</Text>
                   <Text style={{ color: C.ink, ...T9() }}>{fmt(c)}</Text>
                 </Pressable>
@@ -213,7 +213,7 @@ export function AvgTrend({ data }) {
   const shown = sel !== null ? pts[sel] : last;
   const col = (v) => (v >= 14 ? C.ok : v >= 10 ? C.warn : C.bad);
   return (
-    <View style={{ backgroundColor: C.card, borderRadius: R(20), padding: 16, marginBottom: 14, borderWidth: 1, borderColor: C.line }}>
+    <View style={{ backgroundColor: C.card, borderRadius: rad(20), padding: 16, marginBottom: 14, borderWidth: 1, borderColor: C.line }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <View>
           <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12 }}>📈 ÉVOLUTION</Text>
@@ -228,7 +228,7 @@ export function AvgTrend({ data }) {
           const on = sel === k || (sel === null && k === pts.length - 1);
           return (
             <Pressable key={k} onPress={() => setSel(sel === k ? null : k)} style={{ flex: 1, height: H, justifyContent: 'flex-end' }}>
-              <View style={{ height: h, borderRadius: R(6), backgroundColor: on ? col(p.v) : C.priSoft }} />
+              <View style={{ height: h, borderRadius: rad(6), backgroundColor: on ? col(p.v) : C.priSoft }} />
             </Pressable>
           );
         })}

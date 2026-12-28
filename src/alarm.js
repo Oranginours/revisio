@@ -1,6 +1,6 @@
 // Réveil calé sur l'emploi du temps Pronote : premier cours − trajet − préparation.
 // Ex. cours à 9h00, trajet 40 min → départ 8h20, préparation 30 min → réveil 7h50.
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable, Platform, Switch } from 'react-native';
 import { useApp, Card, Txt, Btn, Row, Label, toast } from './ui';
@@ -124,7 +124,7 @@ function Stepper({ value, onChange, step = 5, min = 0, max = 180 }) {
   const { C } = useApp();
   const B = ({ d, l }) => (
     <Pressable onPress={() => onChange(Math.max(min, Math.min(max, value + d)))} hitSlop={6}
-      style={{ width: 44, height: 44, borderRadius: R(14), backgroundColor: C.priSoft, alignItems: 'center', justifyContent: 'center' }}>
+      style={{ width: 44, height: 44, borderRadius: rad(14), backgroundColor: C.priSoft, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: C.priInk, fontSize: 22, ...T9() }}>{l}</Text>
     </Pressable>
   );
@@ -151,7 +151,7 @@ export function WakeSettings({ onChange }) {
       {b.on && (
         <View>
           {p && p.bus ? (
-            <View style={{ backgroundColor: C.priSoft, borderRadius: R(16), padding: 14, marginTop: 14 }}>
+            <View style={{ backgroundColor: C.priSoft, borderRadius: rad(16), padding: 14, marginTop: 14 }}>
               <Text style={{ color: C.priInk, fontWeight: '800' }}>{p.day === today() ? "Aujourd'hui" : p.day === addDays(today(), 1) ? 'Demain' : fmtDate(p.day)} : cours à {p.label.start} → pars de chez toi à {p.label.depart} (bus de {p.bus.label.bus})</Text>
               {r && <Text style={{ color: C.priInk, marginTop: 4 }}>🏠 Retour : fin des cours {r.label.end} → sors à {r.label.leave} pour le bus de {r.label.bus}</Text>}
             </View>

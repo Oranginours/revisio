@@ -1,6 +1,6 @@
 // 📘 Le cours, présenté comme une fiche : sommaire, une partie à la fois (on glisse pour passer à la suivante),
 // points courts, « À retenir », exemple, et un mode « Réciter » pour s'interroger sur chaque partie.
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, PanResponder, ScrollView } from 'react-native';
 import { useApp, Card, H2, Txt, Rich, Btn, Row, Note, Input, FadeIn, ask, toast } from './ui';
@@ -67,24 +67,24 @@ export function TCours({ ch }) {
     return (
       <View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-          <View style={{ width: 32, height: 32, borderRadius: R(11), backgroundColor: C.pri, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', ...T9() }}>{n + 1}</Text></View>
+          <View style={{ width: 32, height: 32, borderRadius: rad(11), backgroundColor: C.pri, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', ...T9() }}>{n + 1}</Text></View>
           <Pressable style={{ flex: 1 }} onLongPress={() => askPart(o.i, plain(r.titre))} delayLongPress={450}><Rich style={{ fontSize: 19, fontWeight: '800', lineHeight: 25 }}>{r.titre}</Rich></Pressable>
         </View>
         {r.intro ? <Rich style={{ color: C.muted, fontStyle: 'italic', fontSize: 15, lineHeight: 22, marginBottom: 8 }}>{r.intro}</Rich> : null}
         {pts.map((t, j) => (
           <View key={j} style={{ flexDirection: 'row', gap: 10, paddingVertical: 6 }}>
-            <View style={{ width: 7, height: 7, borderRadius: R(4), backgroundColor: C.pri, marginTop: 9 }} />
+            <View style={{ width: 7, height: 7, borderRadius: rad(4), backgroundColor: C.pri, marginTop: 9 }} />
             <Rich style={{ flex: 1, fontSize: 16, lineHeight: 24 }}>{t}</Rich>
           </View>
         ))}
         {r.retenir ? (
-          <View style={{ backgroundColor: C.priSoft, borderLeftWidth: 4, borderLeftColor: C.pri, borderRadius: R(12), padding: 12, marginTop: 10 }}>
+          <View style={{ backgroundColor: C.priSoft, borderLeftWidth: 4, borderLeftColor: C.pri, borderRadius: rad(12), padding: 12, marginTop: 10 }}>
             <Text style={{ color: C.priInk, ...T9(), fontSize: 12, letterSpacing: 0.6, marginBottom: 4 }}>📌 À RETENIR</Text>
             <Rich style={{ fontSize: 16, lineHeight: 23, fontWeight: '600' }}>{r.retenir}</Rich>
           </View>
         ) : null}
         {r.exemple ? (
-          <View style={{ backgroundColor: C.bg, borderRadius: R(12), padding: 12, marginTop: 10 }}>
+          <View style={{ backgroundColor: C.bg, borderRadius: rad(12), padding: 12, marginTop: 10 }}>
             <Text style={{ color: C.muted, ...T9(), fontSize: 12, letterSpacing: 0.6, marginBottom: 4 }}>💡 EXEMPLE</Text>
             <Rich style={{ fontSize: 15, lineHeight: 22 }}>{r.exemple}</Rich>
           </View>
@@ -106,13 +106,13 @@ export function TCours({ ch }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 6 }}>
             {!all && parts.map((o, n) => (
-              <Pressable key={o.i} onPress={() => go(n)} style={{ maxWidth: 190, paddingVertical: 7, paddingHorizontal: 11, borderRadius: R(12), backgroundColor: n === k ? C.pri : C.card, borderWidth: n === k ? 0 : 1, borderColor: C.line }}>
+              <Pressable key={o.i} onPress={() => go(n)} style={{ maxWidth: 190, paddingVertical: 7, paddingHorizontal: 11, borderRadius: rad(12), backgroundColor: n === k ? C.pri : C.card, borderWidth: n === k ? 0 : 1, borderColor: C.line }}>
                 <Text numberOfLines={1} style={{ color: n === k ? '#fff' : C.ink, fontWeight: n === k ? '800' : '600', fontSize: 13 }}>{n + 1}. {plain(o.r.titre)}</Text>
               </Pressable>
             ))}
             {all && <Text style={{ color: C.muted, fontWeight: '700', paddingVertical: 7 }}>{parts.length} parties</Text>}
           </ScrollView>
-          <Pressable onPress={() => { setAll(!all); S.settings.coursAll = !all; commit(); }} hitSlop={8} style={{ paddingVertical: 7, paddingHorizontal: 10, borderRadius: R(12), backgroundColor: C.card, borderWidth: 1, borderColor: C.line }}>
+          <Pressable onPress={() => { setAll(!all); S.settings.coursAll = !all; commit(); }} hitSlop={8} style={{ paddingVertical: 7, paddingHorizontal: 10, borderRadius: rad(12), backgroundColor: C.card, borderWidth: 1, borderColor: C.line }}>
             <Text style={{ color: C.ink, fontWeight: '700', fontSize: 12 }}>{all ? '📖 Par partie' : '📜 Tout'}</Text>
           </Pressable>
         </View>
@@ -137,7 +137,7 @@ export function TCours({ ch }) {
         <Card><H2>🧮 Formules</H2>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {p.formules.map((f, i) => (
-              <View key={i} style={{ flexGrow: 1, flexBasis: 150, backgroundColor: C.priSoft, borderRadius: R(14), padding: 12 }}>
+              <View key={i} style={{ flexGrow: 1, flexBasis: 150, backgroundColor: C.priSoft, borderRadius: rad(14), padding: 12 }}>
                 <Txt bold style={{ fontSize: 13 }}>{f.nom}</Txt>
                 <Rich style={{ textAlign: 'center', fontSize: 18, fontWeight: '800', marginVertical: 6 }}>{f.formule}</Rich>
                 {f.note ? <Rich style={{ color: C.muted, fontSize: 13 }}>{f.note}</Rich> : null}
@@ -214,12 +214,12 @@ function Recite({ ch, r, n, onClose }) {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
                 {keys.map((g, i) => {
                   const f = res.found.includes(i);
-                  return <View key={i} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: R(999), backgroundColor: f ? C.okSoft : C.card, borderWidth: 1, borderColor: f ? C.ok : C.bad }}><Text style={{ color: f ? C.ok : C.bad, fontWeight: '700', fontSize: 13 }}>{f ? '✓ ' : '✗ '}{g[0]}</Text></View>;
+                  return <View key={i} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: rad(999), backgroundColor: f ? C.okSoft : C.card, borderWidth: 1, borderColor: f ? C.ok : C.bad }}><Text style={{ color: f ? C.ok : C.bad, fontWeight: '700', fontSize: 13 }}>{f ? '✓ ' : '✗ '}{g[0]}</Text></View>;
                 })}
               </View>
             </View>
           ) : null}
-          <View style={{ backgroundColor: C.bg, borderRadius: R(12), padding: 12 }}>
+          <View style={{ backgroundColor: C.bg, borderRadius: rad(12), padding: 12 }}>
             {pts.map((t, j) => <Rich key={j} style={{ fontSize: 15, lineHeight: 22, marginBottom: 4 }}>{'• ' + t}</Rich>)}
             {r.retenir ? <Rich style={{ fontSize: 15, fontWeight: '700', marginTop: 4 }}>{'📌 ' + r.retenir}</Rich> : null}
           </View>

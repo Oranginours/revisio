@@ -1,6 +1,6 @@
 // 🧮 Exos de maths à l'infini : des calculs générés au hasard, 5 niveaux (Noob → God).
 // Tout marche hors ligne, sans IA. Réponse à taper (pavé numérique) ou à choisir (QCM).
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, Pressable, Animated } from 'react-native';
 import { useApp, Card, H2, Txt, Btn, Row, Fb, Pop, FadeIn, Progress, toast } from './ui';
@@ -191,8 +191,8 @@ export function Maths() {
         return (
           <Pressable key={L.id} onPress={() => (open ? setLvl(L.id) : toast(`Fais ${UNLOCK}/${N_Q} au niveau ${LEVELS[i - 1].name} pour débloquer ${L.name} 🔒`, 'info'))}
             onLongPress={() => { if (!open) { st.open = { ...(st.open || {}), [L.id]: true }; commit(); toast(`${L.icon} ${L.name} débloqué`); } }}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.card, borderRadius: R(20), padding: 16, marginBottom: 10, borderWidth: 2, borderColor: open ? L.color : C.line, opacity: open ? 1 : 0.55, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-            <View style={{ width: 54, height: 54, borderRadius: R(18), backgroundColor: L.color + '22', alignItems: 'center', justifyContent: 'center' }}>
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.card, borderRadius: rad(20), padding: 16, marginBottom: 10, borderWidth: 2, borderColor: open ? L.color : C.line, opacity: open ? 1 : 0.55, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <View style={{ width: 54, height: 54, borderRadius: rad(18), backgroundColor: L.color + '22', alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ fontSize: 30 }}>{open ? L.icon : '🔒'}</Text>
             </View>
             <View style={{ flex: 1 }}>
@@ -309,7 +309,7 @@ function Play({ lvl, mode, quit }) {
           {q.choices.map((c) => {
             const isGood = res && c === q.good, isBad = res && c === res.pickd && !res.ok;
             return (
-              <Pressable key={c} onPress={() => answer(c)} style={({ pressed }) => ({ padding: 16, borderRadius: R(16), marginBottom: 8, borderWidth: 2, borderColor: isGood ? C.ok : isBad ? C.bad : C.line, backgroundColor: isGood ? C.okSoft : isBad ? C.badSoft : C.card, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <Pressable key={c} onPress={() => answer(c)} style={({ pressed }) => ({ padding: 16, borderRadius: rad(16), marginBottom: 8, borderWidth: 2, borderColor: isGood ? C.ok : isBad ? C.bad : C.line, backgroundColor: isGood ? C.okSoft : isBad ? C.badSoft : C.card, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
                 <Text style={{ color: C.ink, fontSize: 18, fontWeight: '800', textAlign: 'center' }}>{c}</Text>
               </Pressable>
             );
@@ -371,7 +371,7 @@ function Keypad({ value, onChange, onOk, color }) {
             const ok = k === 'OK';
             return (
               <Pressable key={k} onPress={() => (ok ? onOk() : press(k))}
-                style={({ pressed }) => ({ flex: ok ? 2.08 : 1, height: 56, borderRadius: R(16), alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? color : C.card, borderWidth: ok ? 0 : 1, borderColor: C.line, transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+                style={({ pressed }) => ({ flex: ok ? 2.08 : 1, height: 56, borderRadius: rad(16), alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? color : C.card, borderWidth: ok ? 0 : 1, borderColor: C.line, transform: [{ scale: pressed ? 0.93 : 1 }] })}>
                 <Text style={{ color: ok ? '#fff' : C.ink, fontSize: ok ? 18 : 24, ...T9() }}>{ok ? 'Valider' : k}</Text>
               </Pressable>
             );

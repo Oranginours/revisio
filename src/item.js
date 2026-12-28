@@ -1,6 +1,6 @@
 // Une question : fiche, définition à écrire, QCM (une ou plusieurs réponses), vrai/faux.
 // Selon les réglages : avec les choix, « réponse dans la tête » (sans choix) ou réponse écrite (mots-clés).
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import React, { useMemo, useState, useRef } from 'react';
 import { View, Text, Pressable, Animated, PanResponder } from 'react-native';
 import { useApp, Txt, Rich, Btn, Row, Opt, Fb, Input, FadeIn, toast } from './ui';
@@ -44,7 +44,7 @@ export function Item({ it, onGrade, onNext, onSkip }) {
         <Text style={{ flex: 1, color: C.muted, fontWeight: '700', fontSize: 13 }}>
           {mode === 'ecrit' && it.t === 'v' ? TYPE.d : TYPE[it.t]}{MODE_LABEL[mode] || ''}{x.niv === 3 ? '  ·  🔺 difficile' : ''}{x.nv === today() ? '  ·  ✨ nouvelle' : ''}
         </Text>
-        {onSkip || it.ch ? <Pressable onPress={() => setMenu(!menu)} hitSlop={12} style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: R(14), backgroundColor: menu ? C.priSoft : 'transparent' }}>
+        {onSkip || it.ch ? <Pressable onPress={() => setMenu(!menu)} hitSlop={12} style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: rad(14), backgroundColor: menu ? C.priSoft : 'transparent' }}>
           <Text style={{ color: C.muted, fontSize: 20, fontWeight: '800', lineHeight: 22 }}>⋯</Text>
         </Pressable> : null}
       </View>
@@ -65,7 +65,7 @@ export function Item({ it, onGrade, onNext, onSkip }) {
 function MenuBtn({ title, sub, onPress, tone }) {
   const { C } = useApp();
   return (
-    <Pressable onPress={onPress} style={{ backgroundColor: tone === 'bad' ? C.badSoft : C.priSoft, borderRadius: R(14), padding: 12, marginBottom: 8 }}>
+    <Pressable onPress={onPress} style={{ backgroundColor: tone === 'bad' ? C.badSoft : C.priSoft, borderRadius: rad(14), padding: 12, marginBottom: 8 }}>
       <Text style={{ color: tone === 'bad' ? C.bad : C.priInk, fontWeight: '700' }}>{title}</Text>
       <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>{sub}</Text>
     </Pressable>
@@ -102,7 +102,7 @@ function Explain({ it }) {
   };
   if (!S.settings.apiKey) return null;
   if (!e) return <Btn kind="sec" small label="🤖 Explique autrement" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={go} />;
-  return <FadeIn><View style={{ backgroundColor: C.priSoft, borderRadius: R(16), padding: 14, marginTop: 10 }}><Txt>{e.loading ? "🤖 L'IA réfléchit…" : e.err || e.text}</Txt></View></FadeIn>;
+  return <FadeIn><View style={{ backgroundColor: C.priSoft, borderRadius: rad(16), padding: 14, marginTop: 10 }}><Txt>{e.loading ? "🤖 L'IA réfléchit…" : e.err || e.text}</Txt></View></FadeIn>;
 }
 // La bonne réponse, quelle que soit la question
 function Answer({ it }) {
@@ -152,7 +152,7 @@ function Choice({ it, onGrade, onNext }) {
             <Src x={x} />
           </Fb>
           {ok && <Pressable onPress={() => setHalf(!half)} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
-            <View style={{ width: 20, height: 20, borderRadius: R(6), borderWidth: 2, borderColor: half ? C.pri : C.line, backgroundColor: half ? C.pri : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{half ? <Text style={{ color: '#fff', fontSize: 12, ...T9() }}>✓</Text> : null}</View>
+            <View style={{ width: 20, height: 20, borderRadius: rad(6), borderWidth: 2, borderColor: half ? C.pri : C.line, backgroundColor: half ? C.pri : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{half ? <Text style={{ color: '#fff', fontSize: 12, ...T9() }}>✓</Text> : null}</View>
             <Text style={{ color: C.muted, fontSize: 13 }}>J'ai hésité ou deviné (elle reviendra plus tôt)</Text>
           </Pressable>}
           {!ok && <Explain it={it} />}
@@ -175,7 +175,7 @@ function Head({ it, onGrade, onNext }) {
       <Txt muted style={{ fontSize: 13 }}>{it.t === 'f' ? 'Vrai ou faux ? Si c\'est faux, corrige la phrase dans ta tête.' : goods(x).length > 1 ? 'Plusieurs éléments de réponse : trouve-les tous dans ta tête.' : 'Réponds dans ta tête (ou à voix haute), puis vérifie.'}</Txt>
       {!show ? <Btn label="👁️ Voir la réponse" style={{ marginTop: 14 }} onPress={() => setShow(true)} /> : (
         <FadeIn>
-          <View style={{ backgroundColor: C.priSoft, borderRadius: R(16), padding: 14, marginTop: 12 }}>
+          <View style={{ backgroundColor: C.priSoft, borderRadius: rad(16), padding: 14, marginTop: 12 }}>
             <Answer it={it} />
             {x.expl ? <Rich style={{ fontSize: 15, marginTop: 6 }}>{x.expl}</Rich> : null}
             <Src x={x} />
@@ -211,7 +211,7 @@ function Write({ it, onGrade, onNext }) {
         </Row>
       </>}
       {head && !res && <FadeIn>
-        <View style={{ backgroundColor: C.priSoft, borderRadius: R(16), padding: 14, marginTop: 8 }}>
+        <View style={{ backgroundColor: C.priSoft, borderRadius: rad(16), padding: 14, marginTop: 8 }}>
           <Rich style={{ fontSize: 15 }}>{d.rep}</Rich>
           <Txt muted style={{ fontSize: 13, marginTop: 6 }}>Mots-clés : {d.mots.map((m) => m.join(' / ')).join(' · ')}</Txt>
           <Src x={it.x} />
@@ -220,7 +220,7 @@ function Write({ it, onGrade, onNext }) {
       </FadeIn>}
       {res && (
         <FadeIn>
-          <View style={{ backgroundColor: C.bg, borderRadius: R(14), padding: 12, marginBottom: 6 }}><Txt muted style={{ fontSize: 13 }}>Ta réponse : {txt}</Txt></View>
+          <View style={{ backgroundColor: C.bg, borderRadius: rad(14), padding: 12, marginBottom: 6 }}><Txt muted style={{ fontSize: 13 }}>Ta réponse : {txt}</Txt></View>
           <Fb ok={res.ok}>
             <Text style={{ fontSize: 16, fontWeight: '800', color: res.ok ? C.ok : res.part ? C.warn : C.bad, marginBottom: 6 }}>
               {res.ok ? `✅ Tous les mots-clés essentiels (${res.found.length}/${d.mots.length})` : res.part ? `🟠 Incomplet : ${res.found.length}/${res.need} mots-clés` : '❌ Les mots-clés attendus manquent'}
@@ -228,7 +228,7 @@ function Write({ it, onGrade, onNext }) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
               {d.mots.map((m, i) => {
                 const f = res.found.includes(i);
-                return <View key={i} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: R(999), backgroundColor: f ? C.okSoft : C.card, borderWidth: 1, borderColor: f ? C.ok : C.bad }}>
+                return <View key={i} style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: rad(999), backgroundColor: f ? C.okSoft : C.card, borderWidth: 1, borderColor: f ? C.ok : C.bad }}>
                   <Text style={{ color: f ? C.ok : C.bad, fontWeight: '700', fontSize: 13 }}>{f ? '✓ ' : '✗ '}{plain(W(i))}</Text>
                 </View>;
               })}
@@ -273,7 +273,7 @@ function Card3D({ it, onGrade, onNext }) {
   const rev = useMemo(() => (it.rev !== undefined ? it.rev : it.ch && it.ch.voc && it.ch.voc.dir && it.ch.voc.dir !== 'mot' ? pickDir(it.ch) === 'sens' : false), [it]);
   const turn = () => { Animated.spring(rot, { toValue: flip ? 0 : 1, useNativeDriver: true, speed: 12, bounciness: 6 }).start(); setFlip(!flip); };
   const answer = (ok) => { onGrade(ok); onNext(); };
-  const face = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: R(20), alignItems: 'center', justifyContent: 'center', padding: 20, backfaceVisibility: 'hidden' };
+  const face = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: rad(20), alignItems: 'center', justifyContent: 'center', padding: 20, backfaceVisibility: 'hidden' };
   const front = rot.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
   const back = rot.interpolate({ inputRange: [0, 1], outputRange: ['180deg', '360deg'] });
   return (
@@ -288,10 +288,10 @@ function Card3D({ it, onGrade, onNext }) {
             <Rich style={{ fontSize: rev ? 23 : 17, fontWeight: rev ? '800' : '400', textAlign: 'center', lineHeight: rev ? 30 : 25 }}>{rev ? x.terme : x.def}</Rich>
             {x.src ? <Text style={{ color: C.muted, fontSize: 11, marginTop: 10, textAlign: 'center' }} numberOfLines={2}>📄 « {plain(x.src)} »</Text> : null}
           </Animated.View>
-          <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 14, left: 14, backgroundColor: C.ok, borderRadius: R(12), paddingVertical: 6, paddingHorizontal: 12, opacity: dragX.interpolate({ inputRange: [0, 90], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
+          <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 14, left: 14, backgroundColor: C.ok, borderRadius: rad(12), paddingVertical: 6, paddingHorizontal: 12, opacity: dragX.interpolate({ inputRange: [0, 90], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
             <Text style={{ color: '#fff', ...T9() }}>✓ Je savais</Text>
           </Animated.View>
-          <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 14, right: 14, backgroundColor: C.bad, borderRadius: R(12), paddingVertical: 6, paddingHorizontal: 12, opacity: dragX.interpolate({ inputRange: [-90, 0], outputRange: [1, 0], extrapolate: 'clamp' }) }}>
+          <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 14, right: 14, backgroundColor: C.bad, borderRadius: rad(12), paddingVertical: 6, paddingHorizontal: 12, opacity: dragX.interpolate({ inputRange: [-90, 0], outputRange: [1, 0], extrapolate: 'clamp' }) }}>
             <Text style={{ color: '#fff', ...T9() }}>↺ À revoir</Text>
           </Animated.View>
         </Pressable>

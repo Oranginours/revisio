@@ -1,5 +1,5 @@
 // Couleurs, animations et petits composants réutilisés partout.
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import { skinTheme } from './themes';
 import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { View, Text, Pressable, TextInput, StyleSheet, Animated, Easing, Alert, Platform } from 'react-native';
@@ -101,7 +101,7 @@ export function H2({ children, style }) {
 export function Card({ children, style }) {
   const { C } = useApp();
   return (
-    <View style={[{ backgroundColor: C.card, borderRadius: R(20), padding: 16, marginBottom: 14, borderWidth: C.shadow ? 0 : 1, borderColor: C.line,
+    <View style={[{ backgroundColor: C.card, borderRadius: rad(20), padding: 16, marginBottom: 14, borderWidth: C.shadow ? 0 : 1, borderColor: C.line,
       shadowColor: '#1B1D3A', shadowOpacity: C.shadow, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: C.shadow ? 2 : 0 }, C.px && { borderWidth: 2, borderBottomWidth: 5, borderColor: C.edge }, style]}>
       {children}
     </View>
@@ -118,7 +118,7 @@ export function Btn({ label, onPress, kind = 'pri', flex, disabled, small, style
   return (
     <Animated.View style={[sc.style, flex && { flex: 1 }, style]}>
       <Pressable onPress={disabled ? undefined : onPress} onPressIn={sc.onPressIn} onPressOut={sc.onPressOut}
-        style={[{ backgroundColor: bg, paddingVertical: small ? 8 : 13, paddingHorizontal: small ? 12 : 18, borderRadius: R(small ? 12 : 14), alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 },
+        style={[{ backgroundColor: bg, paddingVertical: small ? 8 : 13, paddingHorizontal: small ? 12 : 18, borderRadius: rad(small ? 12 : 14), alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 },
           kind === 'ghost' && { borderWidth: 1, borderColor: C.line }, C.px && { borderWidth: 2, borderBottomWidth: small ? 4 : 5, borderColor: kind === 'white' ? '#1A1630' : C.edge }]}>
         <Text style={{ color: fg, ...(C.px ? T9() : { fontWeight: '800' }), fontSize: small ? 14 : 16, textAlign: 'center' }}>{label}</Text>
       </Pressable>
@@ -131,7 +131,7 @@ export function IconBtn({ icon, label, onPress }) {
   const sc = useScale();
   return (
     <Pressable onPress={onPress} onPressIn={sc.onPressIn} onPressOut={sc.onPressOut} style={{ alignItems: 'center', flex: 1 }}>
-      <Animated.View style={[sc.style, { width: 50, height: 50, borderRadius: R(16), backgroundColor: C.priSoft, alignItems: 'center', justifyContent: 'center' }]}>
+      <Animated.View style={[sc.style, { width: 50, height: 50, borderRadius: rad(16), backgroundColor: C.priSoft, alignItems: 'center', justifyContent: 'center' }]}>
         <Text style={{ fontSize: 22 }}>{icon}</Text>
       </Animated.View>
       <Text style={{ color: C.muted, fontSize: 11, marginTop: 4, fontWeight: '600' }} numberOfLines={1}>{label}</Text>
@@ -154,9 +154,9 @@ export function Opt({ label, state, onPress, center, letter }) {
   return (
     <Animated.View style={[center && { flex: 1 }, { transform: [{ translateX: shake }, { scale: Animated.multiply(pop, sc.style.transform[0].scale) }] }]}>
       <Pressable onPress={onPress} onPressIn={sc.onPressIn} onPressOut={sc.onPressOut}
-        style={[{ backgroundColor: bg, borderColor: C.px && !state ? C.edge : bc, borderWidth: C.px ? 2 : 1.5, borderBottomWidth: C.px ? 5 : 1.5, borderRadius: R(16), paddingVertical: 13, paddingHorizontal: 14, marginVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 12 }, center && { justifyContent: 'center' }]}>
+        style={[{ backgroundColor: bg, borderColor: C.px && !state ? C.edge : bc, borderWidth: C.px ? 2 : 1.5, borderBottomWidth: C.px ? 5 : 1.5, borderRadius: rad(16), paddingVertical: 13, paddingHorizontal: 14, marginVertical: 5, flexDirection: 'row', alignItems: 'center', gap: 12 }, center && { justifyContent: 'center' }]}>
         {letter ? (
-          <View style={{ width: 28, height: 28, borderRadius: R(9), backgroundColor: badgeBg, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 28, height: 28, borderRadius: rad(9), backgroundColor: badgeBg, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: state ? '#fff' : C.priInk, fontWeight: '800' }}>{state === 'good' ? '✓' : state === 'wrong' ? '✕' : letter}</Text>
           </View>
         ) : null}
@@ -169,38 +169,38 @@ export function Fb({ ok, children }) {
   const { C } = useApp();
   return (
     <FadeIn>
-      <View style={{ backgroundColor: ok ? C.okSoft : C.badSoft, padding: 14, borderRadius: R(16), marginTop: 10 }}>{children}</View>
+      <View style={{ backgroundColor: ok ? C.okSoft : C.badSoft, padding: 14, borderRadius: rad(16), marginTop: 10 }}>{children}</View>
     </FadeIn>
   );
 }
 export function Note({ children }) {
   const { C } = useApp();
-  return <View style={{ backgroundColor: C.warnSoft, padding: 14, borderRadius: R(16), marginBottom: 12 }}>{children}</View>;
+  return <View style={{ backgroundColor: C.warnSoft, padding: 14, borderRadius: rad(16), marginBottom: 12 }}>{children}</View>;
 }
 export function Progress({ value, color, height = 10 }) {
   const { C } = useApp();
   const v = useRef(new Animated.Value(value)).current;
   useEffect(() => { Animated.timing(v, { toValue: value, duration: 400, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [value]);
   const w = v.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'], extrapolate: 'clamp' });
-  return <View style={{ height, backgroundColor: C.line, borderRadius: R(99), overflow: 'hidden', marginVertical: 8 }}><Animated.View style={{ height: '100%', width: w, backgroundColor: color || C.pri, borderRadius: R(99) }} /></View>;
+  return <View style={{ height, backgroundColor: C.line, borderRadius: rad(99), overflow: 'hidden', marginVertical: 8 }}><Animated.View style={{ height: '100%', width: w, backgroundColor: color || C.pri, borderRadius: rad(99) }} /></View>;
 }
 export function Chip({ children, color, style }) {
   const { C } = useApp();
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 5, paddingHorizontal: 11, borderRadius: R(99), backgroundColor: C.priSoft }, style]}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 5, paddingHorizontal: 11, borderRadius: rad(99), backgroundColor: C.priSoft }, style]}>
       {color ? <Dot color={color} /> : null}
       <Text style={{ color: C.priInk, fontSize: 13, fontWeight: '700' }}>{children}</Text>
     </View>
   );
 }
 export function Dot({ color, size = 10 }) {
-  return <View style={{ width: size, height: size, borderRadius: R(size / 2), backgroundColor: color }} />;
+  return <View style={{ width: size, height: size, borderRadius: rad(size / 2), backgroundColor: color }} />;
 }
 export function DsBadge({ info }) {
   const { C } = useApp();
   if (!info) return null;
   const s = { hot: [C.badSoft, C.bad], warm: [C.warnSoft, C.warn], ok: [C.priSoft, C.priInk], past: [C.line, C.muted] }[info.lvl];
-  return <View style={{ backgroundColor: s[0], paddingVertical: 4, paddingHorizontal: 9, borderRadius: R(10) }}><Text style={{ color: s[1], fontWeight: '800', fontSize: 12 }}>{info.label}</Text></View>;
+  return <View style={{ backgroundColor: s[0], paddingVertical: 4, paddingHorizontal: 9, borderRadius: rad(10) }}><Text style={{ color: s[1], fontWeight: '800', fontSize: 12 }}>{info.label}</Text></View>;
 }
 export function Label({ children }) {
   const { C } = useApp();
@@ -210,7 +210,7 @@ export function Input(props) {
   const { C } = useApp();
   return (
     <TextInput placeholderTextColor={C.muted} {...props}
-      style={[{ minWidth: 0, borderWidth: 1.5, borderColor: C.line, borderRadius: R(14), paddingHorizontal: 12, paddingVertical: 11, fontSize: 16, color: C.ink, backgroundColor: C.card }, props.multiline && { minHeight: 120, textAlignVertical: 'top' }, props.style]} />
+      style={[{ minWidth: 0, borderWidth: 1.5, borderColor: C.line, borderRadius: rad(14), paddingHorizontal: 12, paddingVertical: 11, fontSize: 16, color: C.ink, backgroundColor: C.card }, props.multiline && { minHeight: 120, textAlignVertical: 'top' }, props.style]} />
   );
 }
 export function Err({ children }) {
@@ -238,7 +238,7 @@ export function ToastHost({ C, top }) {
   return (
     <Animated.View pointerEvents="box-none" style={{ position: 'absolute', left: 14, right: 14, top: top + 6, transform: [{ translateY: y }], zIndex: 50 }}>
       <Pressable onPress={() => Animated.timing(y, { toValue: -140, duration: 180, useNativeDriver: true }).start(() => setM(null))}
-        style={{ backgroundColor: bg, borderRadius: R(18), paddingVertical: 14, paddingHorizontal: 16, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
+        style={{ backgroundColor: bg, borderRadius: rad(18), paddingVertical: 14, paddingHorizontal: 16, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
         <Text style={{ color: C.dark && m.kind === 'info' ? C.bg : '#fff', fontWeight: '800', fontSize: 15 }}>{m.msg}</Text>
       </Pressable>
     </Animated.View>

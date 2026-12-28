@@ -1,6 +1,6 @@
 // 📚 « Mes cours » sur l'accueil : chapitres récents, matières en grille (les plus actives d'abord),
 // matières sans chapitre regroupées, et une fiche par matière.
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import { useApp, Card, H2, Txt, Btn, Dot, DsBadge, Progress } from './ui';
@@ -37,7 +37,7 @@ export function Recent({ title = 'Reprendre' }) {
           if (C.skin === 'cartes') return <ChapCard key={c.id} ch={c} />;
           return (
             <Pressable key={c.id} onPress={() => go({ name: 'ch', id: c.id, tab: 'cours' })} style={({ pressed }) => ({ width: 160, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-              <View style={{ backgroundColor: C.card, borderRadius: R(18), padding: 12, minHeight: 118, borderLeftWidth: 5, borderLeftColor: m.couleur, borderWidth: C.px ? 2 : C.dark ? 1 : 0, borderColor: C.px ? C.edge : C.line }}>
+              <View style={{ backgroundColor: C.card, borderRadius: rad(18), padding: 12, minHeight: 118, borderLeftWidth: 5, borderLeftColor: m.couleur, borderWidth: C.px ? 2 : C.dark ? 1 : 0, borderColor: C.px ? C.edge : C.line }}>
                 <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800' }} numberOfLines={1}>{m.nom.toUpperCase()}</Text>
                 <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15, marginTop: 4 }} numberOfLines={2}>{c.titre}</Text>
                 <View style={{ flex: 1 }} />
@@ -76,7 +76,7 @@ export function Courses() {
             const next = list.filter((c) => c.ds).sort((a, b) => (a.ds < b.ds ? -1 : 1))[0];
             return (
               <Pressable key={m.id} onPress={() => setModal(<MatiereSheet mid={m.id} />)} style={({ pressed }) => ({ width: '48.5%', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-                <View style={{ backgroundColor: C.card, borderRadius: R(18), padding: 12, borderWidth: C.px ? 2 : C.dark ? 1 : 0, borderColor: C.px ? C.edge : C.line, minHeight: 92 }}>
+                <View style={{ backgroundColor: C.card, borderRadius: rad(18), padding: 12, borderWidth: C.px ? 2 : C.dark ? 1 : 0, borderColor: C.px ? C.edge : C.line, minHeight: 92 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
                     <Dot color={m.couleur} size={11} />
                     <Text style={{ flex: 1, color: C.ink, fontWeight: '800', fontSize: 15 }} numberOfLines={1}>{m.nom}</Text>
@@ -101,7 +101,7 @@ export function Courses() {
           {(showEmpty || !full.length) && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
               {empty.map((m) => (
-                <Pressable key={m.id} onPress={() => setModal(<MatiereSheet mid={m.id} />)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.card, borderRadius: R(99), paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line }}>
+                <Pressable key={m.id} onPress={() => setModal(<MatiereSheet mid={m.id} />)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.card, borderRadius: rad(99), paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line }}>
                   <Dot color={m.couleur} size={9} /><Text style={{ color: C.ink, fontWeight: '700', fontSize: 13 }}>{m.nom}</Text>
                 </Pressable>
               ))}

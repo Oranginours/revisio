@@ -1,5 +1,5 @@
 // 🆕 Nouveautés : ce qui a été ajouté ou corrigé dans l'appli, version par version.
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Card, H2, Txt } from './ui';
@@ -145,7 +145,7 @@ export function NewsBanner() {
   if (!hasNews()) return null;
   const v = VERSIONS[0];
   return (
-    <Pressable onPress={() => go({ name: 'news', back: 'home' })} style={{ backgroundColor: C.priSoft, borderRadius: R(18), padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <Pressable onPress={() => go({ name: 'news', back: 'home' })} style={{ backgroundColor: C.priSoft, borderRadius: rad(18), padding: 14, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <Text style={{ fontSize: 26 }}>🆕</Text>
       <View style={{ flex: 1 }}>
         <Text style={{ color: C.priInk, ...T9(), fontSize: 15 }}>Nouveau : {v.titre}</Text>
@@ -165,7 +165,7 @@ export function News() {
         <Card key={v.v}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <H2 style={{ flex: 1, marginBottom: 0 }}>{v.titre}</H2>
-            {k === 0 && <View style={{ backgroundColor: C.pri, borderRadius: R(999), paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 11 }}>NOUVEAU</Text></View>}
+            {k === 0 && <View style={{ backgroundColor: C.pri, borderRadius: rad(999), paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 11 }}>NOUVEAU</Text></View>}
           </View>
           <Txt muted style={{ fontSize: 12, marginBottom: 6 }}>Version {v.v} · {v.date}</Txt>
           {v.items.map(([i, t], j) => (

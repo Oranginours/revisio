@@ -1,5 +1,5 @@
 // Écrans principaux : accueil, session, chapitre, réglages.
-import { R, T9 } from './look';
+import { rad, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable, Alert, Switch, Linking, ScrollView } from 'react-native';
 import * as Updates from 'expo-updates';
@@ -43,7 +43,7 @@ export function Home() {
     return (
       <View>
         <FadeIn>
-          <View style={{ backgroundColor: C.pri, borderRadius: R(26), padding: 22, marginBottom: 14 }}>
+          <View style={{ backgroundColor: C.pri, borderRadius: rad(26), padding: 22, marginBottom: 14 }}>
             <Text style={{ fontSize: 44 }}>👋</Text>
             <Text style={{ color: '#fff', fontSize: 28, ...T9(), marginTop: 6, letterSpacing: -0.6 }}>Bienvenue sur Révisio</Text>
             <Text style={{ color: '#fff', opacity: 0.9, fontSize: 15, marginTop: 8, lineHeight: 22 }}>Prends tes cours en photo : l'IA en fait des fiches, des quiz et des exercices. Chaque jour, une petite session t'attend, avec plus de questions quand un DS approche.</Text>
@@ -67,7 +67,7 @@ export function Home() {
   const min = Math.max(3, Math.round(sess.length * 0.4));
   const ds = up[0] && diffDays(t, up[0].ds) <= 7 ? `${dsInfo(up[0].ds).label} en ${matOf(up[0]).nom}` : '';
   const btn = (label, onPress) => (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ backgroundColor: C.skin === 'affiche' ? C.i2 : '#FFFFFF', borderRadius: C.skin === 'affiche' ? 2 : R(18), ...(C.px ? { borderWidth: 2, borderBottomWidth: 6, borderColor: '#1A1630' } : {}), minHeight: 56, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', marginTop: 14, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ backgroundColor: C.skin === 'affiche' ? C.i2 : '#FFFFFF', borderRadius: C.skin === 'affiche' ? 2 : rad(18), ...(C.px ? { borderWidth: 2, borderBottomWidth: 6, borderColor: '#1A1630' } : {}), minHeight: 56, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', marginTop: 14, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <Text style={{ color: C.skin === 'affiche' ? C.i1 : C.skin === 'cartes' ? '#2A1E3C' : C.skin ? C.pri : '#3730A3', ...T9(), fontSize: 18 }}>{label}</Text>
     </Pressable>
   );
@@ -113,7 +113,7 @@ function PlanCard({ ch }) {
     const ok = !!ch.plan[p.date], isToday = p.date === t, past = p.date < t;
     return (
       <Pressable onPress={() => { ch.plan[p.date] = !ok; commit(); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, opacity: past && !ok ? 0.5 : 1 }}>
-        <View style={{ width: 26, height: 26, borderRadius: R(9), borderWidth: 2, borderColor: ok ? C.ok : C.line, backgroundColor: ok ? C.ok : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 26, height: 26, borderRadius: rad(9), borderWidth: 2, borderColor: ok ? C.ok : C.line, backgroundColor: ok ? C.ok : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
           {ok ? <Text style={{ color: '#fff', ...T9() }}>✓</Text> : null}
         </View>
         <View style={{ flex: 1 }}>
@@ -175,7 +175,7 @@ function GettingStarted() {
       <Progress value={(n / steps.length) * 100} height={8} />
       {steps.map(([icon, label, ok, act]) => (
         <Pressable key={label} onPress={ok ? undefined : act} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
-          <View style={{ width: 30, height: 30, borderRadius: R(10), backgroundColor: ok ? C.ok : C.priSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 30, height: 30, borderRadius: rad(10), backgroundColor: ok ? C.ok : C.priSoft, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: '#fff', ...T9() }}>{ok ? '✓' : ''}</Text>{!ok ? <Text style={{ position: 'absolute', fontSize: 15 }}>{icon}</Text> : null}
           </View>
           <Text style={{ flex: 1, color: ok ? C.muted : C.ink, fontWeight: ok ? '500' : '700', textDecorationLine: ok ? 'line-through' : 'none' }}>{label}</Text>
@@ -255,12 +255,12 @@ export function Session({ mode, mats, chId }) {
           <Text style={{ color: C.muted, fontSize: 13 }} numberOfLines={1}>{it.ch.titre}</Text>
         </View>
         <View style={{ paddingBottom: 14 }}>
-          {st.combo >= 2 && <Pop trigger={st.combo}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: st.combo >= 5 ? '#FF8A00' : C.warnSoft, borderRadius: R(99), paddingVertical: 2, paddingRight: 10, paddingLeft: 4 }}><FlameArt size={22 + Math.min(10, st.combo)} /><Text style={{ color: st.combo >= 5 ? '#fff' : C.warn, ...T9(), fontSize: 14 + Math.min(6, st.combo / 2) }}>x{st.combo}</Text></View></Pop>}
+          {st.combo >= 2 && <Pop trigger={st.combo}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: st.combo >= 5 ? '#FF8A00' : C.warnSoft, borderRadius: rad(99), paddingVertical: 2, paddingRight: 10, paddingLeft: 4 }}><FlameArt size={22 + Math.min(10, st.combo)} /><Text style={{ color: st.combo >= 5 ? '#fff' : C.warn, ...T9(), fontSize: 14 + Math.min(6, st.combo / 2) }}>x{st.combo}</Text></View></Pop>}
           <FloatUp trigger={st.pops} style={{ position: 'absolute', right: 0, top: -14 }}><Text style={{ color: '#F59E0B', ...T9(), fontSize: 16 }}>+{boostOn() ? 20 : 10} XP</Text></FloatUp>
         </View>
         <View style={{ marginRight: 8 }}><PixBurst trigger={st.pops} n={big ? 34 : 14} r={big ? 130 : 62} size={big ? 9 : 6} /><Avatar height={big ? 82 : 78} joy={st.pops} sad={st.miss} /></View>
       </View>
-      {big && <SpringIn key={'c' + st.combo} style={{ alignSelf: 'center', marginTop: -6, marginBottom: 8, backgroundColor: '#FF8A00', borderRadius: R(12), paddingVertical: 7, paddingHorizontal: 16 }}><Text style={{ color: '#fff', ...T9(), fontSize: 16 }}>{st.combo} d'affilée ! {st.combo >= 20 ? 'Incroyable.' : st.combo >= 10 ? 'Impressionnant.' : 'Continue.'}</Text></SpringIn>}
+      {big && <SpringIn key={'c' + st.combo} style={{ alignSelf: 'center', marginTop: -6, marginBottom: 8, backgroundColor: '#FF8A00', borderRadius: rad(12), paddingVertical: 7, paddingHorizontal: 16 }}><Text style={{ color: '#fff', ...T9(), fontSize: 16 }}>{st.combo} d'affilée ! {st.combo >= 20 ? 'Incroyable.' : st.combo >= 10 ? 'Impressionnant.' : 'Continue.'}</Text></SpringIn>}
       <FadeIn key={st.i}>
         <Card>
           <Item it={it}
@@ -307,7 +307,7 @@ export function Chapter({ id, tab, setTab }) {
       {!jobFor(ch.id) && <ReviewBanner ch={ch} />}
       <ClassNotes ch={ch} />
       {isArchived(ch) && (
-        <View style={{ backgroundColor: C.warnSoft, borderRadius: R(16), padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ backgroundColor: C.warnSoft, borderRadius: rad(16), padding: 12, marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Txt style={{ flex: 1 }}>🗄️ Archivé : n'apparaît plus dans tes sessions.</Txt>
           <Btn small label="Désarchiver" onPress={() => { ch.archived = false; commit(); reschedule(S); }} />
         </View>
@@ -335,7 +335,7 @@ export function Chapter({ id, tab, setTab }) {
       {!isArchived(ch) && <PlanCard ch={ch} />}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
         {tabs.map(([k, l]) => (
-          <Pressable key={k} onPress={() => setTab(k)} style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: R(99), backgroundColor: k === cur ? C.pri : C.card, borderWidth: k === cur ? 0 : 1, borderColor: C.line }}>
+          <Pressable key={k} onPress={() => setTab(k)} style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: rad(99), backgroundColor: k === cur ? C.pri : C.card, borderWidth: k === cur ? 0 : 1, borderColor: C.line }}>
             <Text style={{ color: k === cur ? '#fff' : C.ink, fontSize: 14, fontWeight: k === cur ? '800' : '600' }}>{l}</Text>
           </Pressable>
         ))}
@@ -350,9 +350,9 @@ export function Chapter({ id, tab, setTab }) {
 function Seg({ options, value, onChange }) {
   const { C } = useApp();
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: C.bg, borderRadius: R(14), padding: 4, gap: 4 }}>
+    <View style={{ flexDirection: 'row', backgroundColor: C.bg, borderRadius: rad(14), padding: 4, gap: 4 }}>
       {options.map(([v, l]) => (
-        <Pressable key={String(v)} onPress={() => onChange(v)} style={{ flex: 1, paddingVertical: 9, borderRadius: R(11), alignItems: 'center', backgroundColor: value === v ? C.card : 'transparent',
+        <Pressable key={String(v)} onPress={() => onChange(v)} style={{ flex: 1, paddingVertical: 9, borderRadius: rad(11), alignItems: 'center', backgroundColor: value === v ? C.card : 'transparent',
           shadowColor: '#000', shadowOpacity: value === v && !C.dark ? 0.08 : 0, shadowRadius: 4, elevation: value === v && !C.dark ? 1 : 0 }}>
           <Text style={{ color: value === v ? C.ink : C.muted, fontWeight: value === v ? '800' : '600', fontSize: 14 }}>{l}</Text>
         </Pressable>
@@ -405,12 +405,12 @@ export function Settings({ sec, back }) {
         <Input value={find} onChangeText={setFind} placeholder="Chercher un réglage" />
         <View style={{ height: 12 }} />
         {q ? (hits.length ? hits.map(([x, r]) => (
-          <Pressable key={x + r[0]} onPress={() => open(r[0])} style={{ backgroundColor: C.card, borderRadius: R(16), padding: 14, marginBottom: 8 }}>
+          <Pressable key={x + r[0]} onPress={() => open(r[0])} style={{ backgroundColor: C.card, borderRadius: rad(16), padding: 14, marginBottom: 8 }}>
             <Txt bold>{x}</Txt><Txt muted>{r[1]}</Txt>
           </Pressable>
         )) : <Txt muted>Aucun réglage ne correspond. Essaie « rappel » ou « clé ».</Txt>) : RUB.map((r) => (
-          <Pressable key={r[0]} onPress={() => open(r[0])} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.card, borderRadius: R(20), padding: 14, marginBottom: 10, borderWidth: C.shadow ? 0 : 1, borderColor: C.line, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-            <View style={{ width: 8, height: 44, borderRadius: R(4), backgroundColor: RCOL[r[0]] }} />
+          <Pressable key={r[0]} onPress={() => open(r[0])} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.card, borderRadius: rad(20), padding: 14, marginBottom: 10, borderWidth: C.shadow ? 0 : 1, borderColor: C.line, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            <View style={{ width: 8, height: 44, borderRadius: rad(4), backgroundColor: RCOL[r[0]] }} />
             <View style={{ flex: 1 }}><Text style={{ color: C.ink, fontWeight: '800', fontSize: 17 }}>{r[1]}</Text><Text style={{ color: C.muted, fontSize: 14, marginTop: 1 }}>{r[2]}</Text></View>
             <Text style={{ color: C.muted, fontSize: 22 }}>›</Text>
           </Pressable>
@@ -439,7 +439,7 @@ export function Settings({ sec, back }) {
             const on = (st.accent || 'indigo') === name;
             return (
               <Pressable key={name} onPress={() => set('accent', name)} accessibilityLabel={'Couleur ' + name}
-                style={{ width: 44, height: 44, borderRadius: R(22), backgroundColor: makeTheme(C.dark, name).pri, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 3 : 0, borderColor: C.ink }}>
+                style={{ width: 44, height: 44, borderRadius: rad(22), backgroundColor: makeTheme(C.dark, name).pri, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 3 : 0, borderColor: C.ink }}>
                 {on ? <Text style={{ color: '#fff', ...T9(), fontSize: 18 }}>✓</Text> : null}
               </Pressable>
             );
@@ -576,7 +576,7 @@ export function JobBanner({ chId }) {
         const wait = j.status === 'wait', err = j.status === 'error', prep = j.status === 'prep';
         const secs = wait ? Math.max(0, Math.round(((j.next || 0) - Date.now()) / 1000)) : 0;
         return (
-          <View key={j.id} style={{ backgroundColor: err ? C.badSoft : C.priSoft, borderRadius: R(16), padding: 12, marginBottom: 12 }}>
+          <View key={j.id} style={{ backgroundColor: err ? C.badSoft : C.priSoft, borderRadius: rad(16), padding: 12, marginBottom: 12 }}>
             <Row style={{ flexWrap: 'nowrap' }}>
               <Text style={{ fontSize: 20 }}>{err ? '⚠️' : wait ? '📡' : '⏳'}</Text>
               <View style={{ flex: 1 }}>
@@ -658,7 +658,7 @@ function AIKeys() {
       <Label>Ajouter une clé</Label>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {Object.entries(PROVIDERS).map(([id, x]) => (
-          <Pressable key={id} onPress={() => setP(id)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: R(999), borderWidth: 1.5, borderColor: p === id ? C.pri : C.line, backgroundColor: p === id ? C.priSoft : 'transparent' }}>
+          <Pressable key={id} onPress={() => setP(id)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: rad(999), borderWidth: 1.5, borderColor: p === id ? C.pri : C.line, backgroundColor: p === id ? C.priSoft : 'transparent' }}>
             <Text style={{ color: C.ink, fontWeight: p === id ? '800' : '600', fontSize: 13 }}>{x.icon} {x.name.split(' (')[0]}</Text>
           </Pressable>
         ))}

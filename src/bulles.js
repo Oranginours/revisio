@@ -64,7 +64,7 @@ export function BubbleHost({ hold, bottom }) {
   return (
     <Animated.View pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12, bottom, flexDirection: 'row', alignItems: 'flex-end', zIndex: 40, opacity: out.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateY: out.interpolate({ inputRange: [0, 1], outputRange: [0, 60] }) }] }}>
       <Animated.View style={{ transform: [{ translateY: who.interpolate({ inputRange: [0, 1], outputRange: [130, 0] }) }, { rotate: who.interpolate({ inputRange: [0, 1], outputRange: ['-16deg', '0deg'] }) }] }}>
-        <Pressable onPress={open}><AvatarPic cut="tete" height={64} mood={joy ? 'joie' : ''} /></Pressable>
+        <Pressable onPress={open} style={{ width: 66, height: 66, borderRadius: rad(20), overflow: 'hidden', backgroundColor: C.pri, alignItems: 'center', justifyContent: 'flex-end', borderWidth: 2, borderBottomWidth: C.px ? 5 : 2, borderColor: C.px ? C.edge : C.card }}><AvatarPic cut="tete" height={56} mood={joy ? 'joie' : ''} /></Pressable>
       </Animated.View>
       <Animated.View style={{ flex: 1, marginLeft: 12, marginBottom: 6, opacity: say.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateX: say.interpolate({ inputRange: [0, 1], outputRange: [-70, 0] }) }, { scale: say.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }}>
         {/* pointe de la bulle */}

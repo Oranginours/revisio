@@ -79,11 +79,11 @@ export function Coin({ size = 60, label = 'x2', color = '#FBBF24', rim = '#D9770
 // ⭐ Étoile à 8 branches (niveau)
 export function StarBurst({ size = 60, label, color = '#A78BFA', dark = '#6D28D9' }) {
   const s = size * 0.72;
-  const sq = (r) => <View style={{ position: 'absolute', width: s, height: s, borderRadius: s * 0.16, backgroundColor: color, borderWidth: size * 0.035, borderColor: dark, transform: [{ rotate: r }] }} />;
+  const sq = (r) => <View style={{ position: 'absolute', width: s, height: s, borderRadius: s * 0.06, backgroundColor: color, borderWidth: size * 0.035, borderColor: dark, transform: [{ rotate: r }] }} />;
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       {sq('0deg')}{sq('45deg')}
-      <View style={{ width: s * 0.82, height: s * 0.82, borderRadius: s, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: s * 0.74, height: s * 0.74, borderRadius: s, backgroundColor: color, borderWidth: size * 0.025, borderColor: '#ffffff55', alignItems: 'center', justifyContent: 'center' }}>
         {label != null && <Text style={{ color: '#fff', fontWeight: '900', fontSize: size * 0.32 }}>{label}</Text>}
       </View>
     </View>
@@ -114,9 +114,9 @@ export function ChestArt({ size = 160, lid, glow }) {
   const band = '#F5B83D', bandDark = '#B7791F';
   const lidStyle = lid ? {
     transform: [
-      { translateY: lid.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.55] }) },
-      { translateX: lid.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.18] }) },
-      { rotate: lid.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-28deg'] }) },
+      { translateY: lid.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.3] }) },
+      { translateX: lid.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.62] }) },
+      { rotate: lid.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-62deg'] }) },
     ],
   } : null;
   return (
@@ -129,6 +129,7 @@ export function ChestArt({ size = 160, lid, glow }) {
         <View style={{ position: 'absolute', right: w * 0.1, top: 0, bottom: 0, width: w * 0.1, backgroundColor: band, borderLeftWidth: 2, borderRightWidth: 2, borderColor: bandDark }} />
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: h * 0.14, backgroundColor: band, borderBottomWidth: 2, borderColor: bandDark }} />
       </View>
+      {lid && <Animated.View pointerEvents="none" style={{ position: 'absolute', bottom: h - size * 0.1, width: w * 0.86, height: size * 0.2, borderRadius: size, backgroundColor: '#FFF3B0', opacity: lid.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 0.9] }), transform: [{ scaleY: lid.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) }] }} />}
       {/* serrure */}
       <View style={{ position: 'absolute', bottom: h - size * 0.13, width: size * 0.2, height: size * 0.22, backgroundColor: '#FCD34D', borderRadius: size * 0.04, borderWidth: 2, borderColor: bandDark, alignItems: 'center', paddingTop: size * 0.045 }}>
         <View style={{ width: size * 0.06, height: size * 0.06, borderRadius: size, backgroundColor: '#3F2207' }} />
@@ -322,13 +323,6 @@ export function ChestOpening({ visible, onOpen, onClose }) {
         <View style={{ alignItems: 'center', justifyContent: 'center', width: SW, height: size * 2.6 }}>
           {stage === 'open' && <Rays size={size * 3.2} color={RAY[kind]} opacity={0.35} />}
           {stage !== 'open' && <Glow size={size * 1.6} color="#FDE68A" />}
-          {/* objet gagné */}
-          {stage === 'open' && (
-            <Animated.View style={{ position: 'absolute', alignItems: 'center', opacity: item, transform: [{ translateY: item.interpolate({ inputRange: [0, 1], outputRange: [size * 0.3, -size * 0.75] }) }, { scale: item.interpolate({ inputRange: [0, 1], outputRange: [0.1, 1] }) }] }}>
-              <Sparkles size={size * 1.4} />
-              {REWARD_ART[kind](size * 0.62)}
-            </Animated.View>
-          )}
           {/* coffre */}
           <Pressable onPress={tap}>
             <Animated.View style={{ marginTop: size * 0.5, transform: [
@@ -339,6 +333,13 @@ export function ChestOpening({ visible, onOpen, onClose }) {
               <ChestArt size={size} lid={lid} />
             </Animated.View>
           </Pressable>
+          {/* objet gagné */}
+          {stage === 'open' && (
+            <Animated.View style={{ position: 'absolute', alignItems: 'center', opacity: item, transform: [{ translateY: item.interpolate({ inputRange: [0, 1], outputRange: [size * 0.45, -size * 0.55] }) }, { scale: item.interpolate({ inputRange: [0, 1], outputRange: [0.1, 1] }) }] }}>
+              <Sparkles size={size * 1.4} />
+              {REWARD_ART[kind](size * 0.62)}
+            </Animated.View>
+          )}
         </View>
 
         {stage === 'open' && res ? (

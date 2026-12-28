@@ -11,7 +11,7 @@ const ND = Platform.OS !== 'web';
 const pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
 
 /* ---------- 🔥 « Série prolongée » ---------- */
-function StreakCelebration({ n, onNext }) {
+function StreakCelebration({ n, r, onNext }) {
   const { C } = useApp();
   const flip = useRef(new Animated.Value(0)).current;
   const dot = useRef(new Animated.Value(0)).current;
@@ -39,6 +39,11 @@ function StreakCelebration({ n, onNext }) {
         </Animated.View>
       </View>
       <Text style={{ color: '#fff', fontSize: 24, fontWeight: '900' }}>{n > 1 ? 'jours de suite !' : 'jour de série !'}</Text>
+      {r && r.milestone && (
+        <SpringIn delay={1600} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.15)', borderRadius: 99, paddingVertical: 6, paddingHorizontal: 14, marginTop: 10 }}>
+          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 15 }}>Palier atteint : +{r.gems}</Text><Gem size={22} shine={false} />{r.gel && <><Text style={{ color: '#fff', fontWeight: '900' }}>+1</Text><IceArt size={22} /></>}
+        </SpringIn>
+      )}
       <Text style={{ color: '#FFF4E0', fontSize: 15, fontWeight: '700', marginTop: 4, textAlign: 'center' }}>{n === 1 ? 'Une nouvelle série commence. Reviens demain !' : 'Objectif du jour atteint. À demain pour continuer !'}</Text>
       <View style={{ flexDirection: 'row', gap: 6, marginTop: 20, alignSelf: 'stretch' }}>
         {week.map((d) => {
@@ -111,7 +116,7 @@ function Summary({ st, xpGain, rewards, onHome }) {
       <View style={{ position: 'absolute', bottom: -100, right: -80, width: 260, height: 260, borderRadius: 260, backgroundColor: '#7C3AED', opacity: 0.5 }} />
       <View style={{ alignItems: 'center' }}>
         <SpringIn from={0}>
-          <StarBurst size={86} label={p >= 90 ? '★' : p >= 70 ? '✓' : '+'} color={p >= 70 ? '#FBBF24' : '#A78BFA'} dark={p >= 70 ? '#B45309' : '#6D28D9'} />
+          <StarBurst size={86} label={p >= 90 ? '★' : '✓'} color={p >= 70 ? '#FBBF24' : '#A78BFA'} dark={p >= 70 ? '#B45309' : '#6D28D9'} />
         </SpringIn>
         <SpringIn delay={150}><Text style={{ color: '#fff', fontSize: 30, fontWeight: '900', marginTop: 8 }}>{msg}</Text></SpringIn>
       </View>
@@ -170,6 +175,6 @@ function Summary({ st, xpGain, rewards, onHome }) {
 export function SessionEnd({ st, xpGain, rewards, onHome }) {
   const streakR = rewards.find((r) => r.type === 'streak');
   const [step, setStep] = useState(streakR ? 'streak' : 'sum');
-  if (step === 'streak') return <StreakCelebration n={streakR.n} onNext={() => setStep('sum')} />;
+  if (step === 'streak') return <StreakCelebration n={streakR.n} r={streakR} onNext={() => setStep('sum')} />;
   return <Summary st={st} xpGain={xpGain} rewards={rewards} onHome={onHome} />;
 }

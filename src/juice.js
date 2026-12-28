@@ -4,7 +4,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Px } from './avatar';
 import { ItemArt } from './item-art';
-import { View, Text, Animated, Easing, Pressable, Modal, Platform, Dimensions } from 'react-native';
+import { View, Text, Animated, Easing, Pressable, Modal, Platform, Dimensions, Vibration } from 'react-native';
+import { S } from './store';
 
 const ND = Platform.OS !== 'web';
 const { width: SW, height: SH } = Dimensions.get('window');
@@ -42,6 +43,44 @@ export function ChestArt({ size = 160, lid }) {
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, st]}><Px name="lid" size={size} /></Animated.View>
     </View>
   );
+}
+
+// 📳 Petite vibration (réglable dans Réglages > Révision)
+export function buzz(p = 12) { if (Platform.OS === 'android' && S.settings.vib !== false) { try { Vibration.vibrate(p); } catch (e) {} } }
+
+// 💥 Éclats de pixels qui jaillissent puis retombent, à chaque changement de « trigger »
+const BURST = ['#FFD25A', '#F78FAB', '#6FE3F2', '#7BE08A', '#FFFFFF', '#A970F0'];
+export function PixBurst({ trigger, n = 18, r = 90, size = 8, colors = BURST }) {
+  const v = useRef(new Animated.Value(1)).current;
+  const [bits, setBits] = useState([]);
+  useEffect(() => {
+    if (!trigger) return;
+    setBits([...Array(n)].map((_, i) => { const a = (i / n) * Math.PI * 2 + Math.random() * 0.5, d = r * (0.5 + Math.random() * 0.6); return { x: Math.cos(a) * d, y: Math.sin(a) * d - r * 0.35, s: size * (0.6 + Math.random() * 0.8), c: colors[i % colors.length] }; }));
+    v.setValue(0); Animated.timing(v, { toValue: 1, duration: 850, easing: Easing.out(Easing.quad), useNativeDriver: ND }).start();
+  }, [trigger]);
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '50%', width: 0, height: 0 }}>
+      {bits.map((b, i) => <Animated.View key={i} style={{ position: 'absolute', width: b.s, height: b.s, marginLeft: -b.s / 2, backgroundColor: b.c, opacity: v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }), transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [0, b.x] }) }, { translateY: v.interpolate({ inputRange: [0, 0.55, 1], outputRange: [0, b.y, b.y + r * 0.55] }) }] }} />)}
+    </View>
+  );
+}
+
+// Bulle de dialogue au-dessus du personnage
+export function Bubble({ text, style }) {
+  if (!text) return null;
+  return (
+    <SpringIn key={text} from={0.5} style={[{ position: 'absolute', zIndex: 5, maxWidth: 190 }, style]}>
+      <View style={{ backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: '#1A1630', paddingVertical: 7, paddingHorizontal: 11 }}><Text style={{ color: '#1A1630', fontWeight: '800', fontSize: 13.5, lineHeight: 18 }}>{text}</Text></View>
+      <View style={{ width: 9, height: 9, backgroundColor: '#1A1630', marginLeft: 16 }} /><View style={{ width: 5, height: 5, backgroundColor: '#1A1630', marginLeft: 13 }} />
+    </SpringIn>
+  );
+}
+
+// Compteur qui sursaute quand sa valeur change
+export function Bump({ value, children }) {
+  const v = useRef(new Animated.Value(1)).current, first = useRef(true);
+  useEffect(() => { if (first.current) { first.current = false; return; } v.setValue(1.35); Animated.spring(v, { toValue: 1, friction: 4, tension: 120, useNativeDriver: ND }).start(); }, [value]);
+  return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
 }
 
 /* =================== effets =================== */
@@ -194,7 +233,7 @@ export function ChestOpening({ visible, onOpen, onClose, title = 'COFFRE DU JOUR
   }, [visible]);
   const tap = () => {
     if (stage !== 'idle') return;
-    setStage('shake');
+    setStage('shake'); buzz([0, 25, 160, 30, 160, 40, 120, 60]);
     const wig = (a, d) => Animated.timing(shake, { toValue: a, duration: d, useNativeDriver: ND });
     Animated.parallel([
       Animated.sequence([wig(1, 60), wig(-1, 60), wig(1, 60), wig(0, 60), Animated.delay(120), wig(1.6, 50), wig(-1.6, 50), wig(1.6, 50), wig(-1.6, 50), wig(0, 50), Animated.delay(90), wig(2.4, 40), wig(-2.4, 40), wig(2.4, 40), wig(-2.4, 40), wig(2.4, 40), wig(0, 40)]),
@@ -202,7 +241,7 @@ export function ChestOpening({ visible, onOpen, onClose, title = 'COFFRE DU JOUR
     ]).start(() => {
       const r = onOpen();
       setRes(r || { kind: 'gems', n: 0, txt: 'Déjà ouvert', sub: '' });
-      setStage('open');
+      setStage('open'); buzz(70);
       Animated.sequence([Animated.timing(flash, { toValue: 1, duration: 90, useNativeDriver: ND }), Animated.timing(flash, { toValue: 0, duration: 450, useNativeDriver: ND })]).start();
       Animated.spring(lid, { toValue: 1, friction: 4, tension: 60, useNativeDriver: ND }).start();
       Animated.sequence([Animated.delay(120), Animated.spring(item, { toValue: 1, friction: 4, tension: 50, useNativeDriver: ND })]).start();

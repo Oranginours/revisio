@@ -8,6 +8,18 @@ import { flag } from './progress';
 // La plus récente en premier. Ajouter une entrée ici à chaque mise à jour.
 export const VERSIONS = [
   {
+    v: '4.1', date: '28 décembre 2026', titre: 'Grande garde-robe',
+    items: [
+      ['🎩', 'Une soixantaine de nouveaux objets : chapeaux, lunettes, cape, ailes, guitare, chaussures, objets à tenir en main…'],
+      ['🐶', '7 nouveaux compagnons : canard, lapin, chien, pingouin, robot, fantôme et dragon.'],
+      ['🎨', 'Choisis la couleur du chapeau, du bas et de l\'accessoire, mais aussi celle de la flamme, des gemmes et du coffre.'],
+      ['🏞️', 'Des décors en pixels derrière ton personnage : chambre, forêt, plage, montagne, bibliothèque, arcade, espace.'],
+      ['💥', 'Ton personnage t\'accompagne pendant les sessions : il saute quand c\'est juste et réagit quand c\'est raté.'],
+      ['💬', 'Touche ton personnage sur l\'accueil : il te dit où tu en es.'],
+      ['📳', 'Petites vibrations, à couper dans Réglages, Révision.'],
+    ],
+  },
+  {
     v: '4.0', date: '28 décembre 2026', titre: 'Ton personnage',
     items: [
       ['🧍', 'Crée ton personnage en pixels dans le nouvel onglet Perso : coiffure, peau, vêtements, lunettes, accessoires et même un compagnon.'],

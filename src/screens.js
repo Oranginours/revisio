@@ -18,7 +18,8 @@ import { Hero } from './hero';
 import { HomeQuests } from './quetes';
 import { setInSession, takeRewards } from './rewards';
 import { SessionEnd } from './session-end';
-import { FlameArt, FloatUp } from './juice';
+import { FlameArt, FloatUp, PixBurst, SpringIn, buzz } from './juice';
+import { Avatar } from './avatar';
 import { MatiereForm, ChapitreForm, AddNotesForm, ChSettings, loadExamples } from './forms';
 import { ImportForm, ShareChoice, exportBackup, importBackup } from './share';
 import { DsDetected, QrLogin, logoutPronote, firstName, NextLesson } from './school';
@@ -221,7 +222,7 @@ export function Session({ mode, mats, chId }) {
   const [st, setSt] = useState(() => {
     const chs = mode === 'chapitre' ? [S.chs[chId]].filter(Boolean) : activeChs().filter((c) => !mats || !mats.length || mats.includes(c.matiereId));
     const list = mode === 'chapitre' ? (buildSession(chs, S.settings.goal || 15).length ? buildSession(chs, S.settings.goal || 15) : randomItems(chs, S.settings.goal || 15)) : mode === 'mini' ? (buildSession(chs, 5).length >= 5 ? buildSession(chs, 5).slice(0, 5) : randomItems(chs, 5)) : mode === 'rapide' ? randomItems(chs, 20) : mode === 'erreurs' ? errorItems(chs).slice(0, 20) : buildSession(chs, S.settings.goal);
-    return { list, i: 0, ok: 0, again: {}, combo: 0, best: 0, wasDone: doneToday(), xp0: S.profil.xp || 0, pops: 0 };
+    return { list, i: 0, ok: 0, again: {}, combo: 0, best: 0, wasDone: doneToday(), xp0: S.profil.xp || 0, pops: 0, miss: 0 };
   });
   const [ended, setEnded] = useState(false);
   const rw = React.useRef(null);
@@ -239,6 +240,7 @@ export function Session({ mode, mats, chId }) {
     return <SessionEnd st={st} xpGain={Math.max(0, (S.profil.xp || 0) - st.xp0)} rewards={rw.current} onHome={() => go({ name: 'home' })} />;
   }
   const it = st.list[st.i]; const m = matOf(it.ch);
+  const big = st.combo >= 5 && st.combo % 5 === 0;
   const next = () => { if (st.i + 1 >= st.list.length) finish(); else setSt({ ...st, i: st.i + 1 }); };
   return (
     <View>
@@ -246,20 +248,24 @@ export function Session({ mode, mats, chId }) {
         <View style={{ flex: 1 }}><Progress value={(st.i / st.list.length) * 100} height={12} /></View>
         <Text style={{ color: C.muted, fontWeight: '800' }}>{st.i + 1}/{st.list.length}</Text>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <Chip color={m.couleur}>{m.nom}</Chip>
-        <Text style={{ flex: 1, color: C.muted, fontSize: 13 }} numberOfLines={1}>{it.ch.titre}</Text>
-        <View>
-          {st.combo >= 2 && <Pop trigger={st.combo}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: st.combo >= 5 ? '#FF8A00' : C.warnSoft, borderRadius: 99, paddingVertical: 2, paddingRight: 10, paddingLeft: 4 }}><FlameArt size={22} /><Text style={{ color: st.combo >= 5 ? '#fff' : C.warn, fontWeight: '900' }}>x{st.combo}</Text></View></Pop>}
-          <FloatUp trigger={st.pops} style={{ position: 'absolute', right: 0, top: -6 }}><Text style={{ color: '#F59E0B', fontWeight: '900', fontSize: 15 }}>+{boostOn() ? 20 : 10} XP</Text></FloatUp>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, minHeight: 82 }}>
+        <View style={{ flex: 1, paddingBottom: 10, gap: 6, alignItems: 'flex-start' }}>
+          <Chip color={m.couleur}>{m.nom}</Chip>
+          <Text style={{ color: C.muted, fontSize: 13 }} numberOfLines={1}>{it.ch.titre}</Text>
         </View>
+        <View style={{ paddingBottom: 14 }}>
+          {st.combo >= 2 && <Pop trigger={st.combo}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: st.combo >= 5 ? '#FF8A00' : C.warnSoft, borderRadius: 99, paddingVertical: 2, paddingRight: 10, paddingLeft: 4 }}><FlameArt size={22 + Math.min(10, st.combo)} /><Text style={{ color: st.combo >= 5 ? '#fff' : C.warn, fontWeight: '900', fontSize: 14 + Math.min(6, st.combo / 2) }}>x{st.combo}</Text></View></Pop>}
+          <FloatUp trigger={st.pops} style={{ position: 'absolute', right: 0, top: -14 }}><Text style={{ color: '#F59E0B', fontWeight: '900', fontSize: 16 }}>+{boostOn() ? 20 : 10} XP</Text></FloatUp>
+        </View>
+        <View style={{ marginRight: 8 }}><PixBurst trigger={st.pops} n={big ? 34 : 14} r={big ? 130 : 62} size={big ? 9 : 6} /><Avatar height={big ? 82 : 78} joy={st.pops} sad={st.miss} /></View>
       </View>
+      {big && <SpringIn key={'c' + st.combo} style={{ alignSelf: 'center', marginTop: -6, marginBottom: 8, backgroundColor: '#FF8A00', borderRadius: 12, paddingVertical: 7, paddingHorizontal: 16 }}><Text style={{ color: '#fff', fontWeight: '900', fontSize: 16 }}>{st.combo} d'affilée ! {st.combo >= 20 ? 'Incroyable.' : st.combo >= 10 ? 'Impressionnant.' : 'Continue.'}</Text></SpringIn>}
       <FadeIn key={st.i}>
         <Card>
           <Item it={it}
             onGrade={(ok, half) => {
               grade(it.ch, it.id, ok, half); commit();
-              if (ok) { st.ok++; st.combo++; st.pops++; st.best = Math.max(st.best, st.combo); } else { st.combo = 0; if (!st.again[it.id]) { st.again[it.id] = 1; st.list.push(it); } }
+              if (ok) { st.ok++; st.combo++; st.pops++; st.best = Math.max(st.best, st.combo); buzz(st.combo % 5 === 0 ? [0, 20, 60, 35] : 14); } else { st.combo = 0; st.miss++; buzz([0, 35, 70, 35]); if (!st.again[it.id]) { st.again[it.id] = 1; st.list.push(it); } }
               setSt({ ...st });
             }}
             onNext={next}
@@ -357,7 +363,7 @@ function Seg({ options, value, onChange }) {
 export const RUB = [
   ['profil', 'Profil et apparence', 'Prénom, thème clair ou sombre, couleur, sac', ['Ton prénom', 'Thème clair ou sombre', 'Couleur de l\'appli', 'Mes classeurs et cahiers', 'Personnage']],
   ['ecole', 'École', isWeb ? 'Classe' : 'Pronote, ENT, classe, bus et réveil', isWeb ? ['Ma classe'] : ['Connexion à Pronote', 'ENT', 'Ma classe', 'Bus', 'Réveil', 'Trajet']],
-  ['revision', 'Révision', 'Questions par jour, type de réponses', ['Questions par jour', 'Réponses écrites ou à choix', 'Nouvelles questions chaque jour']],
+  ['revision', 'Révision', 'Questions par jour, type de réponses', ['Questions par jour', 'Réponses écrites ou à choix', 'Nouvelles questions chaque jour', ...(isWeb ? [] : ['Vibrations'])]],
   ...(isWeb ? [] : [['rappels', 'Rappels', 'Heure, série en danger', ['Rappel de réviser', 'Heure du rappel', 'Rappel de 21 h 30', 'Tester une notification']]]),
   ['ia', 'Intelligence artificielle', 'Clés, modèle, vérification', ['Mes clés IA', 'Clé Gemini', 'Modèle utilisé', 'Vérification des questions', 'Qualité']],
   ['donnees', 'Sauvegarde et appli', 'Copie de tes données, mises à jour', ['Sauvegarder', 'Restaurer', 'Rechercher une mise à jour', 'Nouveautés', 'Chapitres d\'exemple']],
@@ -475,6 +481,12 @@ export function Settings({ sec, back }) {
         <Seg options={[[10, '10'], [15, '15'], [20, '20'], [30, '30']]} value={st.goal || 15} onChange={(v) => { set('goal', v); toast(`Objectif : ${v} questions par jour 🎯`); }} />
         <Txt muted style={{ marginTop: 8 }}>Questions dans ta session du jour (+5 quand un DS est dans 3 jours ou moins).</Txt>
       </Card>
+      {!isWeb && <Card>
+        <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+          <Txt style={{ flex: 1 }}>Vibrations pendant les révisions</Txt>
+          <Switch value={st.vib !== false} onValueChange={(v) => { set('vib', v); if (v) buzz(30); }} trackColor={{ true: C.pri }} />
+        </Row>
+      </Card>}
       <Card><AnswerSettings /></Card>
       <Card>
         <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap', marginTop: 0 }}>

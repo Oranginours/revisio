@@ -1,19 +1,22 @@
 // 🧍 Affichage du personnage et des objets en pixels.
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Image, Animated } from 'react-native';
-import { avatar, head, body, legs, petOnly, sprite, toPng } from './pixel';
+import { avatar, head, body, legs, hand, petOnly, sprite, scene, toPng, varOf } from './pixel';
 import { S } from './store';
 
-export const DEF = { base: 'court', hair: 'brun', peau: 'c', haut: 'hoodie', teinte: 'ambre', bas: 'jean', tete: '', yeux: '', cou: '', pet: '' };
+export const DEF = { base: 'court', hair: 'brun', peau: 'c', haut: 'hoodie', teinte: 'ambre', bas: 'jean', basc: '', pied: 'baskets', tete: '', tetec: '', yeux: '', cou: '', couc: '', main: '', pet: '' };
+const KEYS = Object.keys(DEF);
 export const myAvatar = () => ({ ...DEF, ...(S.profil.av || {}) });
 
 const mem = {};
-const img = (key, f) => { if (!mem[key]) { const g = f(); mem[key] = { uri: toPng(g, 8), r: g.w / g.h }; } return mem[key]; };
-const of = (cfg, mood, cut) => img(JSON.stringify([cfg, mood, cut]), () => { const g = avatar(cfg, mood); return cut === 'tete' ? head(g) : cut === 'corps' ? body(g) : cut === 'jambes' ? legs(g) : cut === 'pet' ? petOnly(g) : g; });
+const img = (key, f, k = 8) => { if (!mem[key]) { const g = f(); mem[key] = { uri: toPng(g, k), r: g.w / g.h }; } return mem[key]; };
+const of = (cfg, mood, cut) => img([...KEYS.map((k) => cfg[k] || ''), mood, cut].join('|'), () => { const g = avatar(cfg, mood); return cut === 'tete' ? head(g) : cut === 'corps' ? body(g) : cut === 'jambes' ? legs(g) : cut === 'main' ? hand(g) : cut === 'pet' ? petOnly(g) : g; });
 
 // Objet en pixels (flamme, gemme…). tint : couleur unique, pour les icônes.
-export function Px({ name, size = 24, tint, style }) {
-  const g = img('sp-' + name, () => sprite(name));
+// v : couleur imposée ; sinon celle choisie dans Perso (flamme, gemmes, coffre)
+export function Px({ name, size = 24, tint, style, v }) {
+  const vk = varOf(name), va = v !== undefined ? v : vk ? (S.profil.av || {})[vk] || '' : '';
+  const g = img('sp-' + name + va, () => sprite(name, va));
   const w = g.r >= 1 ? size : size * g.r;
   return <Image source={{ uri: g.uri }} fadeDuration={0} resizeMode="contain" style={[{ width: w, height: w / g.r }, tint && { tintColor: tint }, style]} />;
 }
@@ -24,14 +27,22 @@ export function AvatarPic({ cfg, height = 100, mood = '', cut = '', style }) {
   return <Image source={{ uri: g.uri }} fadeDuration={0} resizeMode="contain" style={[{ height, width: height * g.r }, style]} />;
 }
 
+// Décor en pixels derrière le personnage (remplit son parent, calé en bas)
+export function Decor({ k, style }) {
+  const [box, setBox] = useState(null);
+  if (!k) return null;
+  const g = img('dc-' + k, () => scene(k), 5), w = box ? Math.max(box.width, box.height * 1.5) : 0;
+  return <View pointerEvents="none" onLayout={(e) => setBox(e.nativeEvent.layout)} style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden' }, style]}>{box && <Image source={{ uri: g.uri }} fadeDuration={0} style={{ position: 'absolute', bottom: 0, left: (box.width - w) / 2, width: w, height: w / 1.5 }} />}</View>;
+}
+
 // Personnage vivant : respire, cligne des yeux, saute de joie quand « joy » change
-export function Avatar({ cfg, height = 220, joy = 0, style }) {
+export function Avatar({ cfg, height = 220, joy = 0, sad = 0, style }) {
   const c = cfg || myAvatar(), px = height / 51;
   const [m, setM] = useState('');
   const [up, setUp] = useState(false);
   const hop = useRef(new Animated.Value(0)).current;
   useEffect(() => { const t = setInterval(() => setUp((x) => !x), 750); return () => clearInterval(t); }, []);
-  useEffect(() => { let a, b; const go = () => { a = setTimeout(() => { setM((x) => (x === 'joie' ? x : 'clin')); b = setTimeout(() => { setM((x) => (x === 'clin' ? '' : x)); go(); }, 140); }, 2600 + Math.random() * 2600); }; go(); return () => { clearTimeout(a); clearTimeout(b); }; }, []);
+  useEffect(() => { let a, b; const go = () => { a = setTimeout(() => { setM((x) => (x ? x : 'clin')); b = setTimeout(() => { setM((x) => (x === 'clin' ? '' : x)); go(); }, 140); }, 2600 + Math.random() * 2600); }; go(); return () => { clearTimeout(a); clearTimeout(b); }; }, []);
   useEffect(() => {
     if (!joy) return undefined;
     setM('joie'); hop.setValue(0);
@@ -39,10 +50,18 @@ export function Avatar({ cfg, height = 220, joy = 0, style }) {
     Animated.sequence([...one, ...one, ...one]).start();
     const t = setTimeout(() => setM(''), 1900); return () => clearTimeout(t);
   }, [joy]);
+  // raté : tête triste et petite secousse
+  const sh = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!sad) return undefined;
+    setM('triste'); sh.setValue(0);
+    Animated.sequence([1, -1, 1, 0].map((v) => Animated.timing(sh, { toValue: v, duration: 65, useNativeDriver: false }))).start();
+    const t = setTimeout(() => setM(''), 1500); return () => clearTimeout(t);
+  }, [sad]);
   const g = of(c, '', '');
   return (
-    <Animated.View style={[{ height, width: height * g.r, transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -height * 0.13] }) }] }, style]}>
-      {['', 'clin', 'joie'].map((k) => <Image key={k} source={{ uri: of(c, k, '').uri }} fadeDuration={0} resizeMode="contain" style={{ position: 'absolute', left: 0, top: up && m !== 'joie' ? px : 0, width: height * g.r, height: up && m !== 'joie' ? height - px : height, opacity: m === k ? 1 : 0 }} />)}
+    <Animated.View style={[{ height, width: height * g.r, transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -height * 0.13] }) }, { translateX: sh.interpolate({ inputRange: [-1, 1], outputRange: [-height * 0.03, height * 0.03] }) }] }, style]}>
+      {['', 'clin', 'joie', ...(sad ? ['triste'] : [])].map((k) => <Image key={k} source={{ uri: of(c, k, '').uri }} fadeDuration={0} resizeMode="contain" style={{ position: 'absolute', left: 0, top: up && m !== 'joie' ? px : 0, width: height * g.r, height: up && m !== 'joie' ? height - px : height, opacity: m === k ? 1 : 0 }} />)}
     </Animated.View>
   );
 }

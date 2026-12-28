@@ -24,20 +24,44 @@ export const COND = {
   examen16: ['Obtiens 16/20 à un examen blanc', bestExam, 16],
   redac5: ['Fais corriger 5 rédactions', works, 5],
   semaine: ['Ouvre un coffre de la semaine', () => cnt('wchests'), 1],
+  serie7: ['Garde ta série 7 jours', streak, 7],
+  sess10: ['Termine 10 sessions', () => (P().stats || {}).sessions || 0, 10],
+  parfait3: ['Termine 3 sessions sans erreur', () => (P().life || {}).parfait || 0, 3],
+  quetes50: ['Réussis 50 quêtes', () => cnt('quests'), 50],
+  maths100: ['Réussis 100 exercices de maths', () => Math.max((P().maths || {}).good || 0, (P().life || {}).maths || 0), 100],
+  eclair20: ['Fais 20 au défi 60 secondes', () => (P().best || {}).eclair || 0, 20],
+  coffres10: ['Ouvre 10 coffres', () => cnt('chests') + cnt('wchests'), 10],
+  ecrit50: ['Réussis 50 réponses écrites', () => Math.max(cnt('ok_d'), (P().life || {}).ecrit || 0), 50],
+  niv10: ['Atteins le niveau 10', () => Math.floor(Math.sqrt((P().xp || 0) / 50)) + 1, 10],
   rep1000: ['Donne 1 000 bonnes réponses', () => (P().stats || {}).c || 0, 1000],
 };
+const TINTS = { '': ["D'origine", 0], ambre: ['Ambre', 0], bleu: ['Bleu', 0], vert: ['Vert', 0], rouge: ['Rouge', 0], violet: ['Violet', 30], nuit: ['Nuit', 30], creme: ['Crème', 30] };
 export const SLOTS = [
   ['base', 'Coiffure', { court: ['Court', 0], degrade: ['Dégradé', 0], boucle: ['Bouclé', 0], long: ['Long', 0], tresses: ['Tresses', 0], chignon: ['Chignon', 0] }],
   ['hair', 'Cheveux', { noir: ['Noir', 0], brun: ['Brun', 0], chatain: ['Châtain', 0], blond: ['Blond', 0], roux: ['Roux', 0], bleu: ['Bleu', 40], rose: ['Rose', 40] }],
   ['peau', 'Peau', { a: ['Teinte 1', 0], b: ['Teinte 2', 0], c: ['Teinte 3', 0], d: ['Teinte 4', 0], e: ['Teinte 5', 0], f: ['Teinte 6', 0] }],
-  ['haut', 'Haut', { hoodie: ['Sweat', 0], tshirt: ['T-shirt', 0], varsity: ['Veste universitaire', 120], doudoune: ['Doudoune', 180], long: ['Manteau long', 'quetes20'], costume: ['Costume', 'examen16'] }],
-  ['teinte', 'Couleur', { ambre: ['Ambre', 0], bleu: ['Bleu', 0], vert: ['Vert', 0], rouge: ['Rouge', 0], violet: ['Violet', 40], nuit: ['Nuit', 40], creme: ['Crème', 40] }],
-  ['bas', 'Bas', { jean: ['Jean', 0], jogging: ['Jogging', 0], cargo: ['Cargo', 60], clair: ['Pantalon clair', 60] }],
-  ['tete', 'Tête', { '': ['Rien', 0], bonnet: ['Bonnet', 60], capuche: ['Capuche', 70], casque: ['Casque audio', 80], casquette: ['Casquette', 'coffre'], beret: ['Béret', 'redac5'], couronne: ['Couronne', 'serie30'] }],
-  ['yeux', 'Lunettes', { '': ['Rien', 0], rondes: ['Lunettes rondes', 50], carrees: ['Lunettes carrées', 50], noires: ['Lunettes noires', 'coffre'] }],
-  ['cou', 'Accessoire', { '': ['Rien', 0], echarpe: ['Écharpe', 70], sac: ['Sac à dos', 90], medaille: ['Médaille', 'semaine'] }],
-  ['pet', 'Compagnon', { '': ['Aucun', 0], chat: ['Chat', 250], renard: ['Renard', 'serie21'], hibou: ['Hibou', 'rep1000'] }],
+  ['haut', 'Haut', { hoodie: ['Sweat', 0], tshirt: ['T-shirt', 0], mariniere: ['Marinière', 60], maillot: ['Maillot', 90], salopette: ['Salopette', 100], varsity: ['Veste universitaire', 120], cuir: ['Veste en cuir', 150], doudoune: ['Doudoune', 180], long: ['Manteau long', 'quetes20'], costume: ['Costume', 'examen16'] }],
+  ['teinte', 'Couleur du haut', { ambre: ['Ambre', 0], bleu: ['Bleu', 0], vert: ['Vert', 0], rouge: ['Rouge', 0], violet: ['Violet', 40], nuit: ['Nuit', 40], creme: ['Crème', 40] }],
+  ['bas', 'Bas', { jean: ['Jean', 0], jogging: ['Jogging', 0], short: ['Short', 0], jupe: ['Jupe', 0], cargo: ['Cargo', 60], clair: ['Pantalon clair', 60] }],
+  ['basc', 'Couleur du bas', TINTS],
+  ['pied', 'Chaussures', { baskets: ['Baskets', 0], noires: ['Noires', 0], bleues: ['Bleues', 40], montantes: ['Montantes', 70], bottes: ['Bottes', 80], dorees: ['Dorées', 'niv10'] }],
+  ['tete', 'Tête', { '': ['Rien', 0], bonnet: ['Bonnet', 60], bandana: ['Bandana', 50], bob: ['Bob', 60], serretete: ['Oreilles', 70], capuche: ['Capuche', 70], fleurs: ['Fleurs', 80], casque: ['Casque audio', 80], cowboy: ['Chapeau de cow-boy', 120], hautforme: ['Haut-de-forme', 160], fete: ['Chapeau de fête', 'serie7'], casquette: ['Casquette', 'coffre'], sorcier: ['Chapeau de sorcier', 'coffre'], beret: ['Béret', 'redac5'], laurier: ['Lauriers', 'examen16'], viking: ['Casque viking', 'coffres10'], aureole: ['Auréole', 'parfait3'], couronne: ['Couronne', 'serie30'] }],
+  ['tetec', 'Couleur du chapeau', TINTS],
+  ['yeux', 'Lunettes', { '': ['Rien', 0], rondes: ['Lunettes rondes', 50], carrees: ['Lunettes carrées', 50], coeur: ['Lunettes cœur', 80], '3d': ['Lunettes 3D', 90], ski: ['Masque de ski', 110], monocle: ['Monocle', 'ecrit50'], pirate: ['Cache-œil', 'coffre'], noires: ['Lunettes noires', 'coffre'] }],
+  ['cou', 'Dos et cou', { '': ['Rien', 0], noeud: ['Nœud papillon', 40], cravate: ['Cravate', 50], echarpe: ['Écharpe', 70], collier: ['Collier', 80], sac: ['Sac à dos', 90], cape: ['Cape', 200], guitare: ['Guitare', 'coffre'], medaille: ['Médaille', 'semaine'], ailes: ['Ailes', 'quetes50'] }],
+  ['couc', "Couleur de l'accessoire", TINTS],
+  ['main', 'Dans la main', { '': ['Rien', 0], livre: ['Livre', 30], boisson: ['Boisson', 50], ballon: ['Ballon', 60], manette: ['Manette', 100], fanion: ['Fanion', 'sess10'], baguette: ['Baguette', 'coffre'], epee: ['Épée', 'eclair20'], trophee: ['Trophée', 'maths100'] }],
+  ['pet', 'Compagnon', { '': ['Aucun', 0], canard: ['Canard', 150], lapin: ['Lapin', 200], chat: ['Chat', 250], chien: ['Chien', 250], pingouin: ['Pingouin', 300], renard: ['Renard', 'serie21'], hibou: ['Hibou', 'rep1000'], robot: ['Robot', 'maths100'], fantome: ['Fantôme', 'coffre'], dragon: ['Dragon', 'serie30'] }],
+  ['decor', 'Décor', { '': ['Uni', 0], chambre: ['Chambre', 0], foret: ['Forêt', 80], plage: ['Plage', 120], neige: ['Montagne', 120], biblio: ['Bibliothèque', 'sess10'], arcade: ['Salle d\'arcade', 200], espace: ['Espace', 'quetes50'] }],
+  ['flamme', 'Flamme', { '': ['Orange', 0], bleue: ['Bleue', 60], verte: ['Verte', 60], rose: ['Rose', 60], violette: ['Violette', 'serie14'] }],
+  ['gemme', 'Gemmes', { '': ['Diamant', 0], rubis: ['Rubis', 60], emeraude: ['Émeraude', 60], ambre: ['Ambre', 60], amethyste: ['Améthyste', 'quetes20'] }],
+  ['coffre', 'Coffre', { '': ['Bois', 0], royal: ['Royal', 80], glace: ['Glace', 80], ombre: ['Ombre', 'coffres10'], or: ['Or', 'semaine'] }],
 ];
+// Rayons de l'onglet Perso
+export const CATS = [['Visage', ['base', 'hair', 'peau', 'yeux']], ['Tenue', ['haut', 'teinte', 'bas', 'basc', 'pied']], ['Accessoires', ['tete', 'tetec', 'cou', 'couc', 'main']], ['Compagnon', ['pet']], ['Univers', ['decor', 'flamme', 'gemme', 'coffre']], ['Thème', ['skin', 'amb', 'ink']]];
+// Une couleur de chapeau ou d'accessoire n'est utile que s'il peut changer de couleur
+export const TINTABLE = { tetec: ['tete', ['bonnet', 'casquette', 'beret', 'casque', 'bob', 'bandana', 'cowboy', 'sorcier', 'fete', 'serretete']], couc: ['cou', ['echarpe', 'cape', 'cravate', 'noeud', 'sac']] };
+export const slotName = (k) => (SLOTS.find((x) => x[0] === k) || { skin: [0, 'Thème'], amb: [0, 'Ambiance'], ink: [0, 'Encres'] }[k])[1];
 export const SKINS = { base: ['Révisio', 0], ville: ['La ville', 'serie14'], cartes: ['Les cartes', 'chap5'], affiche: ["L'affiche", 'sess50'] };
 const AMBP = { bleue: 0, couchant: 0, neige: 'coffre', pluie: 300, nuit: 'serie30', aube: 'chap5' };
 const INKP = { rouge: 0, bleu: 0, vert: 'coffre', noir: 'serie30', rose: 300, jaune: 'chap5' };
@@ -48,7 +72,7 @@ export const GROUPS = {
 };
 const need = { amb: 'ville', ink: 'affiche' }; // utile seulement avec ce thème
 export const item = (g, k) => GROUPS[g][k];
-export const fullName = (g, k) => ({ amb: 'Ambiance : ', ink: 'Encres : ', skin: 'Thème : ' }[g] || '') + item(g, k)[0];
+export const fullName = (g, k) => ({ amb: 'Ambiance : ', ink: 'Encres : ', skin: 'Thème : ', decor: 'Décor : ', flamme: 'Flamme : ', gemme: 'Gemmes : ', coffre: 'Coffre : ', hair: 'Cheveux : ', teinte: 'Haut : ', basc: 'Bas : ', tetec: 'Chapeau : ', couc: 'Accessoire : ', pied: 'Chaussures : ' }[g] || '') + item(g, k)[0];
 export const own = (g, k) => item(g, k)[1] === 0 || !!(P().own || {})[g + ':' + k];
 export const give = (g, k) => { P().own = { ...(P().own || {}), [g + ':' + k]: 1 }; };
 export const condOf = (g, k) => { const c = COND[item(g, k)[1]]; return c ? { txt: c[0], v: Math.min(c[1](), c[2]), goal: c[2], chest: item(g, k)[1] === 'coffre' } : null; };
@@ -81,7 +105,7 @@ export function chestItem(big) {
   Object.keys(GROUPS).forEach((g) => Object.keys(GROUPS[g]).forEach((k) => {
     const pr = GROUPS[g][k][1];
     if (own(g, k) || (need[g] && !own('skin', need[g]))) return;
-    if (pr === 'coffre' || (big && typeof pr === 'number' && pr <= 120)) all.push([g, k]);
+    if (pr === 'coffre' || (big && typeof pr === 'number' && pr >= 40 && pr <= 120)) all.push([g, k]);
   }));
   const chest = all.filter(([g, k]) => GROUPS[g][k][1] === 'coffre');
   const from = chest.length ? chest : all;

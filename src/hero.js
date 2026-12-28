@@ -76,13 +76,13 @@ export function Hero({ title, sub, actions, bar, ch }) {
     const n = S.profil.streak || 0, cond = Platform.OS === 'android' ? 'sans-serif-condensed' : undefined;
     return (
       <View style={[wrap, { borderRadius: 4, backgroundColor: C.i1 }]}>
-        <Print ink={S.settings.ink} style={{ height: 380 }}>
+        <Print top ink={S.settings.ink} style={{ height: 440 }}>
           <View style={{ padding: 14 }}><Chips fg={C.i2} dim="transparent" /></View>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingLeft: 16, marginTop: -6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingLeft: 16, marginTop: 34 }}>
             <Text style={{ color: C.i2, fontFamily: cond, fontWeight: '900', fontSize: n > 99 ? 96 : 128, lineHeight: n > 99 ? 110 : 138, letterSpacing: -4 }}>{n}</Text>
             <Text style={{ color: C.i2, fontFamily: cond, fontWeight: '900', fontSize: 25, lineHeight: 28, marginBottom: 22 }}>{doneToday() ? 'jours\nde suite' : `jour${n > 1 ? 's' : ''}. Et\naujourd'hui ?`}</Text>
           </View>
-          {me(148, { position: 'absolute', right: 24, bottom: 6 })}
+          {me(158, { position: 'absolute', right: 26, bottom: 0 })}
         </Print>
         <View style={{ padding: 18, paddingTop: 12 }}>{create}<Head title={title} sub={sub} fg={C.i2} />{actions}{bar && <GoalBar fg={C.i2} />}</View>
       </View>

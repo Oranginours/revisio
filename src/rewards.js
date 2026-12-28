@@ -16,7 +16,7 @@ export function reward(r) {
     const b = buf; buf = [];
     if (b.length === 1) { toast(b[0].msg); return; }
     const n = (t) => b.filter((x) => x.type === t).length, pl = (k, w, e = 's') => (k ? `${k} ${w}${k > 1 ? e : ''}` : '');
-    toast([pl(n('quest'), 'quête') && pl(n('quest'), 'quête') + (n('quest') > 1 ? ' réussies' : ' réussie'), pl(n('badge'), 'succès', ''), n('item') ? `${pl(n('item'), 'objet')} débloqué${n('item') > 1 ? 's' : ''}` : '', n('level') ? 'niveau supérieur' : '', n('streak') ? 'série prolongée' : ''].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase()) + ' !');
+    toast([pl(n('quest'), 'quête') && pl(n('quest'), 'quête') + (n('quest') > 1 ? ' réussies' : ' réussie'), n('badge') ? `${n('badge')} succès débloqué${n('badge') > 1 ? 's' : ''}` : '', n('item') ? `${pl(n('item'), 'nouvel objet').replace('nouvel objets', 'nouveaux objets')}` : '', n('level') ? 'niveau supérieur' : '', n('streak') ? 'série prolongée' : ''].filter(Boolean).join(', ').replace(/^./, (x) => x.toUpperCase()) + ' !');
   }, 700);
 }
 export function takeRewards() { const q = queue; queue = []; return q; }

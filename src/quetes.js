@@ -32,22 +32,24 @@ export function QuestRow({ q, onSwap }) {
   );
 }
 
-export function ChestCard({ week }) {
+export function ChestCard({ week, onShow }) {
   const { C } = useApp();
-  const [show, setShow] = useState(false);
+  const [show, setSh] = useState(''); // 'jour' ou 'semaine' : figé pendant l'ouverture
+  const [last, setLast] = useState('jour');
+  const setShow = (v) => { if (v) setLast(v); setSh(v); if (onShow) onShow(!!v); };
   const ready = week ? weekChestReady() : chestReady();
   const opened = week ? qw().chest : qd().chest;
   const list = week ? weekQuests() : quests(), n = list.filter((q) => q.ok).length, need = week ? WEEK_NEED : list.length;
   return (
     <Breathe on={ready} style={{ marginTop: 14 }}>
-      <Pressable onPress={() => ready && setShow(true)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: 22, backgroundColor: ready ? '#FBBF24' : C.priSoft, borderBottomWidth: ready ? 5 : 0, borderColor: '#B45309', transform: [{ translateY: pressed && ready ? 3 : 0 }] })}>
+      <Pressable onPress={() => ready && setShow(week ? 'semaine' : 'jour')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, borderRadius: 22, backgroundColor: ready ? '#FBBF24' : C.priSoft, borderBottomWidth: ready ? 5 : 0, borderColor: '#B45309', transform: [{ translateY: pressed && ready ? 3 : 0 }] })}>
         <View style={{ opacity: opened ? 0.45 : 1 }}><ChestArt size={78} /></View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: ready ? '#451A03' : C.ink, fontWeight: '900', fontSize: 18 }}>{week ? 'Coffre de la semaine' : 'Coffre du jour'}</Text>
           <Text style={{ color: ready ? '#451A03' : C.muted, fontSize: 14, marginTop: 2, fontWeight: '600' }}>{opened ? (week ? 'Ouvert. Le prochain arrive lundi.' : 'Ouvert. Le prochain arrive demain.') : ready ? 'Touche pour l\'ouvrir' : `${n}/${need} quêtes${week ? '. Il contient toujours un objet ou 120 gemmes.' : ' réussies'}`}</Text>
         </View>
       </Pressable>
-      <ChestOpening visible={show} title={week ? 'COFFRE DE LA SEMAINE' : 'COFFRE DU JOUR'} onOpen={() => openChest(week ? 'semaine' : undefined)} onClose={() => setShow(false)} />
+      <ChestOpening visible={!!show} title={last === 'semaine' ? 'COFFRE DE LA SEMAINE' : 'COFFRE DU JOUR'} onOpen={() => openChest(last)} onClose={() => setShow('')} />
     </Breathe>
   );
 }
@@ -107,6 +109,7 @@ export function Quetes({ seg = 'jour', setSeg }) {
 // Les quêtes du jour sur l'accueil
 export function HomeQuests() {
   const { C, go } = useApp();
+  const [hold, setHold] = useState(false);
   const D = quests(), chest = chestReady(), w = weekChestReady();
   if (!D.length) return null;
   const open = D.filter((q) => !q.ok);
@@ -116,7 +119,7 @@ export function HomeQuests() {
         <Text style={{ flex: 1, color: C.ink, fontSize: 19, fontWeight: '900' }}>Quêtes du jour</Text>
         <Pressable onPress={() => go({ name: 'quetes' })} hitSlop={10}><Text style={{ color: C.priInk, fontWeight: '800', fontSize: 15 }}>Tout voir</Text></Pressable>
       </View>
-      {chest || w ? <ChestCard week={!chest && w} /> : open.length ? D.map((q) => <QuestRow key={q.id} q={q} />) : <QuestRow q={{ ...D[0], label: 'Les 3 quêtes sont réussies', bravo: 'De nouvelles arrivent demain.' }} />}
+      {chest || w || hold ? <ChestCard week={!chest && w} onShow={setHold} /> : open.length ? D.map((q) => <QuestRow key={q.id} q={q} />) : <QuestRow q={{ ...D[0], label: 'Les 3 quêtes sont réussies', bravo: 'De nouvelles arrivent demain.' }} />}
     </View>
   );
 }

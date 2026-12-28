@@ -8,9 +8,9 @@ export const VILLE = { bleue: require('../assets/themes/ville-bleue.jpg'), couch
 export const TRAME = require('../assets/themes/trame.png');
 export const CARTES = { svt: require('../assets/themes/carte-svt.jpg'), hist: require('../assets/themes/carte-hist.jpg'), ses: require('../assets/themes/carte-ses.jpg'), fr: require('../assets/themes/carte-fr.jpg'), maths: require('../assets/themes/carte-maths.jpg'), pc: require('../assets/themes/carte-pc.jpg'), autre: require('../assets/themes/carte-autre.jpg') };
 
-export function Print({ ink, style, children }) {
+export function Print({ ink, style, children, top }) {
   const i = INK[ink] || INK.rouge;
-  return <View style={[{ backgroundColor: i[1], overflow: 'hidden' }, style]}><Image source={TRAME} resizeMode="cover" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', height: '100%', tintColor: i[2] }} />{children}</View>;
+  return <View style={[{ backgroundColor: i[1], overflow: 'hidden' }, style]}><Image source={TRAME} resizeMode="cover" style={[{ position: 'absolute', left: 0, right: 0, width: '100%', tintColor: i[2] }, top ? { top: 0, aspectRatio: 0.7 } : { bottom: 0, height: '100%' }]} />{children}</View>;
 }
 const CUT = { base: 'tete', hair: 'tete', peau: 'tete', tete: 'tete', yeux: 'tete', haut: 'corps', teinte: 'corps', cou: 'corps', bas: 'jambes', pet: 'pet' };
 export function ItemArt({ g, k, size = 90, cfg }) {

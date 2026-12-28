@@ -68,7 +68,7 @@ export function Home() {
   const ds = up[0] && diffDays(t, up[0].ds) <= 7 ? `${dsInfo(up[0].ds).label} en ${matOf(up[0]).nom}` : '';
   const btn = (label, onPress) => (
     <Pressable onPress={onPress} style={({ pressed }) => ({ backgroundColor: C.skin === 'affiche' ? C.i2 : '#FFFFFF', borderRadius: C.skin === 'affiche' ? 2 : rad(18), ...(C.px ? { borderWidth: 2, borderBottomWidth: 6, borderColor: '#1A1630' } : {}), minHeight: 56, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', marginTop: 14, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      <Text style={{ color: C.skin === 'affiche' ? C.i1 : C.skin === 'cartes' ? '#2A1E3C' : C.skin ? C.pri : '#3730A3', ...T9(), fontSize: 18 }}>{label}</Text>
+      <Text style={{ color: C.skin === 'affiche' ? C.i1 : C.skin === 'cartes' ? '#2A1E3C' : C.skin ? C.pri : C.dark ? C.soft : C.priInk, ...T9(), fontSize: 18 }}>{label}</Text>
     </Pressable>
   );
   const link = (label, onPress) => <Pressable onPress={onPress} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}><Text style={{ color: C.skin === 'affiche' ? C.i2 : '#fff', fontWeight: '800', fontSize: 15 }}>{label}</Text></Pressable>;

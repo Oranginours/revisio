@@ -2,7 +2,7 @@
 // Mis à jour par App.js avant chaque affichage ; toute l'appli passe par rad() et T9().
 export const look = { px: false, font: false };
 export const rad = (n) => (look.px ? (n <= 4 ? 0 : 3) : n);
-export const T9 = () => (look.px && look.font ? { fontFamily: 'PixelifySans', fontWeight: 'normal', letterSpacing: 0 } : { fontWeight: '900' });
+export const T9 = () => (look.px && look.font ? { fontFamily: 'RevisioPixel', fontWeight: 'normal', letterSpacing: 0 } : { fontWeight: '900' });
 
 // Charge la police pixel si le téléphone le permet (sinon les titres restent en gras)
 export async function loadPixelFont() {
@@ -11,7 +11,7 @@ export async function loadPixelFont() {
     const web = typeof document !== 'undefined';
     if (!web && !(requireOptionalNativeModule && requireOptionalNativeModule('ExpoFontLoader'))) return false;
     const Font = require('expo-font');
-    await Font.loadAsync({ PixelifySans: require('../assets/fonts/PixelifySans-Bold.ttf') });
+    await Font.loadAsync({ RevisioPixel: require('../assets/fonts/RevisioPixel.ttf') });
     look.font = true;
     return true;
   } catch (e) { return false; }

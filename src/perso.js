@@ -1,7 +1,7 @@
 // 🧍 Écran « Perso » : personnage, tenues, compagnon et thèmes de l'appli.
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, ImageBackground } from 'react-native';
-import { useApp, Txt, Btn, Progress } from './ui';
+import { useApp, Txt, Btn, Progress, Pop } from './ui';
 import { S, commit } from './store';
 import { Avatar, AvatarPic, Decor, myAvatar, DEF } from './avatar';
 import { CATS, TINTABLE, slotName, GROUPS, item, own, condOf, equip, buyItem } from './shop';
@@ -34,33 +34,58 @@ export function Starter() {
   );
 }
 
+// Aperçu d'un objet pas encore à toi : on l'essaie, puis on l'achète ou on voit comment le débloquer
+function TrySheet({ g, k }) {
+  const { C, setModal } = useApp();
+  const [got, setGot] = useState(0);
+  const me = myAvatar(), isT = g === 'skin' || g === 'amb' || g === 'ink', obj = g === 'flamme' || g === 'gemme' || g === 'coffre';
+  const cfg = isT || obj ? me : { ...me, [g]: k }, price = item(g, k)[1], cond = condOf(g, k), gems = S.profil.gems || 0;
+  return (
+    <View>
+      <View style={{ height: 230, borderRadius: 22, overflow: 'hidden', backgroundColor: C.skin ? C.pri : '#4F46E5', alignItems: 'center', justifyContent: isT || obj ? 'center' : 'flex-end' }}>
+        {!isT && <Decor k={cfg.decor} />}
+        <PixBurst trigger={got} n={46} r={180} size={12} />
+        {isT || obj ? <Pop trigger={got}><ItemArt g={g} k={k} size={isT ? 190 : 130} /></Pop> : <Avatar cfg={cfg} height={200} joy={got} style={{ marginBottom: 12 }} />}
+      </View>
+      <Text style={{ color: C.ink, fontSize: 24, fontWeight: '900', marginTop: 14 }}>{got ? `${item(g, k)[0]}, à toi !` : item(g, k)[0]}</Text>
+      {got ? <Btn label="Continuer" style={{ marginTop: 14 }} onPress={() => setModal(null)} /> : <View>
+        {cond ? <View>
+          <Text style={{ color: C.muted, fontSize: 15, fontWeight: '600', marginTop: 4 }}>{cond.txt}{cond.chest ? ' (du jour ou de la semaine).' : ` : ${cond.v.toLocaleString('fr-FR')} sur ${cond.goal.toLocaleString('fr-FR')}.`}</Text>
+          {!cond.chest && <Progress value={(cond.v / cond.goal) * 100} height={9} />}
+        </View> : <View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}><Gem size={22} /><Text style={{ color: C.muted, fontSize: 15, fontWeight: '700' }}>{price} gemmes, tu en as {gems}.</Text></View>
+          {gems < price && <Text style={{ color: C.muted, fontSize: 14, marginTop: 4 }}>Il t'en manque {price - gems}. Les quêtes et les coffres en rapportent.</Text>}
+          <Btn label={`Acheter pour ${price} gemmes`} disabled={gems < price} style={{ marginTop: 14 }} onPress={() => { if (buyItem(g, k)) { setGot(1); buzz([0, 30, 60, 60]); } }} />
+        </View>}
+        <Btn kind="ghost" label="Fermer" style={{ marginTop: 8 }} onPress={() => setModal(null)} />
+      </View>}
+    </View>
+  );
+}
+
 export function Perso({ slot }) {
-  const { C, go } = useApp();
+  const { C, go, setModal } = useApp();
   const [tab, setTab] = useState(slot || 'base');
-  const [tr, setTr] = useState(null); // objet essayé mais pas encore à toi
   const [joy, setJoy] = useState(0);
-  const [boom, setBoom] = useState(0); // grand éclat à l'achat
   const sc = useRef(null);
   useEffect(() => { if (slot) { setTab(slot); setTimeout(() => sc.current && sc.current.scrollToEnd({ animated: false }), 50); } }, [slot]);
   if (!S.profil.av) return <Starter />;
   const me = myAvatar(), st = S.settings, skin = st.skin || 'base';
   const isT = tab === 'skin' || tab === 'amb' || tab === 'ink';
   const cur = isT ? st[tab] || { skin: 'base', amb: 'bleue', ink: 'rouge' }[tab] : me[tab] || '';
-  const cfg = tr !== null && !isT ? { ...me, [tab]: tr } : me;
   const cat = CATS.find((x) => x[1].includes(tab)) || CATS[0];
-  const show = (k) => (k === 'amb' ? skin === 'ville' : k === 'ink' ? skin === 'affiche' : TINTABLE[k] ? TINTABLE[k][1].includes(cfg[TINTABLE[k][0]]) : true);
+  const show = (k) => (k === 'amb' ? skin === 'ville' : k === 'ink' ? skin === 'affiche' : TINTABLE[k] ? TINTABLE[k][1].includes(me[TINTABLE[k][0]]) : true);
   const subs = cat[1].filter(show);
-  const pickTab = (k) => { setTab(k); setTr(null); };
-  const sel = tr !== null ? tr : cur;
-  const tap = (k) => { if (own(tab, k)) { setTr(null); equip(tab, k); if (!isT) setJoy((x) => x + 1); buzz(); } else setTr(k); };
-  const pr = tr !== null ? item(tab, tr) : null, cond = tr !== null ? condOf(tab, tr) : null, gems = S.profil.gems || 0;
+  const pickTab = (k) => setTab(k);
+  const tap = (k) => { if (own(tab, k)) { equip(tab, k); if (!isT) setJoy((x) => x + 1); buzz(); } else setModal(<TrySheet g={tab} k={k} />); };
+  const gems = S.profil.gems || 0;
   const stage = (
     <View style={{ height: 236, alignItems: 'center', justifyContent: 'flex-end' }}>
       <View style={{ position: 'absolute', bottom: 6, width: 190, height: 22, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.22)' }} />
-      <Pressable onPress={() => setJoy((x) => x + 1)} accessibilityLabel="Ton personnage"><PixBurst trigger={joy} r={110} size={9} /><PixBurst trigger={boom} n={44} r={190} size={12} /><Avatar cfg={cfg} height={216} joy={joy} style={{ marginBottom: 12 }} /></Pressable>
+      <Pressable onPress={() => setJoy((x) => x + 1)} accessibilityLabel="Ton personnage"><PixBurst trigger={joy} r={110} size={9} /><Avatar cfg={me} height={216} joy={joy} style={{ marginBottom: 12 }} /></Pressable>
     </View>
   );
-  const dec = tr !== null && tab === 'decor' ? tr : me.decor;
+  const dec = me.decor;
   const box = { borderRadius: 26, overflow: 'hidden', marginBottom: 14, paddingTop: 10 };
   const chips = (
     <View style={{ position: 'absolute', left: 14, right: 14, top: 12, flexDirection: 'row', justifyContent: 'space-between', zIndex: 2 }}>
@@ -90,20 +115,9 @@ export function Perso({ slot }) {
           </Pressable>
         ))}
       </View>}
-      {pr && (
-        <View style={{ backgroundColor: C.priSoft, borderRadius: 18, padding: 14, marginBottom: 12 }}>
-          <Text style={{ color: C.ink, fontWeight: '900', fontSize: 17 }}>{pr[0]}</Text>
-          {cond ? <View>
-            <Text style={{ color: C.muted, marginTop: 2, fontSize: 14, fontWeight: '600' }}>{cond.txt}{cond.chest ? ' (jour ou semaine).' : ` · ${cond.v.toLocaleString('fr-FR')}/${cond.goal.toLocaleString('fr-FR')}`}</Text>
-            {!cond.chest && <Progress value={(cond.v / cond.goal) * 100} height={7} />}
-          </View> : gems >= pr[1]
-            ? <Btn label={`Acheter pour ${pr[1]} gemmes`} style={{ marginTop: 10 }} onPress={() => { if (buyItem(tab, tr)) { setTr(null); setJoy((x) => x + 1); setBoom((x) => x + 1); buzz([0, 30, 60, 60]); } }} />
-            : <Text style={{ color: C.muted, marginTop: 2, fontSize: 14, fontWeight: '600' }}>{pr[1]} gemmes. Il t'en manque {pr[1] - gems} : les quêtes en rapportent.</Text>}
-        </View>
-      )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
         {Object.keys(GROUPS[tab]).map((k) => {
-          const [name, price] = item(tab, k), mine = own(tab, k), on = sel === k;
+          const [name, price] = item(tab, k), mine = own(tab, k), on = cur === k;
           return (
             <Pressable key={k || 'rien'} onPress={() => tap(k)} accessibilityLabel={name} style={({ pressed }) => ({ width: '31.5%', backgroundColor: C.card, borderRadius: 18, overflow: 'hidden', borderWidth: on ? 3 : 1, borderColor: on ? C.pri : C.line, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
               <View style={{ height: isT ? 128 : 92, backgroundColor: SW[tab] && k ? SW[tab][k][0] : C.priSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>

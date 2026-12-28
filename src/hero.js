@@ -113,7 +113,7 @@ export function Hero({ title, sub, actions, bar, ch }) {
       <View style={{ padding: 14, paddingBottom: 0, zIndex: 3 }}><Chips fg="#fff" dim={(S.profil.av || {}).decor ? 'rgba(15,12,35,0.62)' : 'rgba(255,255,255,0.16)'} /></View>
       <View style={{ height: 206, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 22 }}>
         <View style={{ position: 'absolute', bottom: 4, left: skin === 'cartes' && ch ? '10%' : '25%', width: skin === 'cartes' && ch ? '36%' : '50%', height: 20, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.2)' }} />
-        <Bubble text={say} style={{ left: 10, top: 6, maxWidth: 128 }} />
+        <Bubble text={say} style={skin === 'cartes' && ch ? { left: '46%', top: 4, maxWidth: 170 } : { left: 10, top: 6, maxWidth: 128 }} />
         {me(188, { marginBottom: 11 })}
         {skin === 'cartes' && ch && <View style={{ marginBottom: 14, transform: [{ rotate: '4deg' }] }}><ChapCard ch={ch} width={126} /></View>}
       </View>

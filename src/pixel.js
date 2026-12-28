@@ -190,7 +190,7 @@ export function avatar(s, mood) {
 }
 export const head = (g) => crop(g, 0, 0, 28, 25);
 export const body = (g) => crop(g, 2, 18, 24, 21);
-export const petOnly = (g) => crop(g, 26, 28, 18, 21);
+export const petOnly = (g) => crop(g, 25, 25, 19, 25);
 export const hand = (g) => crop(g, 8, 17, 20, 26);
 export const legs = (g) => crop(g, 2, 30, 24, 21);
 

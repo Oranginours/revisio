@@ -2,8 +2,8 @@
 import { rad, T9 } from './look';
 import { PixBurst, SpringIn, buzz } from './juice';
 import { announce } from './veille';
-import React, { useState, useEffect } from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, Pressable, ScrollView, Animated } from 'react-native';
 import * as pronote from './pawnote';
 import { useApp, Card, H2, Txt, Btn, Row, Label, Input, Err, Dot, toast, ask, pull, isWeb } from './ui';
 import { uid, dstr, today, addDays, diffDays, fmtDate, parseFr, stripTags } from './logic';
@@ -169,12 +169,20 @@ function HwRow({ h }) {
   const [open, setOpen] = useState(false);
   const late = !h.done && h.due < today();
   const [hit, setHit] = useState(0);
-  const tick = () => { if (!h.done) { setHit((x) => x + 1); buzz([0, 14, 50, 22]); } toggle(h); };
+  const away = useRef(new Animated.Value(0)).current;
+  const ok = h.done || hit > 0;
+  // coché : la case s'anime, puis la ligne s'en va
+  const tick = () => {
+    if (hit) return;
+    if (h.done) { toggle(h); return; }
+    setHit(1); buzz([0, 14, 50, 22]);
+    Animated.sequence([Animated.delay(430), Animated.timing(away, { toValue: 1, duration: 200, useNativeDriver: !isWeb })]).start(() => { toggle(h); setHit(0); away.setValue(0); });
+  };
   return (
-    <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderColor: C.line, opacity: h.done ? 0.5 : 1 }}>
-      <Pressable onPress={tick} hitSlop={10}
-        style={{ width: 26, height: 26, borderRadius: rad(9), borderWidth: 2, borderColor: h.done ? C.ok : late ? C.bad : C.line, backgroundColor: h.done ? C.ok : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-        {h.done && <SpringIn from={0.1}><Text style={{ color: '#fff', ...T9(), fontSize: 14 }}>✓</Text></SpringIn>}
+    <Animated.View style={{ flexDirection: 'row', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderColor: C.line, opacity: h.done ? 0.5 : away.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ translateX: away.interpolate({ inputRange: [0, 1], outputRange: [0, 90] }) }] }}>
+      <Pressable onPress={tick} hitSlop={10} accessibilityLabel={h.done ? 'Remettre à faire' : 'Marquer comme fait'}
+        style={{ width: 26, height: 26, borderRadius: rad(9), borderWidth: 2, borderColor: ok ? C.ok : late ? C.bad : C.line, backgroundColor: ok ? C.ok : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+        {ok && <SpringIn from={0.1}><Text style={{ color: '#fff', ...T9(), fontSize: 14 }}>✓</Text></SpringIn>}
         <PixBurst trigger={hit} n={14} r={52} size={7} />
       </Pressable>
       <Pressable style={{ flex: 1 }} onPress={() => setOpen(!open)} onLongPress={() => (h.src === 'moi' ? openHomeworkForm(setModal, h) : null)}>
@@ -183,14 +191,14 @@ function HwRow({ h }) {
           <Text style={{ color: C.muted, fontSize: 12, fontWeight: '800', flex: 1 }} numberOfLines={1}>{h.subject.toUpperCase()}</Text>
           <Text style={{ color: C.muted, fontSize: 11 }}>{h.src === 'moi' ? '✍️ moi' : h.src === 'ent' ? '📚 ENT' : 'Pronote'}{h.files ? ' · 📎' : ''}</Text>
         </View>
-        <Text style={{ color: C.ink, fontSize: 15, marginTop: 2, textDecorationLine: h.done ? 'line-through' : 'none' }} numberOfLines={open ? undefined : 3}>{h.text || '(pas de détail)'}</Text>
+        <Text style={{ color: C.ink, fontSize: 15, marginTop: 2, textDecorationLine: ok ? 'line-through' : 'none' }} numberOfLines={open ? undefined : 3}>{h.text || '(pas de détail)'}</Text>
         {open && (
           <Row style={{ marginTop: 8 }}>
             {h.src === 'moi' && <Btn small kind="sec" label="✏️ Modifier" onPress={() => openHomeworkForm(setModal, h)} />}
           </Row>
         )}
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 

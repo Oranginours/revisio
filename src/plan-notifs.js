@@ -13,7 +13,8 @@ export const CATS = [
 export const LEVELS = { peu: 2, normal: 4, max: 6 };
 export const catOn = (S, k) => ((S.settings || {}).nt || {})[k] !== false;
 const SIGLE = /\b(svt|ses|eps|nsi|snt|emc|hggsp|lv[abc123]|llce|ap|td|tp)\b/gi;
-export const pretty = (s) => { const x = String(s || '').trim().toLowerCase(); return (x.charAt(0).toUpperCase() + x.slice(1)).replace(SIGLE, (m) => m.toUpperCase()); };
+const ACC = [['mathematiques', 'mathématiques'], ['francais', 'français'], ['geographie', 'géographie'], ['education', 'éducation'], ['numeriques', 'numériques'], ['economiques', 'économiques'], ['generale', 'générale']];
+export const pretty = (s) => { const x = ACC.reduce((t, [a, b]) => t.replace(a, b), String(s || '').trim().toLowerCase()); return (x.charAt(0).toUpperCase() + x.slice(1)).replace(SIGLE, (m) => m.toUpperCase()); };
 const pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
 const at = (day, h, m = 0) => { const d = new Date(day + 'T12:00:00'); d.setHours(h, m, 0, 0); return d; };
 const plus = (d, min) => new Date(+new Date(d) + min * 60000);

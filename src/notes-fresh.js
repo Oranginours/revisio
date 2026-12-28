@@ -26,7 +26,7 @@ function Card1({ g, onOpen }) {
     if (open) { onOpen(g); return; }
     buzz([0, 15, 40, 15]);
     Animated.timing(flip, { toValue: 1, duration: 150, useNativeDriver: ND }).start(() => {
-      setOpen(true); reveal(g);
+      setOpen(true); reveal(g); commit();
       Animated.spring(flip, { toValue: 0, friction: 6, tension: 80, useNativeDriver: ND }).start();
       if (!has) return;
       const t0 = Date.now(), T = 1000;

@@ -583,7 +583,7 @@ export function Notes() {
                   <Pressable onPress={() => setOpen(open === s.name ? null : s.name)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
                     <Dot color={s.color || C.pri} />
                     <View style={{ flex: 1 }}><Txt bold>{s.name}</Txt>{s.cls !== null && <Txt muted>Classe : {fmtN(s.cls)}</Txt>}</View>
-                    {(() => { const v = s.avg ?? calcSubject(gs); return <Text style={{ fontSize: 18, fontWeight: '800', color: color(v, s.avg == null ? 20 : s.outOf) }}>{fmtN(v)}{s.avg == null && v != null ? '*' : ''}</Text>; })()}
+                    {(() => { const v = s.avg ?? calcSubject(gs); if (S.settings.hideNote !== false && gs.some(isFresh)) return <Text style={{ fontSize: 18, fontWeight: '800', color: C.pri }}>?</Text>; return <Text style={{ fontSize: 18, fontWeight: '800', color: color(v, s.avg == null ? 20 : s.outOf) }}>{fmtN(v)}{s.avg == null && v != null ? '*' : ''}</Text>; })()}
                   </Pressable>
                   {open === s.name && <Row style={{ marginLeft: 20, marginBottom: 6 }}>
                     <Btn small kind="sec" label="🧮 Simuler" onPress={() => openAvgSim(data, setModal, s.name)} />

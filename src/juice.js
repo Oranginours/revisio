@@ -84,6 +84,23 @@ export function Bump({ value, children }) {
   return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
 }
 
+// Se balance de temps en temps (cloche, coffre prêt)
+export function Wiggle({ on = true, children, style, deg = 14 }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!on) { v.setValue(0); return undefined; }
+    const t = (x, d = 75) => Animated.timing(v, { toValue: x, duration: d, useNativeDriver: ND });
+    const a = loop(Animated.sequence([Animated.delay(900), t(1), t(-1), t(0.7), t(-0.7), t(0.3), t(0), Animated.delay(1500)])); a.start(); return () => a.stop();
+  }, [on]);
+  return <Animated.View style={[style, { transform: [{ rotate: v.interpolate({ inputRange: [-1, 1], outputRange: [`-${deg}deg`, `${deg}deg`] }) }] }]}>{children}</Animated.View>;
+}
+// Saute quand « on » devient vrai (icône d'onglet)
+export function Hop({ on, children }) {
+  const v = useRef(new Animated.Value(0)).current, first = useRef(true);
+  useEffect(() => { if (first.current) { first.current = false; return; } if (!on) return; v.setValue(0); Animated.sequence([Animated.timing(v, { toValue: 1, duration: 110, easing: Easing.out(Easing.quad), useNativeDriver: ND }), Animated.spring(v, { toValue: 0, friction: 3, tension: 160, useNativeDriver: ND })]).start(); }, [on]);
+  return <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -9] }) }, { scaleY: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) }] }}>{children}</Animated.View>;
+}
+
 /* =================== effets =================== */
 
 // Rayons de lumière qui tournent

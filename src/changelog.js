@@ -9,6 +9,17 @@ import { flag } from './progress';
 // La plus récente en premier. Ajouter une entrée ici à chaque mise à jour.
 export const VERSIONS = [
   {
+    v: '4.3', date: '28 décembre 2026', titre: 'Notifications et bulles',
+    items: [
+      ['⭐', 'Nouvelle note : ton personnage te prévient, et tu la découvres en retournant une carte.'],
+      ['📝', 'Devoirs : un rappel à la sortie des cours, puis à 20 h 30 s\'il en reste pour le lendemain.'],
+      ['📅', 'DS (7 jours, 3 jours, la veille et le matin), cours annulés, heures libres, chapitres à revoir, coffres prêts.'],
+      ['💬', 'Des bulles dans l\'appli, jamais pendant une session, et une cloche sur l\'accueil pour les retrouver.'],
+      ['🎚️', 'Choisis ce que tu veux recevoir et combien par jour dans Réglages, Notifications.'],
+      ['💥', 'Plus d\'animations : onglets, devoirs cochés, quêtes réussies, coffres prêts, barres de progression.'],
+    ],
+  },
+  {
     v: '4.2', date: '28 décembre 2026', titre: 'Thèmes rétro',
     items: [
       ['🕹️', '10 thèmes rétro pour toute l\'appli : Console, Chambre, Forêt, Bonbon, Plage, Montagne, Bibliothèque, Terminal, Arcade et Espace.'],

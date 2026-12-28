@@ -3,12 +3,16 @@ import { rad, T9, look, loadPixelFont } from './src/look';
 import React, { useEffect, useState } from 'react';
 import { View, Text, Image, ScrollView, Pressable, Modal, BackHandler, AppState, ActivityIndicator, Platform, StatusBar as RNStatusBar, useColorScheme, KeyboardAvoidingView, RefreshControl } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Ctx, makeTheme, Btn, Chip, ToastHost, pull, isWeb, useKeyboard, KScroll } from './src/ui';
+import { FadeIn, Ctx, makeTheme, Btn, Chip, ToastHost, pull, isWeb, useKeyboard, KScroll } from './src/ui';
 import { S, load, commit, persistNow, setRefresher } from './src/store';
 import { settleStreak } from './src/streak';
 import { reschedule } from './src/notifs';
 import { checkClipboard } from './src/share';
-import { silentRefresh, Edt, Notes } from './src/school';
+import { Edt, Notes } from './src/school';
+import { check, tip, startWatch } from './src/veille';
+import { onOpenNotif } from './src/notifs';
+import { BubbleHost, Bell, Boite } from './src/bulles';
+import { Hop, buzz } from './src/juice';
 import { Home, Cours, Session, sessionTitle, Chapter, Settings, RUB } from './src/screens';
 import { Quetes, SegBar } from './src/quetes';
 import { Perso } from './src/perso';
@@ -18,13 +22,12 @@ import { Train, Tool, TOOL_TITLES } from './src/tools';
 import './src/progress';
 import { Progres } from './src/progres-screen';
 import { Search } from './src/search';
-import { Devoirs, todoCount, fetchHomework } from './src/devoirs';
+import { Devoirs, todoCount } from './src/devoirs';
 import { DefiPlay } from './src/defi';
 import { PhotosScreen } from './src/photos';
 import { News } from './src/changelog';
 import { dailyFresh } from './src/daily';
 import { resumeJobs, retryWaiting } from './src/jobs';
-import { fetchEntHomework } from './src/skolengo';
 import { syncClass } from './src/classe';
 
 // Cinq onglets. « Cours » et « École » regroupent plusieurs écrans.
@@ -50,22 +53,24 @@ export default function App() {
 
   const go = (v) => setView(v);
   useEffect(() => {
+    let off = null;
     setRefresher(() => setTick((t) => t + 1));
     (async () => {
       await Promise.all([load(), loadPixelFont()]);
       try { settleStreak(); } catch (e) {}
       setReady(true);
       reschedule(S);
-      if (!isWeb) { silentRefresh().then(() => fetchHomework()).catch(() => {}); fetchEntHomework().catch(() => {}); setTimeout(() => checkClipboard(go), 800); }
+      check(true).finally(() => tip()); startWatch(); off = onOpenNotif((to) => go({ back: 'home', ...to })); // toucher une notification ouvre le bon écran
+      if (!isWeb) setTimeout(() => checkClipboard(go), 800);
       setTimeout(() => { dailyFresh().catch(() => {}); }, 2500);
       resumeJobs(); // les générations interrompues reprennent
       setTimeout(() => syncClass({ quiet: false }), 4000); // cours de la classe
     })();
     const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') { try { settleStreak(); } catch (e) {} if (!isWeb) checkClipboard(go); dailyFresh().catch(() => {}); retryWaiting(); syncClass({ quiet: false }); }
+      if (st === 'active') { try { settleStreak(); } catch (e) {} if (!isWeb) checkClipboard(go); dailyFresh().catch(() => {}); retryWaiting(); syncClass({ quiet: false }); check().finally(() => tip()); }
       else { persistNow(); reschedule(S); }
     });
-    return () => sub.remove();
+    return () => { sub.remove(); if (off) off(); };
   }, []);
 
   const back = () => { const b = view.back; setView(b && typeof b === 'object' ? b : { name: b || 'home' }); };
@@ -103,6 +108,7 @@ export default function App() {
   if (v.name === 'tool') { title = TOOL_TITLES[v.tool] || 'Outil'; screen = <Tool tool={v.tool} mats={v.mats} />; }
   if (v.name === 'ch') { title = S.chs[v.id].titre; screen = <Chapter id={v.id} tab={v.tab} setTab={(t) => setView({ ...v, tab: t })} />; }
   if (v.name === 'photos' && S.chs[v.id]) { title = '🖼️ ' + S.chs[v.id].titre; screen = <PhotosScreen id={v.id} />; }
+  if (v.name === 'boite') { title = 'Notifications'; screen = <Boite />; }
   if (v.name === 'news') { title = '🆕 Nouveautés'; screen = <News />; }
   if (v.name === 'settings') { title = (RUB.find((x) => x[0] === v.sec) || [0, 'Réglages'])[1]; screen = <Settings sec={v.sec} back={v.back} />; }
   if (v.name === 'progres') { title = 'Mes progrès'; screen = <Progres />; }
@@ -123,6 +129,7 @@ export default function App() {
               <Text style={{ fontSize: 24, fontWeight: '800', letterSpacing: -1, color: C.ink, ...(C.px ? T9() : {}) }}>révisio</Text>
             </View>
           ) : <Text numberOfLines={1} style={{ flex: 1, fontSize: isTop ? 26 : 20, ...T9(), letterSpacing: -0.6, color: C.ink }}>{title}</Text>}
+          {v.name === 'home' && <Bell style={{ width: 40, height: 40, borderRadius: rad(14), backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: C.px ? 2 : 1, borderBottomWidth: C.px ? 4 : 1, borderColor: C.px ? C.edge : C.line }} />}
           {isTop && <Pressable onPress={() => go({ name: 'search', back: v.name })} hitSlop={10} style={{ width: 40, height: 40, borderRadius: rad(14), backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: C.px ? 2 : 1, borderBottomWidth: C.px ? 4 : 1, borderColor: C.px ? C.edge : C.line }}><Text style={{ fontSize: 17 }}>🔍</Text></Pressable>}
           {isTop && <Pressable onPress={() => go({ name: 'settings', back: v.name })} hitSlop={10} style={{ width: 40, height: 40, borderRadius: rad(14), backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: C.px ? 2 : 1, borderBottomWidth: C.px ? 4 : 1, borderColor: C.px ? C.edge : C.line }}><Text style={{ fontSize: 18 }}>⚙️</Text></Pressable>}
         </View>
@@ -130,7 +137,7 @@ export default function App() {
           refreshControl={(v.name === 'edt' || v.name === 'notes' || v.name === 'devoirs') ? <RefreshControl refreshing={pulling} colors={[C.pri]} tintColor={C.pri}
             onRefresh={async () => { if (!pull.fn) return; setPulling(true); try { await pull.fn(); } finally { setPulling(false); } }} /> : undefined}>
           {SUBS[tabOf(v.name)] && SUBS[tabOf(v.name)].length > 1 && <SegBar options={SUBS[tabOf(v.name)]} value={v.name} onChange={(k) => { S.settings['sub_' + tabOf(k)] = k; go({ name: k }); }} />}
-          <Guard key={v.name + (v.id || '') + (v.tool || '') + (v.sec || '')} C={C} onHome={() => setView({ name: 'home' })}>{screen}</Guard>
+          <Guard key={v.name + (v.id || '') + (v.tool || '') + (v.sec || '')} C={C} onHome={() => setView({ name: 'home' })}><FadeIn from={14}>{screen}</FadeIn></Guard>
         </KScroll>
         {isTop && !kb && (
           <View style={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: Platform.OS === 'android' ? 24 : isWeb ? 10 : 22, backgroundColor: C.motif ? 'transparent' : C.bg }}>
@@ -141,9 +148,9 @@ export default function App() {
                 const badge = k === 'ecole' ? todoCount(addDaysStr(1)) : k === 'quetes' && (chestReady() || weekChestReady()) ? '!' : 0;
                 const dest = k === 'ecole' ? S.settings.sub_ecole || (isWeb ? 'devoirs' : 'edt') : k === 'cours' ? S.settings.sub_cours || 'cours' : k;
                 return (
-                  <Pressable key={k} onPress={() => go({ name: dest })}
+                  <Pressable key={k} onPress={() => { if (!on) buzz(6); go({ name: dest }); }}
                     style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 4, borderRadius: rad(16), backgroundColor: on ? C.priSoft : 'transparent', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-                    <Px name={icon} size={24} tint={on ? C.priInk : C.muted} style={{ marginTop: 3, marginBottom: 3 }} />
+                    <Hop on={on}><Px name={icon} size={24} tint={on ? C.priInk : C.muted} style={{ marginTop: 3, marginBottom: 3 }} /></Hop>
                     <Text numberOfLines={1} style={{ fontSize: 11.5, color: on ? C.priInk : C.muted, fontWeight: on ? '800' : '600' }}>{label}</Text>
                     {!!badge && <View style={{ position: 'absolute', top: 1, right: '22%', minWidth: 16, height: 16, borderRadius: rad(8), backgroundColor: C.bad, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}>
                       <Text style={{ color: '#fff', fontSize: 10, ...T9() }}>{badge}</Text>
@@ -154,6 +161,7 @@ export default function App() {
             </View>
           </View>
         )}
+        <BubbleHost hold={!!modal || !!busy || !!kb || ['session', 'tool', 'defi'].includes(v.name)} bottom={isTop ? (Platform.OS === 'android' ? 104 : 92) : 24} />
       </View>
       </View>
       <Modal visible={!!modal} transparent animationType="slide" onRequestClose={() => setModal(null)}>

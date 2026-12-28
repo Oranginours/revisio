@@ -179,8 +179,9 @@ export function Note({ children }) {
 }
 export function Progress({ value, color, height = 10 }) {
   const { C } = useApp();
-  const v = useRef(new Animated.Value(value)).current;
-  useEffect(() => { Animated.timing(v, { toValue: value, duration: 400, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [value]);
+  // la barre se remplit à l'apparition, puis à chaque progrès
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(v, { toValue: value, duration: 620, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [value]);
   const w = v.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'], extrapolate: 'clamp' });
   return <View style={{ height, backgroundColor: C.line, borderRadius: rad(99), overflow: 'hidden', marginVertical: 8 }}><Animated.View style={{ height: '100%', width: w, backgroundColor: color || C.pri, borderRadius: rad(99) }} /></View>;
 }

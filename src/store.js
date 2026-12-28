@@ -19,10 +19,14 @@ export const S = {
 
 bindStore(S);
 
-export async function load() {
+// Une seule lecture : la vérification en arrière-plan et l'appli partagent les mêmes données.
+let loading = null;
+export const disk = { ok: false }; // vrai seulement si la lecture s'est bien passée
+export const load = () => loading || (loading = readAll());
+async function readAll() {
   try {
     const raw = await AsyncStorage.getItem(KEY);
-    if (!raw) return;
+    if (!raw) { disk.ok = true; return; }
     const o = JSON.parse(raw);
     Object.assign(S.profil, o.profil || {});
     S.chs = o.chs || {};
@@ -34,11 +38,12 @@ export async function load() {
     S.jobs = Array.isArray(o.jobs) ? o.jobs : [];
     if (o.cls) S.cls = o.cls;
     if (o.sko) S.sko = o.sko; // connexion à l'ENT Skolengo
+    disk.ok = true;
   } catch (e) {}
 }
 
 let timer = null;
-export function persistNow() { AsyncStorage.setItem(KEY, JSON.stringify(S)).catch(() => {}); }
+export function persistNow() { return AsyncStorage.setItem(KEY, JSON.stringify(S)).catch(() => {}); }
 export function persistSoon() { clearTimeout(timer); timer = setTimeout(persistNow, 300); }
 
 let refresher = () => {};

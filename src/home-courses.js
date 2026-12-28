@@ -3,7 +3,7 @@
 import { rad, T9 } from './look';
 import React, { useState } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
-import { useApp, Card, H2, Txt, Btn, Dot, DsBadge, Progress } from './ui';
+import { useApp, Card, H2, Txt, Btn, Dot, DsBadge, Progress, FadeIn } from './ui';
 import { S, commit, activeChs } from './store';
 import { isArchived, mastery, dsInfo, fmtDate, diffDays, today } from './logic';
 import { reschedule } from './notifs';
@@ -70,12 +70,12 @@ export function Courses() {
 
       {full.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
-          {full.map((m) => {
+          {full.map((m, i) => {
             const list = chs.filter((c) => c.matiereId === m.id);
             const avg = Math.round(list.reduce((a, c) => a + mastery(c), 0) / list.length);
             const next = list.filter((c) => c.ds).sort((a, b) => (a.ds < b.ds ? -1 : 1))[0];
             return (
-              <Pressable key={m.id} onPress={() => setModal(<MatiereSheet mid={m.id} />)} style={({ pressed }) => ({ width: '48.5%', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <FadeIn key={m.id} delay={Math.min(i, 8) * 45} from={18} style={{ width: '48.5%' }}><Pressable onPress={() => setModal(<MatiereSheet mid={m.id} />)} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.95 : 1 }] })}>
                 <View style={{ backgroundColor: C.card, borderRadius: rad(18), padding: 12, borderWidth: C.px ? 2 : C.dark ? 1 : 0, borderColor: C.px ? C.edge : C.line, minHeight: 92 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
                     <Dot color={m.couleur} size={11} />
@@ -85,7 +85,7 @@ export function Courses() {
                   {next ? <Text style={{ color: dsInfo(next.ds).lvl === 'hot' ? C.bad : C.warn, fontSize: 12, fontWeight: '800', marginTop: 2 }} numberOfLines={1}>📅 {dsInfo(next.ds).label}</Text> : <View style={{ height: 16 }} />}
                   <View style={{ marginTop: 6 }}><Progress value={avg} color={m.couleur} height={5} /></View>
                 </View>
-              </Pressable>
+              </Pressable></FadeIn>
             );
           })}
           {full.length % 2 === 1 && <View style={{ width: '48.5%' }} />}

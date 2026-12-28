@@ -1,5 +1,7 @@
 // Devoirs : ceux de Pronote + ceux qu'on ajoute soi-même (quand les profs ne les mettent pas sur Pronote).
 import { rad, T9 } from './look';
+import { PixBurst, SpringIn, buzz } from './juice';
+import { announce } from './veille';
 import React, { useState, useEffect } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import * as pronote from './pawnote';
@@ -71,7 +73,9 @@ function toggle(h) {
   else if (h.src === 'ent') { d.doneE = d.doneE || {}; d.doneE[h.id] = !h.done; setEntDone(h.id, !h.done).catch(() => {}); }
   else { d.doneP[h.id] = !h.done; pushDone(h.id, !h.done); }
   commit(); reschedule(S);
-  if (!h.done) toast('✅ Fait !');
+  if (h.done) return;
+  const left = todoCount(addDays(today(), 1));
+  if (h.due === addDays(today(), 1) && !left) toast('Tout est prêt pour demain !'); else if (left) toast(`Fait ! Encore ${left} pour demain.`); else toast('Fait !');
 }
 // Prochain cours d'une matière (d'après l'emploi du temps)
 function nextLessonDay(mid) {
@@ -164,11 +168,14 @@ function HwRow({ h }) {
   const { C, setModal } = useApp();
   const [open, setOpen] = useState(false);
   const late = !h.done && h.due < today();
+  const [hit, setHit] = useState(0);
+  const tick = () => { if (!h.done) { setHit((x) => x + 1); buzz([0, 14, 50, 22]); } toggle(h); };
   return (
     <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderColor: C.line, opacity: h.done ? 0.5 : 1 }}>
-      <Pressable onPress={() => toggle(h)} hitSlop={10}
+      <Pressable onPress={tick} hitSlop={10}
         style={{ width: 26, height: 26, borderRadius: rad(9), borderWidth: 2, borderColor: h.done ? C.ok : late ? C.bad : C.line, backgroundColor: h.done ? C.ok : 'transparent', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-        {h.done && <Text style={{ color: '#fff', ...T9(), fontSize: 14 }}>✓</Text>}
+        {h.done && <SpringIn from={0.1}><Text style={{ color: '#fff', ...T9(), fontSize: 14 }}>✓</Text></SpringIn>}
+        <PixBurst trigger={hit} n={14} r={52} size={7} />
       </Pressable>
       <Pressable style={{ flex: 1 }} onPress={() => setOpen(!open)} onLongPress={() => (h.src === 'moi' ? openHomeworkForm(setModal, h) : null)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -199,7 +206,7 @@ export function Devoirs() {
     const errs = [];
     if (S.pronote) { try { await fetchHomework(); } catch (e) { errs.push('Pronote : ' + e.message); } }
     if (S.sko) { try { await fetchEntHomework(); } catch (e) { errs.push('ENT : ' + e.message); } }
-    setErr(errs.join('\n')); setLoading(false);
+    announce(); setErr(errs.join('\n')); setLoading(false);
   };
   useEffect(() => { load(); }, []);
   useEffect(() => { pull.fn = load; return () => { pull.fn = null; }; });

@@ -9,6 +9,9 @@ import { useApp, Card, H2, Txt, Btn, Row, Chip, Dot, Label, Input, Err, Fb, toas
 import { uid, dstr, today, fmtDate, mondayOf, norm, diffDays, isArchived } from './logic';
 import { S, commit, persistNow, chaptersOf } from './store';
 import { reschedule } from './notifs';
+import { announce } from './veille';
+import { isFresh } from './nouveautes';
+import { FreshGrades } from './notes-fresh';
 import { ChapitreForm, newMatiere } from './forms';
 import { openAvgSim, AvgTrend } from './avgsim';
 import { flag } from './progress';
@@ -86,7 +89,7 @@ export async function withSession(fn) {
     }
   }
 }
-export function logoutPronote() { SESSION = null; S.pronote = null; S.cache.edt = {}; S.cache.grades = {}; S.cache.gradesPeriods = []; commit(); }
+export function logoutPronote() { SESSION = null; S.pronote = null; S.cache.edt = {}; S.cache.grades = {}; S.cache.gradesPeriods = []; S.cache.seen = undefined; S.cache.fresh = []; commit(); }
 
 /* ================= Données ================= */
 async function fetchWeek(monday) {
@@ -132,6 +135,7 @@ export async function silentRefresh() {
   try { const m = mondayOf(new Date()); await fetchWeek(m); const n = new Date(m); n.setDate(n.getDate() + 7); await fetchWeek(n); } catch (e) {}
   reschedule(S); // les réveils suivent l'emploi du temps à jour
 }
+export const refreshGrades = () => (S.pronote ? fetchGrades() : Promise.resolve());
 
 /* ================= Matières Pronote ↔ matières de l'appli ================= */
 // "SCIENCES VIE & TERRE" -> "Sciences vie & terre"
@@ -548,7 +552,7 @@ export function Notes() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
   const data = (period && S.cache.grades[period]) || Object.values(S.cache.grades)[0];
-  const load = async (p) => { setLoading(true); setErr(''); try { const d = await fetchGrades(p); setPeriod(d.period); } catch (e) { setErr(e.message); } setLoading(false); };
+  const load = async (p) => { setLoading(true); setErr(''); try { const d = await fetchGrades(p); setPeriod(d.period); announce(); } catch (e) { setErr(e.message); } setLoading(false); };
   useEffect(() => { if (S.pronote) load(period); }, []);
   useEffect(() => { pull.fn = () => load(data && data.period); return () => { pull.fn = null; }; });
   if (!S.pronote) return <NotConnected what="tes notes" />;
@@ -559,6 +563,7 @@ export function Notes() {
       {err ? <Fb ok={false}><Txt>{err}</Txt></Fb> : null}
       {!data ? <Txt muted>{loading ? 'Chargement…' : 'Aucune note pour le moment.'}</Txt> : (
         <View>
+          <FreshGrades onOpen={(g) => pickChapterForGrade(g, setModal)} />
           <Card style={{ alignItems: 'center' }}>
             <Txt muted>Moyenne générale · {data.period}</Txt>
             {(() => { const est = data.overall ?? calcGeneral(data.subjects.map((s) => ({ name: s.name, avg: on20(s.avg, s.outOf) ?? calcSubject(data.grades.filter((g) => g.subject === s.name)) }))); return <>
@@ -587,7 +592,7 @@ export function Notes() {
                   {open === s.name && gs.map((g) => { const lc = chapterOfGrade(g.id); return (
                     <Pressable key={g.id} onPress={() => pickChapterForGrade(g, setModal)} style={{ flexDirection: 'row', gap: 10, paddingVertical: 6, paddingLeft: 20 }}>
                       <View style={{ flex: 1 }}><Txt>{g.comment || 'Évaluation'}</Txt><Txt muted>{fmtDate(g.date.slice(0, 10))} · coef {g.coef}{g.avg !== null ? ' · classe ' + fmtN(g.avg) : ''}</Txt><Txt muted>{lc ? '🔗 ' + lc.titre : '＋ Associer à un chapitre'}</Txt></View>
-                      <Txt bold style={{ color: color(g.value, g.outOf) }}>{gradeText(g)}</Txt>
+                      <Txt bold style={{ color: S.settings.hideNote !== false && isFresh(g) ? C.pri : color(g.value, g.outOf) }}>{gradeText(g)}</Txt>
                     </Pressable>
                   ); })}
                 </View>
@@ -599,7 +604,7 @@ export function Notes() {
             {data.grades.slice(0, 8).map((g) => { const lc = chapterOfGrade(g.id); return (
               <Pressable key={g.id} onPress={() => pickChapterForGrade(g, setModal)} style={{ flexDirection: 'row', gap: 10, paddingVertical: 6 }}>
                 <View style={{ flex: 1 }}><Txt bold>{g.subject}</Txt><Txt muted>{g.comment || 'Évaluation'} · {fmtDate(g.date.slice(0, 10))}{lc ? ' · 🔗 ' + lc.titre : ''}</Txt></View>
-                <Txt bold style={{ color: color(g.value, g.outOf) }}>{gradeText(g)}</Txt>
+                <Txt bold style={{ color: S.settings.hideNote !== false && isFresh(g) ? C.pri : color(g.value, g.outOf) }}>{gradeText(g)}</Txt>
               </Pressable>
             ); })}
             <Txt muted style={{ marginTop: 6 }}>Touche une note pour la ranger dans un chapitre.</Txt>
@@ -673,7 +678,7 @@ export function linkGrade(ch, g) {
   commit();
 }
 export function unlinkGrade(ch, gid) { ch.grades = (ch.grades || []).filter((g) => g.id !== gid); commit(); }
-const gradeText = (g) => (g.kind === 0 ? `${fmtN(g.value)}/${fmtN(g.outOf)}` : KIND_LABEL[g.kind] || '—');
+const gradeText = (g) => (S.settings.hideNote !== false && isFresh(g) ? '?' : g.kind === 0 ? `${fmtN(g.value)}/${fmtN(g.outOf)}` : KIND_LABEL[g.kind] || '—');
 const avg20 = (list) => calcSubject(list);
 
 function GradePicker({ ch }) {

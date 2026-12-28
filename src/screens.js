@@ -9,6 +9,8 @@ import { NewsBanner, LATEST } from './changelog';
 import { ReviewBanner, QualitySettings, AnswerSettings } from './quality';
 import { gemini, PROVIDERS, providerOf, keyList, syncKeys } from './ai';
 import { askPermission, reschedule, testNotification } from './notifs';
+import { CATS, catOn } from './plan-notifs';
+import { check, canWatch, startWatch } from './veille';
 import { Item } from './item';
 import { TCours } from './cours';
 import { skipItem, TFiches, TPractice, TOrdre, TExos, TRedac, TBilan } from './tabs';
@@ -365,7 +367,7 @@ export const RUB = [
   ['profil', 'Profil et apparence', 'Prénom, thème clair ou sombre, couleur, sac', ['Ton prénom', 'Thème clair ou sombre', 'Couleur de l\'appli', 'Mes classeurs et cahiers', 'Personnage']],
   ['ecole', 'École', isWeb ? 'Classe' : 'Pronote, ENT, classe, bus et réveil', isWeb ? ['Ma classe'] : ['Connexion à Pronote', 'ENT', 'Ma classe', 'Bus', 'Réveil', 'Trajet']],
   ['revision', 'Révision', 'Questions par jour, type de réponses', ['Questions par jour', 'Réponses écrites ou à choix', 'Nouvelles questions chaque jour', ...(isWeb ? [] : ['Vibrations'])]],
-  ...(isWeb ? [] : [['rappels', 'Rappels', 'Heure, série en danger', ['Rappel de réviser', 'Heure du rappel', 'Rappel de 21 h 30', 'Tester une notification']]]),
+  ...(isWeb ? [] : [['rappels', 'Notifications', 'Notes, devoirs, contrôles, rappels', ['Rappel de réviser', 'Heure du rappel', 'Rappel de 21 h 30', 'Nouvelles notes', 'Devoirs', 'Cours annulés', 'Nombre par jour', 'Cacher la note', 'Tester une notification']]]),
   ['ia', 'Intelligence artificielle', 'Clés, modèle, vérification', ['Mes clés IA', 'Clé Gemini', 'Modèle utilisé', 'Vérification des questions', 'Qualité']],
   ['donnees', 'Sauvegarde et appli', 'Copie de tes données, mises à jour', ['Sauvegarder', 'Restaurer', 'Rechercher une mise à jour', 'Nouveautés', 'Chapitres d\'exemple']],
 ];
@@ -506,8 +508,8 @@ export function Settings({ sec, back }) {
     <View>
       <Card>
         <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
-          <Txt style={{ flex: 1 }}>Me rappeler de réviser chaque jour</Txt>
-          <Switch value={!!st.notifOn} onValueChange={toggle} trackColor={{ true: C.pri }} />
+          <View style={{ flex: 1 }}><Txt bold>Notifications</Txt><Txt muted>Un rappel par jour à l'heure choisie, et ce que tu coches plus bas.</Txt></View>
+          <Switch value={!!st.notifOn} onValueChange={(v) => toggle(v).then(startWatch)} trackColor={{ true: C.pri }} />
         </Row>
         <Label>Heure du rappel</Label>
         <Row style={{ flexWrap: 'nowrap' }}>
@@ -515,12 +517,34 @@ export function Settings({ sec, back }) {
           <Btn small label="OK" onPress={saveTime} />
         </Row>
         <Err>{err}</Err>
-        <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap', marginTop: 10 }}>
-          <Txt style={{ flex: 1 }}>Rappel de 21 h 30 si ma série est en danger</Txt>
+        <Label>Combien au maximum par jour</Label>
+        <Row>{[['peu', 'Peu (2)'], ['normal', 'Normal (4)'], ['max', 'Beaucoup (6)']].map(([k, l]) => <Btn key={k} small kind={(st.notifMax || 'normal') === k ? 'pri' : 'sec'} label={l} onPress={() => { set('notifMax', k); reschedule(S); }} />)}</Row>
+        <Txt muted style={{ marginTop: 8 }}>Jamais la nuit, et au moins 50 minutes entre deux rappels. Les notes, les nouveaux devoirs et les cours annulés arrivent en plus.</Txt>
+      </Card>
+      <Card style={st.notifOn ? null : { opacity: 0.5 }}>
+        <H2>Me prévenir pour</H2>
+        {CATS.map(([k, l, d]) => (
+          <Row key={k} style={{ justifyContent: 'space-between', flexWrap: 'nowrap', paddingVertical: 7 }}>
+            <View style={{ flex: 1 }}><Txt bold>{l}</Txt><Txt muted style={{ fontSize: 13 }}>{d}</Txt></View>
+            <Switch value={catOn(S, k)} onValueChange={(v) => { st.nt = { ...(st.nt || {}), [k]: v }; commit(); reschedule(S); }} trackColor={{ true: C.pri }} />
+          </Row>
+        ))}
+        <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap', paddingVertical: 7 }}>
+          <View style={{ flex: 1 }}><Txt bold>Série en danger</Txt><Txt muted style={{ fontSize: 13 }}>À 21 h 30, si l'objectif du jour n'est pas atteint</Txt></View>
           <Switch value={st.lateOn !== false} onValueChange={(v) => { st.lateOn = v; commit(); reschedule(S); }} trackColor={{ true: C.pri }} />
         </Row>
-        <Txt muted style={{ marginTop: 8 }}>Les rappels sautent les jours où ton objectif est atteint, et te préviennent quand un DS approche.</Txt>
-        <Btn kind="sec" small label="Tester (notification dans 5 s)" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={async () => { if (await askPermission()) { await testNotification(); toast('Notification dans 5 secondes…', 'info'); } }} />
+      </Card>
+      <Card>
+        <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+          <View style={{ flex: 1 }}><Txt bold>Cacher la note</Txt><Txt muted style={{ fontSize: 13 }}>La note n'apparaît pas dans la notification : tu la découvres en touchant la carte.</Txt></View>
+          <Switch value={st.hideNote !== false} onValueChange={(v) => set('hideNote', v)} trackColor={{ true: C.pri }} />
+        </Row>
+        <Label>Pronote quand l'appli est fermée</Label>
+        <Txt muted>{!S.pronote && !S.sko ? 'Connecte Pronote ou l\'ENT dans Réglages, École pour être prévenu des notes et des devoirs.' : canWatch ? 'Active : l\'appli vérifie en arrière-plan entre 7 h et 22 h. Android choisit le moment, donc une note peut mettre d\'une demi-heure à quelques heures à arriver.' : 'Pas encore possible avec la version installée : il faut une nouvelle APK. En attendant, l\'appli vérifie à chaque ouverture.'}</Txt>
+        <Row style={{ marginTop: 12 }}>
+          <Btn kind="sec" small label="Tester (dans 5 s)" onPress={async () => { if (await askPermission()) { await testNotification(); toast('Notification dans 5 secondes…', 'info'); } }} />
+          {(!!S.pronote || !!S.sko) && <Btn kind="sec" small label="Vérifier maintenant" onPress={() => runAI('Vérification', () => check(true), 'Notes, devoirs et emploi du temps…').then((e) => { if (!e || !e.length) toast('Rien de nouveau.', 'info'); })} />}
+        </Row>
       </Card>
     </View>
   );

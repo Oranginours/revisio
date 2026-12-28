@@ -239,7 +239,7 @@ export function ToastHost({ C, top }) {
     <Animated.View pointerEvents="box-none" style={{ position: 'absolute', left: 14, right: 14, top: top + 6, transform: [{ translateY: y }], zIndex: 50 }}>
       <Pressable onPress={() => Animated.timing(y, { toValue: -140, duration: 180, useNativeDriver: true }).start(() => setM(null))}
         style={{ backgroundColor: bg, borderRadius: rad(18), paddingVertical: 14, paddingHorizontal: 16, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
-        <Text style={{ color: C.dark && m.kind === 'info' ? C.bg : '#fff', fontWeight: '800', fontSize: 15 }}>{m.msg}</Text>
+        <Text style={{ color: C.dark && m.kind !== 'bad' ? C.bg : '#fff', fontWeight: '800', fontSize: 15 }}>{m.msg}</Text>
       </Pressable>
     </Animated.View>
   );

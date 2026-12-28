@@ -134,6 +134,7 @@ export function Perso({ slot }) {
             </Pressable>
           );
         })}
+        {Object.keys(GROUPS[tab]).length % 3 === 2 && <View style={{ width: '31.5%' }} />}
         {tab === 'skin' && <Txt muted style={{ width: '100%' }}>Le thème change toute l'appli : fonds, cartes, boutons, titres et motif.</Txt>}
         {[...Array((3 - (Object.keys(GROUPS[tab]).length % 3)) % 3)].map((_, i) => <View key={'v' + i} style={{ width: '31.5%' }} />)}
       </View>

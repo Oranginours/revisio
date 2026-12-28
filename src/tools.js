@@ -36,7 +36,7 @@ export function Train() {
   const nErr = errorItems(chs).length;
   const toggle = (id) => setMats(mats.includes(id) ? mats.filter((x) => x !== id) : [...mats, id]);
   const T = ({ icon, title, sub, onPress, disabled }) => (
-    <Pressable onPress={disabled ? undefined : onPress} style={({ pressed }) => ({ width: '48%', backgroundColor: C.card, borderWidth: C.shadow ? 0 : 1, borderColor: C.line, borderRadius: rad(20), padding: 16, opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.96 : 1 }],
+    <Pressable onPress={disabled ? undefined : onPress} style={({ pressed }) => ({ width: '48%', backgroundColor: C.card, borderWidth: C.px ? 2 : C.shadow ? 0 : 1, borderBottomWidth: C.px ? 5 : C.shadow ? 0 : 1, borderColor: C.px ? C.edge : C.line, borderRadius: rad(20), padding: 16, opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.96 : 1 }],
       shadowColor: '#1B1D3A', shadowOpacity: C.shadow, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: C.shadow ? 2 : 0 })}>
       <View style={{ width: 46, height: 46, borderRadius: rad(15), backgroundColor: C.priSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 24 }}>{icon}</Text></View>
       <Text style={{ color: C.ink, fontWeight: '800', fontSize: 16, marginTop: 10 }}>{title}</Text>

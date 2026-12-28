@@ -5,6 +5,8 @@ import { useApp, Btn } from './ui';
 import { S } from './store';
 import { today, addDays, dayLetter } from './logic';
 import { xpGoal, xpToday, quests, chestReady, openChest } from './streak';
+import { Avatar } from './avatar';
+import { ItemArt } from './item-art';
 import { FlameArt, Rays, Confetti, CountUp, SpringIn, SlideIn, Breathe, Medal, QuestMedal, StarBurst, Gem, IceArt, ChestArt, ChestOpening, Glow } from './juice';
 
 const ND = Platform.OS !== 'web';
@@ -28,7 +30,7 @@ function StreakCelebration({ n, r, onNext }) {
       <SpringIn from={0}>
         <View style={{ alignItems: 'center', justifyContent: 'center', width: 170, height: 170 }}>
           <Glow size={170} color="#FFE27A" />
-          <FlameArt size={130} />
+          <FlameArt size={120} />
         </View>
       </SpringIn>
       {/* compteur qui bascule de n-1 à n */}
@@ -70,13 +72,13 @@ function StreakCelebration({ n, r, onNext }) {
 
 /* ---------- une récompense ---------- */
 function RewardRow({ r, delay }) {
-  const art = r.type === 'quest' ? <QuestMedal size={44} />
-    : r.type === 'badge' ? <Medal size={44}><Text style={{ fontSize: 18 }}>{r.icon}</Text></Medal>
+  const art = r.type === 'item' ? <ItemArt g={r.g} k={r.k} size={48} /> : r.type === 'quest' ? <QuestMedal size={44} />
+    : r.type === 'badge' ? <Medal size={44} />
     : r.type === 'level' ? <StarBurst size={48} label={r.n} />
     : r.type === 'repair' ? <FlameArt size={40} />
     : <Gem size={40} />;
-  const title = r.type === 'quest' ? 'Quête réussie' : r.type === 'badge' ? 'Succès débloqué' : r.type === 'level' ? `Niveau ${r.n} !` : r.type === 'repair' ? 'Série récupérée' : '';
-  const sub = r.type === 'quest' ? r.label : r.type === 'badge' ? r.name : r.type === 'level' ? `Tu passes « ${r.title} »` : r.type === 'repair' ? pl(r.n, 'jour') : '';
+  const title = r.type === 'item' ? 'Débloqué' : r.type === 'quest' ? r.kind || 'Quête réussie' : r.type === 'badge' ? 'Succès débloqué' : r.type === 'level' ? `Niveau ${r.n} !` : r.type === 'repair' ? 'Série récupérée' : '';
+  const sub = r.type === 'item' ? r.name : r.type === 'quest' ? r.label || r.title : r.type === 'badge' ? r.name : r.type === 'level' ? `Tu passes « ${r.title} »` : r.type === 'repair' ? pl(r.n, 'jour') : '';
   const gain = r.type === 'quest' ? `+${r.gems}` : r.type === 'badge' ? `+${r.xp} XP` : r.type === 'level' ? '+10' : '';
   return (
     <SlideIn delay={delay}>
@@ -99,8 +101,11 @@ function RewardRow({ r, delay }) {
 
 /* ---------- bilan ---------- */
 function Summary({ st, xpGain, rewards, onHome }) {
+  const { C } = useApp();
   const [chest, setChest] = useState(false);
   const [opened, setOpened] = useState(false);
+  const [joy, setJoy] = useState(0);
+  useEffect(() => { const t = setTimeout(() => setJoy(1), 500); return () => clearTimeout(t); }, []);
   const p = Math.round((st.ok / st.list.length) * 100);
   const msg = p >= 90 ? 'Excellent !' : p >= 70 ? 'Très bien !' : p >= 50 ? 'Pas mal !' : 'Ça viendra !';
   const g = xpGoal(), x = xpToday();
@@ -111,13 +116,9 @@ function Summary({ st, xpGain, rewards, onHome }) {
   const ready = chestReady() && !opened;
   const base = 700;
   return (
-    <View style={{ backgroundColor: '#4F46E5', borderRadius: 28, padding: 22, overflow: 'hidden' }}>
-      <View style={{ position: 'absolute', top: -120, left: -60, width: 300, height: 300, borderRadius: 300, backgroundColor: '#6366F1', opacity: 0.6 }} />
-      <View style={{ position: 'absolute', bottom: -100, right: -80, width: 260, height: 260, borderRadius: 260, backgroundColor: '#7C3AED', opacity: 0.5 }} />
+    <View style={{ backgroundColor: C.skin ? (C.dark ? C.priSoft : C.pri) : '#4F46E5', borderRadius: 28, padding: 22, overflow: 'hidden' }}>
       <View style={{ alignItems: 'center' }}>
-        <SpringIn from={0}>
-          <StarBurst size={86} label={p >= 90 ? '★' : '✓'} color={p >= 70 ? '#FBBF24' : '#A78BFA'} dark={p >= 70 ? '#B45309' : '#6D28D9'} />
-        </SpringIn>
+        <SpringIn from={0.3}><Avatar height={170} joy={p >= 50 ? joy : 0} /></SpringIn>
         <SpringIn delay={150}><Text style={{ color: '#fff', fontSize: 30, fontWeight: '900', marginTop: 8 }}>{msg}</Text></SpringIn>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 18 }}>
@@ -156,7 +157,7 @@ function Summary({ st, xpGain, rewards, onHome }) {
         </SpringIn>
       ) : (
         <SlideIn delay={base + 500 + list.length * 380}>
-          <Text style={{ color: '#E0E7FF', textAlign: 'center', marginTop: 14, fontSize: 13, fontWeight: '700' }}>Quêtes du jour : {nq}/3{nq < 3 ? ' · le coffre s\'ouvre quand elles sont finies' : ''}</Text>
+          <Text style={{ color: '#E0E7FF', textAlign: 'center', marginTop: 14, fontSize: 13, fontWeight: '700' }}>Quêtes du jour : {nq}/{q.length}{nq < q.length ? ' · le coffre s\'ouvre quand elles sont finies' : ''}</Text>
         </SlideIn>
       )}
 

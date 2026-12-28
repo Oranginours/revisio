@@ -13,16 +13,17 @@ import { TCours } from './cours';
 import { skipItem, TFiches, TPractice, TOrdre, TExos, TRedac, TBilan } from './tabs';
 import { S, commit, matOf, activeChs } from './store';
 import { ExpressChapter } from './express';
-import { Courses } from './home-courses';
+import { Courses, Recent } from './home-courses';
+import { Hero } from './hero';
+import { HomeQuests } from './quetes';
 import { setInSession, takeRewards } from './rewards';
 import { SessionEnd } from './session-end';
 import { FlameArt, FloatUp } from './juice';
 import { MatiereForm, ChapitreForm, AddNotesForm, ChSettings, loadExamples } from './forms';
 import { ImportForm, ShareChoice, exportBackup, importBackup } from './share';
 import { DsDetected, QrLogin, logoutPronote, firstName, NextLesson } from './school';
-import { tipOfDay } from './tools';
 import { levelInfo, levelTitle, sessionDone } from './progress';
-import { Flame, GoalBar, StreakNotices, StatusStrip } from './streak-ui';
+import { StreakNotices } from './streak-ui';
 import { doneToday, xpGoal, xpToday, quests, boostOn } from './streak';
 import { WakeCard, WakeSettings } from './alarm';
 import { HomeworkCard } from './devoirs';
@@ -58,59 +59,42 @@ export function Home() {
       </View>
     );
   }
-  const sess = buildSession(chs, S.settings.goal); const done = P.lastDay === t; const by = {};
-  sess.forEach((i) => { const m = matOf(i.ch); by[m.nom] = by[m.nom] || { n: 0, c: m.couleur }; by[m.nom].n++; });
+  const sess = buildSession(chs, S.settings.goal), done = P.lastDay === t;
   const up = chs.filter((c) => c.ds && diffDays(t, c.ds) >= 0).sort((a, b) => (a.ds < b.ds ? -1 : 1));
-  const name = S.profil.prenom || firstName(S.pronote && S.pronote.name);
-  const hour = new Date().getHours();
-  const hello = hour >= 5 && hour < 18 ? 'Bonjour' : 'Bonsoir';
+  const first = up[0] && diffDays(t, up[0].ds) <= 7 ? up[0] : sess[0] ? sess[0].ch : chs[0];
+  const min = Math.max(3, Math.round(sess.length * 0.4));
+  const ds = up[0] && diffDays(t, up[0].ds) <= 7 ? `${dsInfo(up[0].ds).label} en ${matOf(up[0]).nom}` : '';
+  const btn = (label, onPress) => (
+    <Pressable onPress={onPress} style={({ pressed }) => ({ backgroundColor: C.skin === 'affiche' ? C.i2 : '#FFFFFF', borderRadius: C.skin === 'affiche' ? 2 : 18, minHeight: 56, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', marginTop: 14, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      <Text style={{ color: C.skin === 'affiche' ? C.i1 : C.skin === 'cartes' ? '#2A1E3C' : C.skin ? C.pri : '#3730A3', fontWeight: '900', fontSize: 18 }}>{label}</Text>
+    </Pressable>
+  );
+  const link = (label, onPress) => <Pressable onPress={onPress} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}><Text style={{ color: C.skin === 'affiche' ? C.i2 : '#fff', fontWeight: '800', fontSize: 15 }}>{label}</Text></Pressable>;
+  const hero = !chs.length ? { title: 'Crée ton premier chapitre', sub: 'Avec ou sans photos de tes cours.', actions: <View>{btn('Chapitre express, sans photos', () => setModal(<ExpressChapter />))}{link('Avec mes cours en photo', () => setModal(<ChapitreForm />))}</View> }
+    : !sess.length ? { title: 'Tout est à jour', sub: ds || 'Rien à revoir aujourd\'hui.', actions: btn('S\'entraîner', () => go({ name: 'train' })) }
+      : { title: done ? 'Série prolongée' : `${sess.length} questions aujourd'hui`, sub: [done ? `${sess.length} questions en bonus` : `Environ ${min} minutes`, ds].filter(Boolean).join(', '), actions: <View>{btn(done ? 'Continuer' : 'Commencer', () => setModal(<SessionSetup />))}{!done && link('Seulement 5 questions', () => go({ name: 'session', mode: 'mini' }))}</View> };
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12, marginTop: 2 }}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: C.ink, fontSize: 24, fontWeight: '900', letterSpacing: -0.6 }}>{hello}{name ? ' ' + name : ''} 👋</Text>
-          <Text style={{ color: C.muted, fontSize: 13, fontWeight: '600', marginTop: 2 }}>{longDate()}</Text>
-        </View>
-        <Flame />
-      </View>
       <NewsBanner />
       <StreakNotices />
-      <FadeIn>
-        <View style={{ backgroundColor: C.pri, borderRadius: 24, padding: 20, marginBottom: 12 }}>
-          {!chs.length ? (
-            <View>
-              <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>Crée ton premier chapitre pour commencer</Text>
-              <Btn kind="white" label="⚡ Chapitre express (sans photos)" style={{ marginTop: 14 }} onPress={() => setModal(<ExpressChapter />)} />
-              <Btn kind="white" label="📷 Avec mes cours en photo" style={{ marginTop: 8 }} onPress={() => setModal(<ChapitreForm />)} />
-            </View>
-          ) : !sess.length ? (
-            <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>✅ Tout est à jour !{'\n'}<Text style={{ fontSize: 15, fontWeight: '600' }}>Entraîne-toi librement dans 🧠.</Text></Text>
-          ) : (
-            <View>
-              <Text style={{ color: '#fff', fontSize: 38, fontWeight: '900', letterSpacing: -1 }}>{sess.length} <Text style={{ fontSize: 18, fontWeight: '700' }}>questions</Text></Text>
-              <Text style={{ color: '#fff', opacity: 0.85, fontSize: 14 }}>{done ? 'Session faite ✅ · une session bonus ?' : `environ ${Math.max(3, Math.round(sess.length * 0.4))} minutes`}{up[0] && diffDays(t, up[0].ds) <= 7 ? ` · 📅 ${dsInfo(up[0].ds).label} en ${matOf(up[0]).nom}` : ''}</Text>
-              <Btn kind="white" label={done ? 'Session bonus ➜' : 'Commencer ➜'} style={{ marginTop: 14 }} onPress={() => setModal(<SessionSetup />)} />
-              {!done && <Pressable onPress={() => go({ name: 'session', mode: 'mini' })} style={{ marginTop: 6, alignItems: 'center', paddingVertical: 8 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>⚡ Pas le temps ? Juste 5 questions</Text></Pressable>}
-            </View>
-          )}
-          {chs.length > 0 && <GoalBar />}
-        </View>
-      </FadeIn>
-
+      <Hero {...hero} bar={chs.length > 0} ch={first} />
       <JobBanner />
-      {chs.length > 0 && <StatusStrip />}
       <GettingStarted />
-      <Courses />
+      <HomeQuests />
+      <Recent />
       <TomorrowCard />
       <HomeworkCard />
       <WakeCard />
       <NextLesson />
       <WebInstall />
       <DsDetected />
-
-
     </View>
   );
+}
+
+/* ================= Cours ================= */
+export function Cours() {
+  return <View><JobBanner /><Recent title="Derniers chapitres" /><Courses /></View>;
 }
 
 // Plan jour par jour jusqu'au DS (affiché dans le chapitre)
@@ -171,10 +155,11 @@ function GettingStarted() {
   const { C, go, setModal } = useApp();
   if (S.profil.onboarded) return null;
   const steps = [
-    ['👋', 'Dis-moi ton prénom', !!(S.profil.prenom || (S.pronote && S.pronote.name)), () => go({ name: 'settings', back: 'home' })],
+    ['👋', 'Dis-moi ton prénom', !!(S.profil.prenom || (S.pronote && S.pronote.name)), () => go({ name: 'settings', sec: 'profil', back: 'home' })],
     ...(isWeb ? [] : [['🏫', 'Connecte Pronote (matières auto)', !!S.pronote, () => setModal(<QrLogin />)]]),
-    ['🤖', 'Ajoute ta clé IA gratuite', !!S.settings.apiKey, () => go({ name: 'settings', back: 'home' })],
+    ['🤖', 'Ajoute ta clé IA gratuite', !!S.settings.apiKey, () => go({ name: 'settings', sec: 'ia', back: 'home' })],
     ['📷', 'Crée ton premier chapitre', Object.keys(S.chs).length > 0, () => setModal(<ChapitreForm />)],
+    ['🧍', 'Crée ton personnage', !!S.profil.av, () => go({ name: 'perso' })],
     ['🎯', 'Fais ta première session', ((S.profil.stats || {}).sessions || 0) > 0, () => setModal(<SessionSetup />)],
   ];
   const n = steps.filter((x) => x[2]).length;
@@ -368,7 +353,17 @@ function Seg({ options, value, onChange }) {
     </View>
   );
 }
-export function Settings() {
+// Rubriques : [clé, titre, résumé, ce qu'on y trouve (pour la recherche)]
+export const RUB = [
+  ['profil', 'Profil et apparence', 'Prénom, thème clair ou sombre, couleur, sac', ['Ton prénom', 'Thème clair ou sombre', 'Couleur de l\'appli', 'Mes classeurs et cahiers', 'Personnage']],
+  ['ecole', 'École', isWeb ? 'Classe' : 'Pronote, ENT, classe, bus et réveil', isWeb ? ['Ma classe'] : ['Connexion à Pronote', 'ENT', 'Ma classe', 'Bus', 'Réveil', 'Trajet']],
+  ['revision', 'Révision', 'Questions par jour, type de réponses', ['Questions par jour', 'Réponses écrites ou à choix', 'Nouvelles questions chaque jour']],
+  ...(isWeb ? [] : [['rappels', 'Rappels', 'Heure, série en danger', ['Rappel de réviser', 'Heure du rappel', 'Rappel de 21 h 30', 'Tester une notification']]]),
+  ['ia', 'Intelligence artificielle', 'Clés, modèle, vérification', ['Mes clés IA', 'Clé Gemini', 'Modèle utilisé', 'Vérification des questions', 'Qualité']],
+  ['donnees', 'Sauvegarde et appli', 'Copie de tes données, mises à jour', ['Sauvegarder', 'Restaurer', 'Rechercher une mise à jour', 'Nouveautés', 'Chapitres d\'exemple']],
+];
+const RCOL = { profil: '#D0447A', ecole: '#2F6FDB', revision: '#2A9A7E', rappels: '#E0851B', ia: '#7B4FD1', donnees: '#5B6478' };
+export function Settings({ sec, back }) {
   const { C, setModal, runAI, go } = useApp();
   const st = S.settings;
   const [time, setTime] = useState(st.notifTime);
@@ -393,24 +388,42 @@ export function Settings() {
       await Updates.fetchUpdateAsync(); await Updates.reloadAsync();
     } catch (e) { toast('Impossible de vérifier (pas internet ?)', 'bad'); }
   };
-  const Section = ({ children }) => <Text style={{ color: C.muted, fontWeight: '800', fontSize: 13, letterSpacing: 0.5, marginTop: 8, marginBottom: 8, marginLeft: 4 }}>{children}</Text>;
-  return (
+  const [find, setFind] = useState('');
+  const open = (k) => go({ name: 'settings', sec: k, back: { name: 'settings', back } });
+  if (!sec) {
+    const nz = (x) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const q = nz(find.trim()), hits = q ? RUB.flatMap((r) => [r[1], ...r[3]].filter((x) => nz(x).includes(q)).map((x) => [x, r])) : [];
+    return (
+      <View>
+        <Input value={find} onChangeText={setFind} placeholder="Chercher un réglage" />
+        <View style={{ height: 12 }} />
+        {q ? (hits.length ? hits.map(([x, r]) => (
+          <Pressable key={x + r[0]} onPress={() => open(r[0])} style={{ backgroundColor: C.card, borderRadius: 16, padding: 14, marginBottom: 8 }}>
+            <Txt bold>{x}</Txt><Txt muted>{r[1]}</Txt>
+          </Pressable>
+        )) : <Txt muted>Aucun réglage ne correspond. Essaie « rappel » ou « clé ».</Txt>) : RUB.map((r) => (
+          <Pressable key={r[0]} onPress={() => open(r[0])} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.card, borderRadius: 20, padding: 14, marginBottom: 10, borderWidth: C.shadow ? 0 : 1, borderColor: C.line, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            <View style={{ width: 8, height: 44, borderRadius: 4, backgroundColor: RCOL[r[0]] }} />
+            <View style={{ flex: 1 }}><Text style={{ color: C.ink, fontWeight: '800', fontSize: 17 }}>{r[1]}</Text><Text style={{ color: C.muted, fontSize: 14, marginTop: 1 }}>{r[2]}</Text></View>
+            <Text style={{ color: C.muted, fontSize: 22 }}>›</Text>
+          </Pressable>
+        ))}
+        <Txt muted center style={{ marginTop: 6, fontSize: 12 }}>Révisio v{LATEST}, fait avec Claude</Txt>
+      </View>
+    );
+  }
+  if (sec === 'profil') return (
     <View>
-      <Section>TOI</Section>
       <Card>
         <Label>Ton prénom</Label>
         <Input value={prenom} onChangeText={setPrenom} onBlur={() => { S.profil.prenom = prenom.trim(); commit(); }} placeholder={firstName(S.pronote && S.pronote.name) || 'Ton prénom'} />
-        <Label>Objectif par jour</Label>
-        <Seg options={[[10, '10'], [15, '15'], [20, '20'], [30, '30']]} value={st.goal || 15} onChange={(v) => { set('goal', v); toast(`Objectif : ${v} questions par jour 🎯`); }} />
-        <Txt muted style={{ marginTop: 8 }}>Questions dans ta session du jour (+5 quand un DS est dans 3 jours ou moins).</Txt>
         <Btn kind="sec" label={`🎒 Mes classeurs et cahiers${(S.profil.sac || []).length ? ` (${S.profil.sac.length})` : ''}`} style={{ marginTop: 14 }} onPress={() => openBagEditor(setModal)} />
       </Card>
 
-      <Section>🏫 MA CLASSE</Section>
-      <ClassSettings />
-
-      <Section>APPARENCE</Section>
       <Card>
+        <Label>Personnage et style de l'appli</Label>
+        <Btn kind="sec" label="Ouvrir l'onglet Perso" onPress={() => go({ name: 'perso' })} />
+        {C.skin ? <Txt muted style={{ marginTop: 8 }}>Le style débloqué que tu utilises a ses propres couleurs. Les réglages ci-dessous servent au style Révisio.</Txt> : null}
         <Label>Thème</Label>
         <Seg options={[['auto', 'Auto'], ['light', '☀️ Clair'], ['dark', '🌙 Sombre']]} value={st.theme || 'auto'} onChange={(v) => set('theme', v)} />
         <Label>Couleur</Label>
@@ -427,10 +440,11 @@ export function Settings() {
         </View>
       </Card>
 
-      {isWeb ? (
-        <Card><Txt muted>🌐 Version navigateur : Pronote, le réveil et les rappels ne sont disponibles que dans l'appli Android.</Txt></Card>
-      ) : <>
-      <Section>ÉCOLE</Section>
+    </View>
+  );
+  if (sec === 'ecole') return (
+    <View>
+      {!isWeb && <View>
       <Card>
         <H2>🏫 Pronote</H2>
         {S.pronote ? (
@@ -447,19 +461,23 @@ export function Settings() {
         )}
       </Card>
       <EntSettings />
-      </>}
-
-      <Section>🎯 RÉVISION</Section>
-      <Card><AnswerSettings /></Card>
-
-      <Section>🛡️ QUALITÉ DE L'IA</Section>
-      <Card><QualitySettings /></Card>
-
-      <Section>INTELLIGENCE ARTIFICIELLE</Section>
+      </View>}
+      <ClassSettings />
+      {isWeb ? <Card><Txt muted>Version navigateur : Pronote, le réveil et les rappels ne sont disponibles que dans l'appli Android.</Txt></Card> : (
+      <WakeSettings onChange={async (k, v) => { if ((k === 'on' && v) || (k === 'bus' && v && v.on)) await askPermission(); reschedule(S); }} />
+      )}
+    </View>
+  );
+  if (sec === 'revision') return (
+    <View>
       <Card>
-        <Txt muted>L'IA lit tes photos et crée les questions. Elle a besoin d'internet et d'au moins une clé : Gemini (gratuite) ou une clé payante ChatGPT, Claude, Mistral ou OpenRouter. Tes clés restent sur ton téléphone : elles ne sont jamais partagées.</Txt>
-        <AIKeys />
-        <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap', marginTop: 16 }}>
+        <Label>Objectif par jour</Label>
+        <Seg options={[[10, '10'], [15, '15'], [20, '20'], [30, '30']]} value={st.goal || 15} onChange={(v) => { set('goal', v); toast(`Objectif : ${v} questions par jour 🎯`); }} />
+        <Txt muted style={{ marginTop: 8 }}>Questions dans ta session du jour (+5 quand un DS est dans 3 jours ou moins).</Txt>
+      </Card>
+      <Card><AnswerSettings /></Card>
+      <Card>
+        <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap', marginTop: 0 }}>
           <View style={{ flex: 1 }}>
             <Txt bold>✨ Nouvelles questions chaque jour</Txt>
             <Txt muted style={{ fontSize: 12 }}>Chaque jour, l'IA ajoute des questions inédites à 2 chapitres en cours (DS proches en priorité). Elles passent en premier dans ta session.</Txt>
@@ -469,12 +487,10 @@ export function Settings() {
         {st.daily !== false && !!st.apiKey && <Btn small kind="ghost" label="✨ En créer maintenant" style={{ alignSelf: 'flex-start', marginTop: 6 }}
           onPress={() => runAI('Questions du jour', () => dailyFresh(true), "L'IA prépare tes nouvelles questions…").then((n) => { if (n === 0) toast("Pas de chapitre en cours avec un cours à interroger.", 'info'); }).catch((e) => toast(e.message, 'bad'))} />}
       </Card>
-
-      {!isWeb && <>
-      <Section>BUS 🚌</Section>
-      <WakeSettings onChange={async (k, v) => { if ((k === 'on' && v) || (k === 'bus' && v && v.on)) await askPermission(); reschedule(S); }} />
-
-      <Section>RAPPELS</Section>
+    </View>
+  );
+  if (sec === 'rappels') return (
+    <View>
       <Card>
         <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
           <Txt style={{ flex: 1 }}>Me rappeler de réviser chaque jour</Txt>
@@ -493,9 +509,20 @@ export function Settings() {
         <Txt muted style={{ marginTop: 8 }}>Les rappels sautent les jours où ton objectif est atteint, et te préviennent quand un DS approche.</Txt>
         <Btn kind="sec" small label="Tester (notification dans 5 s)" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={async () => { if (await askPermission()) { await testNotification(); toast('Notification dans 5 secondes…', 'info'); } }} />
       </Card>
-      </>}
+    </View>
+  );
+  if (sec === 'ia') return (
+    <View>
+      <Card>
+        <Txt muted>L'IA lit tes photos et crée les questions. Elle a besoin d'internet et d'au moins une clé : Gemini (gratuite) ou une clé payante ChatGPT, Claude, Mistral ou OpenRouter. Tes clés restent sur ton téléphone : elles ne sont jamais partagées.</Txt>
+        <AIKeys />
+      </Card>
 
-      <Section>SAUVEGARDE</Section>
+      <Card><QualitySettings /></Card>
+    </View>
+  );
+  return (
+    <View>
       <Card>
         <Txt muted>Garde une copie de tes chapitres et de ta progression (Drive, Discord, e-mail…). Utile si tu changes de téléphone ou réinstalles l'appli.{st.lastBackup ? ` Dernière sauvegarde : ${fmtDate(st.lastBackup.slice(0, 10))}.` : ''}</Txt>
         <Row style={{ marginTop: 10 }}>
@@ -504,7 +531,6 @@ export function Settings() {
         </Row>
       </Card>
 
-      <Section>APPLI</Section>
       <Card>
         <Txt muted>Les mises à jour s'installent toutes seules au démarrage (il faut parfois ouvrir l'appli deux fois).</Txt>
         <Row style={{ marginTop: 10 }}>
@@ -514,7 +540,6 @@ export function Settings() {
         <Txt muted style={{ marginTop: 12 }}>📴 Tout marche sans internet, sauf l'IA (création, nouvelles questions, explications, corrections) et Pronote.</Txt>
         <Btn kind="ghost" small label="Charger les 2 chapitres d'exemple" style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={loadExamples} />
       </Card>
-      <Txt muted center style={{ marginTop: 6, fontSize: 12 }}>Révisio · fait avec Claude</Txt>
     </View>
   );
 }

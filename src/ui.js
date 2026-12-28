@@ -1,4 +1,5 @@
 // Couleurs, animations et petits composants réutilisés partout.
+import { skinTheme } from './themes';
 import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { View, Text, Pressable, TextInput, StyleSheet, Animated, Easing, Alert, Platform } from 'react-native';
 
@@ -13,7 +14,9 @@ export function mix(a, b, t) {
   const c = (x, y) => Math.round(x + (y - x) * t).toString(16).padStart(2, '0');
   return '#' + c(r1, r2) + c(g1, g2) + c(b1, b2);
 }
-export function makeTheme(dark, accentName) {
+export function makeTheme(dark, accentName, set) {
+  const sk = set && skinTheme(set, LIGHT, DARK);
+  if (sk) return sk;
   const acc = (ACCENTS.find((a) => a[0] === accentName) || ACCENTS[0])[1];
   if (accentName === 'indigo' || !accentName) return dark ? DARK : LIGHT;
   return dark

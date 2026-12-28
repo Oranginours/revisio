@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useApp, Card, H2, Txt, Rich, Btn, Row, Input, Label, Err, Note, FadeIn, toast, ask } from './ui';
+import { questEvent } from './streak';
 import { S, commit, matOf } from './store';
 import { gemini, prepareImage } from './ai';
 import { uid, norm, stripTags } from './logic';
@@ -267,6 +268,7 @@ function Writer({ id, onBack }) {
       const r = await runAI('Correction', () => gemini({ apiKey: S.settings.apiKey, model: S.settings.model, prompt: promptCorrect(w, text) }), "L'IA lit ta copie et prépare des conseils");
       if (!r || (!r.appreciation && !r.criteres)) throw new Error("La correction n'a pas abouti. Réessaie.");
       w.tries = [...(w.tries || []), { at: Date.now(), text, corr: r, min: Math.round((Date.now() - t0) / 60000) }].slice(-8);
+      questEvent('redaction');
       w.text = ''; latest.current = ''; commit(); setView('corr');
     } catch (e) { setErr(e.message); }
   };

@@ -2,7 +2,8 @@
 import { hooks, today, diffDays, mastery } from './logic';
 import { S, setAfterCommit } from './store';
 import { toast } from './ui';
-import { onXp, questEvent, boostOn } from './streak';
+import { onXp, questEvent, boostOn, checkQuests } from './streak';
+import { checkUnlocks, countOwned, own } from './shop';
 import { reward } from './rewards';
 
 /* ---------- XP et niveaux ---------- */
@@ -34,7 +35,7 @@ function stats() {
 // petits compteurs pour les succès
 export const cnt = () => (S.profil.cnt = S.profil.cnt || {});
 export const bump = (k, n = 1) => { const c = cnt(); c[k] = (c[k] || 0) + n; };
-hooks.onGrade = (ok, ch, id, half) => {
+hooks.onGrade = (ok, ch, id, half, wasBad) => {
   const st = stats(), d = today();
   const c = cnt();
   if (c.lastDay && c.lastDay !== d) { if (diffDays(c.lastDay, d) >= 7) flag('comeback'); }
@@ -42,7 +43,8 @@ hooks.onGrade = (ok, ch, id, half) => {
   if (ok && id) bump('ok_' + id[0]);
   if (ok && !half) { c.run = (c.run || 0) + 1; if (c.run > (c.bestRun || 0)) c.bestRun = c.run; } else c.run = 0;
   if (S.settings.answer === 'tete') bump('tete');
-  if (ok) { questEvent('ok'); if (id && id[0] === 'd') questEvent('def'); if (new Date().getHours() < 12) questEvent('early'); }
+  if (ok) { questEvent('ok'); if (id && id[0] === 'd') questEvent('ecrit'); if (wasBad) questEvent('erreurs'); }
+  if (new Date().getHours() < 12) questEvent('matin');
   questEvent('run', c.run || 0, 'max');
   if (ch && ch.matiereId) questEvent('mats', ch.matiereId, 'set');
   const now = new Date(), md = `${now.getMonth() + 1}-${now.getDate()}`;
@@ -64,6 +66,7 @@ export function sessionDone(n, ok) {
   const h = new Date().getHours();
   if (h >= 22 || h < 4) S.profil.flags = { ...(S.profil.flags || {}), night: 1 };
   if (h >= 4 && h < 8) S.profil.flags = { ...(S.profil.flags || {}), morning: 1 };
+  if (n >= 10 && ok === n) questEvent('parfait');
   if (n >= 10 && ok === n) S.profil.flags = { ...(S.profil.flags || {}), perfect: 1 };
   if (n >= 20 && ok === n) flag('perfect20');
   if (n >= 30) flag('long');
@@ -117,6 +120,9 @@ const A = [
   ['quest100', '🗺️', 'Explorateur', 'Réussir 100 quêtes du jour', () => C_('quests'), 100, 'regu'],
   ['chest1', '🎁', 'Premier coffre', 'Ouvrir un coffre du jour', () => C_('chests'), 1, 'regu'],
   ['chest30', '🧰', 'Chasseur de trésors', 'Ouvrir 30 coffres', () => C_('chests'), 30, 'regu'],
+  ['wchest', '🗃️', 'Belle semaine', 'Ouvrir un coffre de la semaine', () => C_('wchests'), 1, 'regu'],
+  ['wchest10', '🏦', 'Dix belles semaines', 'Ouvrir 10 coffres de la semaine', () => C_('wchests'), 10, 'regu'],
+  ['long5', '🧭', 'Au long cours', 'Réussir 5 quêtes de long terme', () => Object.keys(S.profil.ql || {}).length, 5, 'regu'],
   ['gel', '🧊', 'Sauvé par le gel', 'Un gel a protégé ta série', () => +F('gel'), 1, 'regu'],
   ['rescue', '🔧', 'Remis sur les rails', 'Récupérer une série perdue', () => +F('rescue'), 1, 'regu'],
   ['intense', '💪', 'Mode intense', 'Atteindre l\'objectif du jour « Intense »', () => +F('intense'), 1, 'regu'],
@@ -209,6 +215,10 @@ const A = [
   ['xp5000', '💰', 'Trésor', 'Gagner 5 000 XP', () => S.profil.xp || 0, 5000, 'niv'],
   ['badges25', '🏅', 'Chasseur de succès', 'Débloquer 25 succès', () => Object.keys(S.profil.badges || {}).length, 25, 'niv'],
   ['badges60', '🏆', 'Collection complète… ou presque', 'Débloquer 60 succès', () => Object.keys(S.profil.badges || {}).length, 60, 'niv'],
+  ['look', '🧍', 'À ton image', 'Personnaliser ton personnage', () => +!!S.profil.av, 1, 'niv'],
+  ['wear10', '👕', 'Garde-robe', 'Débloquer 10 objets', countOwned, 10, 'niv'],
+  ['wear25', '🛍️', 'Grande collection', 'Débloquer 25 objets', countOwned, 25, 'niv'],
+  ['skins', '🎨', 'Trois styles', 'Débloquer les 3 thèmes', () => ['ville', 'cartes', 'affiche'].filter((k) => own('skin', k)).length, 3, 'niv'],
   // Secrets (cachés tant qu'ils ne sont pas débloqués)
   ['newyear', '🎆', 'Bonne année', 'Réviser le 1er janvier', () => +F('newyear'), 1, 'secret', true],
   ['nye', '🥂', 'Dernier jour', 'Réviser le 31 décembre', () => +F('nye'), 1, 'secret', true],
@@ -226,6 +236,7 @@ const reward_ = (a) => (a.goal >= 100 || a.cat === 'secret' ? 100 : a.goal >= 10
 
 // Vérifié après chaque modification : annonce les nouveaux succès (et donne de l'XP)
 setAfterCommit(() => {
+  try { checkQuests(); checkUnlocks(); } catch (e) {}
   const got = (S.profil.badges = S.profil.badges || {});
   const fresh = [];
   const init = !!S.profil.badgesInit;

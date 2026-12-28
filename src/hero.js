@@ -1,0 +1,105 @@
+// 🏠 La grande carte de l'accueil : ton personnage, ta série, et un seul gros bouton.
+// Elle change de décor selon le thème (base, ville, cartes, affiche).
+import React, { useState } from 'react';
+import { View, Text, Pressable, Image, Platform } from 'react-native';
+import { useApp } from './ui';
+import { S } from './store';
+import { Avatar } from './avatar';
+import { VILLE, Print } from './item-art';
+import { FEN } from './fenetres';
+import { AMB } from './themes';
+import { ChapCard } from './chap-card';
+import { FlameArt, Gem, StarBurst } from './juice';
+import { GoalBar, StreakSheet } from './streak-ui';
+import { doneToday, gems } from './streak';
+import { levelOf } from './progress';
+
+const WIN = require('../assets/themes/fenetre.png'), HALO = require('../assets/themes/halo.png');
+
+function Chips({ fg, dim }) {
+  const { setModal, go } = useApp();
+  const it = (onPress, art, txt, label) => <Pressable onPress={onPress} hitSlop={8} accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: dim, borderRadius: 99, paddingVertical: 5, paddingHorizontal: 10 }}>{art}<Text style={{ color: fg, fontWeight: '900', fontSize: 15 }}>{txt}</Text></Pressable>;
+  const n = S.profil.streak || 0;
+  return (
+    <View style={{ flexDirection: 'row', gap: 7 }}>
+      {it(() => setModal(<StreakSheet />), <FlameArt size={21} lit={doneToday()} flicker={doneToday()} />, `${n} jour${n > 1 ? 's' : ''}`, `Série de ${n} jours`)}
+      {it(() => go({ name: 'perso' }), <Gem size={21} />, gems(), `${gems()} gemmes`)}
+      <View style={{ flex: 1 }} />
+      {it(() => go({ name: 'progres', back: 'home' }), <StarBurst size={22} />, `Niv. ${levelOf(S.profil.xp || 0)}`, 'Mes progrès')}
+    </View>
+  );
+}
+
+// La ville : une fenêtre allumée par jour de révision
+function City({ amb, height, children }) {
+  const n = Math.max((S.profil.cnt || {}).activeDays || 0, Object.values(S.profil.sdays || {}).filter((x) => x === 'ok').length);
+  const list = FEN[amb] || FEN.bleue, on = list.slice(0, n), next = !doneToday() && list[n];
+  const [w, setW] = useState(0);
+  const H = w * 1.3265, off = H - height; // l'image garde ses proportions, calée en bas
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, overflow: 'hidden' }}>
+      {w > 0 && <View style={{ position: 'absolute', left: 0, top: -Math.max(0, off), width: w, height: H }}>
+        <Image source={VILLE[amb]} style={{ width: w, height: H }} />
+        {on.length < 40 && on.map((f, i) => <Image key={'h' + i} source={HALO} style={{ position: 'absolute', left: `${f[0] + f[2] / 2 - 6}%`, top: `${f[1] + f[3] / 2 - 4.5}%`, width: '12%', height: '9%' }} />)}
+        {on.map((f, i) => <Image key={i} source={WIN} style={{ position: 'absolute', left: `${f[0]}%`, top: `${f[1]}%`, width: `${f[2]}%`, height: `${f[3]}%` }} />)}
+        {next && <View style={{ position: 'absolute', left: `${next[0] - 0.7}%`, top: `${next[1] - 0.5}%`, width: `${next[2] + 1.4}%`, height: `${next[3] + 1}%`, borderWidth: 2, borderColor: '#fff', borderRadius: 3 }} />}
+      </View>}
+      {children}
+    </View>
+  );
+}
+
+// title / sub : le message du jour ; actions : les boutons ; ch : chapitre à réviser en priorité
+export function Hero({ title, sub, actions, bar, ch }) {
+  const { C, go } = useApp();
+  const [joy, setJoy] = useState(0);
+  const skin = C.skin || 'base';
+  const me = (h, style) => <Pressable onPress={() => (S.profil.av ? setJoy((x) => x + 1) : go({ name: 'perso' }))} accessibilityLabel="Ton personnage" style={style}><Avatar height={h} joy={joy} /></Pressable>;
+  const wrap = { borderRadius: 26, overflow: 'hidden', marginBottom: 18 };
+  const create = !S.profil.av && <Pressable onPress={() => go({ name: 'perso' })} style={{ alignSelf: 'center', backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 99, paddingVertical: 7, paddingHorizontal: 14, marginTop: 8 }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>Créer ton personnage</Text></Pressable>;
+  if (skin === 'ville') {
+    const amb = S.settings.amb || 'bleue', fg = AMB[amb][6], dk = fg === '#FFFFFF';
+    return (
+      <View style={[wrap, { backgroundColor: C.pri }]}>
+        <City amb={amb} height={400}>
+          <View style={{ padding: 14 }}>
+            <Chips fg="#fff" dim="rgba(10,10,30,0.42)" />
+            <Text style={{ color: fg, fontSize: 25, fontWeight: '900', letterSpacing: -0.6, marginTop: 12, textShadowColor: dk ? 'rgba(0,0,0,0.45)' : 'transparent', textShadowRadius: 8 }}>{doneToday() ? 'Une fenêtre de plus.' : 'Encore une fenêtre à allumer.'}</Text>
+          </View>
+          {me(112, { position: 'absolute', left: 26, bottom: 24 })}
+        </City>
+        <View style={{ padding: 18, paddingTop: 14 }}>{create}<Head title={title} sub={sub} fg="#fff" />{actions}{bar && <GoalBar />}</View>
+      </View>
+    );
+  }
+  if (skin === 'affiche') {
+    const n = S.profil.streak || 0, cond = Platform.OS === 'android' ? 'sans-serif-condensed' : undefined;
+    return (
+      <View style={[wrap, { borderRadius: 4, backgroundColor: C.i1 }]}>
+        <Print ink={S.settings.ink} style={{ height: 380 }}>
+          <View style={{ padding: 14 }}><Chips fg={C.i2} dim="transparent" /></View>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingLeft: 16, marginTop: -6 }}>
+            <Text style={{ color: C.i2, fontFamily: cond, fontWeight: '900', fontSize: n > 99 ? 96 : 128, lineHeight: n > 99 ? 110 : 138, letterSpacing: -4 }}>{n}</Text>
+            <Text style={{ color: C.i2, fontFamily: cond, fontWeight: '900', fontSize: 25, lineHeight: 28, marginBottom: 22 }}>{doneToday() ? 'jours\nde suite' : `jour${n > 1 ? 's' : ''}. Et\naujourd'hui ?`}</Text>
+          </View>
+          {me(148, { position: 'absolute', right: 24, bottom: 6 })}
+        </Print>
+        <View style={{ padding: 18, paddingTop: 12 }}>{create}<Head title={title} sub={sub} fg={C.i2} />{actions}{bar && <GoalBar fg={C.i2} />}</View>
+      </View>
+    );
+  }
+  return (
+    <View style={[wrap, { backgroundColor: skin === 'cartes' ? '#2A1E3C' : C.pri }]}>
+      <View style={{ padding: 14, paddingBottom: 0 }}><Chips fg="#fff" dim="rgba(255,255,255,0.16)" /></View>
+      <View style={{ height: 206, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 22 }}>
+        <View style={{ position: 'absolute', bottom: 4, left: skin === 'cartes' && ch ? '10%' : '25%', width: skin === 'cartes' && ch ? '36%' : '50%', height: 20, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.2)' }} />
+        {me(188, { marginBottom: 11 })}
+        {skin === 'cartes' && ch && <View style={{ marginBottom: 14, transform: [{ rotate: '4deg' }] }}><ChapCard ch={ch} width={126} /></View>}
+      </View>
+      <View style={{ padding: 18, paddingTop: 10 }}>{create}<Head title={title} sub={sub} fg="#fff" />{actions}{bar && <GoalBar />}</View>
+    </View>
+  );
+}
+function Head({ title, sub, fg }) {
+  return <View style={{ marginTop: 6 }}><Text style={{ color: fg, fontSize: 23, fontWeight: '900', letterSpacing: -0.5 }}>{title}</Text>{!!sub && <Text style={{ color: fg, opacity: 0.88, fontSize: 14, marginTop: 3, fontWeight: '600' }}>{sub}</Text>}</View>;
+}

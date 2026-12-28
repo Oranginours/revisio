@@ -5,12 +5,14 @@
 //  - les gels protègent la série un jour de pause, et une série perdue peut être rattrapée :
 //    une seule journée manquée ne doit pas tout faire abandonner ;
 //  - des paliers et un objectif de série auquel on s'engage ;
-//  - 3 quêtes qui changent chaque jour, et un coffre à la récompense surprise.
+//  - 3 quêtes par jour, 4 par semaine et d'autres sans limite de temps, avec des coffres.
 import { S, commit } from './store';
-import { today, addDays, diffDays } from './logic';
+import { today, addDays, diffDays, mastery } from './logic';
 import { toast } from './ui';
 import { reward } from './rewards';
 import { reschedule } from './notifs';
+import { JOUR, SEMAINE, LONGUES } from './quests-data';
+import { chestItem, give, item } from './shop';
 
 export const GOALS = [[30, '🌱 Tranquille', '≈ 3 bonnes réponses'], [50, '🙂 Normal', '≈ 5 questions'], [100, '💪 Sérieux', '≈ 10 questions'], [150, '🔥 Intense', '≈ 15 questions']];
 export const MILESTONES = [3, 7, 10, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 730, 1000];
@@ -77,11 +79,10 @@ export function onXp(n) {
   const p = P(), t = today();
   p.xpd = p.xpd || {};
   p.xpd[t] = (p.xpd[t] || 0) + n;
-  qc().xp = (qc().xp || 0) + n;
+  questEvent('xp', n);
   if (!doneToday() && p.xpd[t] >= xpGoal()) extendStreak();
   const l = lostActive();
   if (l && p.xpd[t] >= 2 * xpGoal()) repairStreak(true);
-  checkQuests();
 }
 
 function extendStreak() {
@@ -91,6 +92,7 @@ function extendStreak() {
   p.streak = p.lastDay === addDays(t, -1) ? (p.streak || 0) + 1 : 1;
   p.lastDay = t;
   p.sdays = p.sdays || {}; p.sdays[t] = 'ok';
+  questEvent('jours');
   p.bestStreak = Math.max(p.bestStreak || 0, p.streak);
   if (xpGoal() >= 150) flagS('intense');
   let g = 5, extra = '';
@@ -138,76 +140,123 @@ export function buy(what) {
   return true;
 }
 
-/* ---------- 🎯 Quêtes du jour ---------- */
-// compteurs du jour
+/* ---------- 🎯 Quêtes : jour, semaine, long terme ---------- */
+const hash = (x) => { let h = 2166136261; for (let i = 0; i < x.length; i++) h = Math.imul(h ^ x.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
+const chs = () => Object.values(S.chs);
+const nItems = () => chs().reduce((a, c) => { const k = c.pack || {}; return a + (k.vocab || []).length + (k.defs || []).length + (k.qcm || []).length + (k.vf || []).length; }, 0);
+// Branché par devoirs.js : nombre de devoirs encore à faire
+export const questHooks = { todo: () => 0 };
+// Une quête n'est proposée que si elle est faisable avec les cours de l'élève
+const CAN = {
+  xp: () => true, maths: () => true, pomodoro: () => true, jours: () => true, serie: () => true, maitrise: () => true,
+  ok: (n) => nItems() >= Math.min(n, 15), run: (n) => nItems() >= Math.min(n, 15), sess: () => nItems() >= 5, parfait: () => nItems() >= 10, defi: () => nItems() >= 5, examen: () => nItems() >= 15,
+  mats: (n) => new Set(chs().map((c) => c.matiereId)).size >= n,
+  ecrit: (n) => chs().reduce((a, c) => a + ((c.pack && c.pack.defs) || []).length, 0) >= Math.min(n, 10),
+  matin: (n, week) => nItems() >= 5 && (week || new Date().getHours() < 11),
+  erreurs: (n) => chs().reduce((a, c) => a + Object.values(c.srs || {}).filter((x) => x.l === 0 && x.m > 0).length, 0) >= Math.min(n, 10),
+  devoirs: (n, week) => questHooks.todo() >= n && (!week || n <= 6),
+  redaction: () => !!S.settings.apiKey,
+};
+const can = (q, week) => { try { return CAN[q[3]](q[4], week); } catch (e) { return false; } };
+// Tire une quête par difficulté voulue, sans répéter la même mesure ; le tirage dépend de la date
+function draw(list, seed, wants, week, skip = []) {
+  const out = [], used = new Set(skip.map((q) => q[3]));
+  wants.forEach((w, i) => {
+    const ok = (q) => !used.has(q[3]) && !skip.includes(q) && can(q, week);
+    let pool = list.filter((q) => ok(q) && w.d.includes(q[5]) && (!w.m || w.m.includes(q[3])));
+    if (!pool.length) pool = list.filter((q) => ok(q) && w.d.includes(q[5]));
+    if (!pool.length) pool = list.filter(ok);
+    if (!pool.length) return;
+    const q = pool[hash(seed + ':' + i) % pool.length]; used.add(q[3]); out.push(q);
+  });
+  return out.map((q) => q[0]);
+}
+const DAYW = [{ d: [1], m: ['sess', 'ok', 'xp'] }, { d: [1, 2] }, { d: [2, 3] }];
+const WEEKW = [{ d: [1] }, { d: [1, 2] }, { d: [2] }, { d: [3] }];
+export const monday = () => { const t = today(); return addDays(t, -((new Date(t + 'T12:00:00').getDay() + 6) % 7)); };
 export function qd() {
   const p = P(), t = today();
   if (!p.qd || p.qd.day !== t) p.qd = { day: t, c: {}, done: {}, chest: 0 };
+  if (!p.qd.ids) p.qd.ids = draw(JOUR, t + (p.prenom || ''), DAYW, false);
   return p.qd;
 }
-const qc = () => qd().c;
+export function qw() {
+  const p = P(), m = monday();
+  if (!p.qw || p.qw.mon !== m) p.qw = { mon: m, c: { jours: [...Array(7)].filter((_, i) => (p.sdays || {})[addDays(m, i)] === 'ok').length }, done: {}, chest: 0 };
+  if (!p.qw.ids) p.qw.ids = draw(SEMAINE, m + (p.prenom || ''), WEEKW, true);
+  return p.qw;
+}
+// Une action vient d'être faite. mode : 'add' (compte), 'max' (record), 'set' (choses différentes)
 export function questEvent(k, n = 1, mode = 'add') {
-  const c = qc();
-  if (mode === 'max') c[k] = Math.max(c[k] || 0, n);
-  else if (mode === 'set') { c[k] = { ...(c[k] || {}), [n]: 1 }; } else c[k] = (c[k] || 0) + n;
-}
-const val = (k) => { const v = qc()[k]; return v && typeof v === 'object' ? Object.keys(v).length : v || 0; };
-
-const hasDefs = () => Object.values(S.chs).some((c) => ((c.pack && c.pack.defs) || []).length);
-const hasChs = () => Object.keys(S.chs).length > 0;
-const POOL = [
-  { id: 'xp', icon: '⭐', n: [60, 100, 150], txt: (n) => `Gagne ${n} XP`, k: 'xp' },
-  { id: 'ok', icon: '✅', n: [10, 15, 20], txt: (n) => `Réponds juste à ${n} questions`, k: 'ok', need: hasChs },
-  { id: 'run', icon: '🎯', n: [5, 8, 10], txt: (n) => `Enchaîne ${n} bonnes réponses d'affilée`, k: 'run', need: hasChs },
-  { id: 'sess', icon: '📚', n: [1, 2], txt: (n) => (n > 1 ? `Termine ${n} sessions` : 'Termine une session'), k: 'sess', need: hasChs },
-  { id: 'defi', icon: '⏱️', n: [1], txt: () => 'Fais un défi 60 s', k: 'defi', need: hasChs },
-  { id: 'mats', icon: '🌈', n: [2, 3], txt: (n) => `Révise ${n} matières différentes`, k: 'mats', need: () => new Set(Object.values(S.chs).map((c) => c.matiereId)).size >= 3 },
-  { id: 'maths', icon: '🧮', n: [3, 5], txt: (n) => `Réussis ${n} exos de maths`, k: 'maths' },
-  { id: 'def', icon: '✍️', n: [3, 5], txt: (n) => `Réussis ${n} réponses écrites`, k: 'def', need: hasDefs },
-  { id: 'early', icon: '🌅', n: [5], txt: (n) => `Réponds à ${n} questions avant midi`, k: 'early', need: hasChs },
-];
-// tirage pseudo-aléatoire fixé par la date : 3 quêtes différentes chaque jour
-const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
-export function quests() {
-  const t = today();
-  let h = hash(t + (P().prenom || ''));
-  const pool = POOL.filter((q) => !q.need || q.need());
-  const out = [];
-  // la 1re quête est toujours facile : gagner un peu plus que l'objectif du jour
-  out.push({ id: 'xp', icon: '⭐', goal: Math.round(xpGoal() * 1.4 / 10) * 10, txt: (n) => `Gagne ${n} XP`, k: 'xp' });
-  const rest = pool.filter((q) => q.id !== 'xp');
-  while (out.length < 3 && rest.length) {
-    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
-    const q = rest.splice(h % rest.length, 1)[0];
-    out.push({ ...q, goal: q.n[(h >>> 8) % q.n.length] });
-  }
-  return out.map((q) => ({ ...q, label: q.txt(q.goal), v: Math.min(val(q.k), q.goal), ok: val(q.k) >= q.goal }));
-}
-export const questReward = (i) => [5, 10, 15][i] || 10;
-export function checkQuests() {
-  const d = qd();
-  quests().forEach((q, i) => {
-    if (q.ok && !d.done[q.id]) {
-      d.done[q.id] = 1;
-      count('quests');
-      P().gems = gems() + questReward(i);
-      reward({ type: 'quest', label: q.label, gems: questReward(i), all: quests().every((x) => x.ok), msg: `🎯 Quête réussie : ${q.label} · +${questReward(i)} 💎` });
-    }
+  const p = P(); p.life = p.life || {};
+  [qd().c, qw().c, p.life].forEach((c, i) => {
+    if (mode === 'max') c[k] = Math.max(c[k] || 0, n);
+    else if (mode === 'set') { if (i < 2) c[k] = { ...(c[k] || {}), [n]: 1 }; }
+    else c[k] = Math.max(0, (c[k] || 0) + n);
   });
 }
-export const chestReady = () => { const q = quests(); return q.length && q.every((x) => x.ok) && !qd().chest; };
+const cv = (c, k) => { const v = c[k]; return v && typeof v === 'object' ? Object.keys(v).length : v || 0; };
+// Total depuis le début (réutilise ce que l'appli comptait déjà)
+function lifeVal(k) {
+  const p = P(), st = p.stats || {}, c = p.cnt || {}, l = (p.life || {})[k] || 0;
+  if (k === 'xp') return p.xp || 0;
+  if (k === 'ok') return st.c || 0;
+  if (k === 'sess') return st.sessions || 0;
+  if (k === 'run') return c.bestRun || 0;
+  if (k === 'ecrit') return Math.max(l, c.ok_d || 0);
+  if (k === 'maths') return Math.max(l, (p.maths || {}).good || 0);
+  if (k === 'serie') return Math.max(p.bestStreak || 0, p.streak || 0);
+  if (k === 'maitrise') return chs().filter((x) => mastery(x) >= 80).length;
+  if (k === 'examen') return Math.max(l, chs().reduce((a, x) => a + (x.exams || []).length, 0));
+  if (k === 'redaction') return Math.max(l, (S.redac || []).reduce((a, w) => a + (w.tries || []).length, 0));
+  return l;
+}
+const view = (q, v, done) => ({ id: q[0], title: q[1], label: q[2], k: q[3], goal: q[4], lvl: q[5], gems: q[6], bravo: q[7], v: done ? q[4] : Math.min(v, q[4]), ok: !!done || v >= q[4] });
+const pick = (list, ids) => ids.map((id) => list.find((q) => q[0] === id)).filter(Boolean);
+export const quests = () => { const d = qd(); return pick(JOUR, d.ids).map((q) => view(q, cv(d.c, q[3]), d.done[q[0]])); };
+export const weekQuests = () => { const w = qw(); return pick(SEMAINE, w.ids).map((q) => view(q, cv(w.c, q[3]), w.done[q[0]])); };
+export const longQuests = () => { const d = P().ql || {}; return LONGUES.map((q) => view(q, lifeVal(q[3]), d[q[0]])); };
+export const daysLeft = () => 7 - diffDays(monday(), today());
 
-// 🎁 coffre : la récompense est une surprise
-export function openChest() {
-  if (!chestReady()) return null;
-  const p = P(), r = Math.random();
+// Appelé après chaque modification : valide les quêtes terminées et donne les gemmes
+export function checkQuests() {
+  const p = P(), d = qd(), w = qw(), first = !p.ql;
+  p.ql = p.ql || {};
+  let old = 0, n = 0;
+  [[quests(), d.done, 'Quête du jour'], [weekQuests(), w.done, 'Quête de la semaine'], [longQuests(), p.ql, 'Quête de long terme']].forEach(([list, done, kind], i) => list.forEach((q) => {
+    if (!q.ok || done[q.id]) return;
+    done[q.id] = 1; count('quests'); p.gems = gems() + q.gems;
+    if (first && i === 2) { old += q.gems; n++; return; } // déjà réussies avant l'arrivée des quêtes longues
+    reward({ type: 'quest', kind, title: q.title, label: q.label, bravo: q.bravo, gems: q.gems, msg: `${kind} réussie : ${q.title} · +${q.gems} gemmes` });
+  }));
+  if (n) reward({ type: 'quest', kind: 'Long terme', title: `${n} quête${n > 1 ? 's' : ''} déjà réussie${n > 1 ? 's' : ''}`, label: '', gems: old, msg: `${n} quête${n > 1 ? 's' : ''} de long terme déjà réussie${n > 1 ? 's' : ''} : +${old} gemmes` });
+}
+// Changer une quête du jour qui ne convient pas (une fois par jour)
+export const canSwap = () => !qd().swap;
+export function swapQuest(id) {
+  const d = qd(), i = d.ids.indexOf(id);
+  if (d.swap || i < 0 || d.done[id]) return;
+  const nw = draw(JOUR, today() + 'autre' + id, [{ d: i === 2 ? [2, 3] : [1, 2] }], false, pick(JOUR, d.ids))[0];
+  if (!nw) { toast('Pas d\'autre quête possible avec tes cours actuels.', 'info'); return; }
+  d.ids = d.ids.map((x) => (x === id ? nw : x)); d.swap = 1; commit();
+}
+
+/* ---------- 🎁 coffres ---------- */
+export const chestReady = () => { const q = quests(); return q.length > 0 && q.every((x) => x.ok) && !qd().chest; };
+export const WEEK_NEED = 3; // quêtes de la semaine à réussir pour le grand coffre
+export const weekChestReady = () => weekQuests().filter((q) => q.ok).length >= WEEK_NEED && !qw().chest;
+export function openChest(big) {
+  const week = big === 'semaine';
+  if (week ? !weekChestReady() : !chestReady()) return null;
+  const p = P(), r = Math.random(), it = week || r < 0.25 ? chestItem(week) : null;
   let res;
-  if (r < 0.15 && gels() < MAX_GELS) { p.gels = gels() + 1; res = { kind: 'gel', n: 1, txt: 'Un gel de série !', sub: 'Il protège ta série un jour de pause.' }; }
-  else if (r < 0.3) { p.boost = Math.max(Date.now(), p.boost || 0) + 15 * 60000; res = { kind: 'boost', n: 15, txt: 'Double XP !', sub: 'Toutes tes XP comptent double pendant 15 minutes.' }; }
-  else if (r < 0.38) { p.gems = gems() + 60; res = { kind: 'jackpot', n: 60, txt: 'JACKPOT !', sub: '60 gemmes d\'un coup.' }; }
-  else { const g = 10 + Math.floor(Math.random() * 21); p.gems = gems() + g; res = { kind: 'gems', n: g, txt: `${g} gemmes`, sub: 'Dépense-les dans la boutique de ta série.' }; }
-  qd().chest = 1;
-  count('chests');
+  if (it) { give(it[0], it[1]); const g = week ? 40 : 10; p.gems = gems() + g; res = { kind: 'item', g: it[0], k: it[1], n: g, txt: item(it[0], it[1])[0], sub: `Et ${g} gemmes. À essayer dans l'onglet Perso.` }; }
+  else if (week) { p.gems = gems() + 120; res = { kind: 'jackpot', n: 120, txt: 'Grand coffre', sub: 'De quoi t\'offrir une nouvelle tenue.' }; }
+  else if (r < 0.38 && gels() < MAX_GELS) { p.gels = gels() + 1; res = { kind: 'gel', n: 1, txt: 'Un gel de série', sub: 'Il protège ta série un jour de pause.' }; }
+  else if (r < 0.5) { p.boost = Math.max(Date.now(), p.boost || 0) + 15 * 60000; res = { kind: 'boost', n: 15, txt: 'Double XP', sub: 'Toutes tes XP comptent double pendant 15 minutes.' }; }
+  else if (r < 0.58) { p.gems = gems() + 60; res = { kind: 'jackpot', n: 60, txt: 'Jackpot', sub: 'Beaucoup plus que d\'habitude.' }; }
+  else { const g = 15 + Math.floor(Math.random() * 21); p.gems = gems() + g; res = { kind: 'gems', n: g, txt: 'gemmes', sub: 'À dépenser dans l\'onglet Perso.' }; }
+  if (week) { qw().chest = 1; count('wchests'); } else { qd().chest = 1; count('chests'); }
   commit();
   return res;
 }

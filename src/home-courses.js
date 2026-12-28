@@ -9,6 +9,7 @@ import { reschedule } from './notifs';
 import { MatiereForm, ChapitreForm } from './forms';
 import { ExpressChapter } from './express';
 import { ImportForm } from './share';
+import { ChapCard } from './chap-card';
 
 const lastAct = (c) => Math.max(c.seenAt || 0, c.created || 0);
 const matAct = (mid) => Math.max(0, ...Object.values(S.chs).filter((c) => c.matiereId === mid).map(lastAct));
@@ -19,6 +20,37 @@ const ago = (ts) => {
   return d <= 0 ? "aujourd'hui" : d === 1 ? 'hier' : d < 7 ? `il y a ${d} jours` : d < 30 ? `il y a ${Math.round(d / 7)} sem.` : '';
 };
 
+// Derniers chapitres ouverts ou révisés (accueil et onglet Cours)
+export function Recent({ title = 'Reprendre' }) {
+  const { C, go } = useApp();
+  const mats = S.profil.matieres;
+  const recent = [...activeChs()].sort((a, b) => lastAct(b) - lastAct(a)).slice(0, C.skin === 'cartes' ? 8 : 5);
+  const matOf = (id) => mats.find((m) => m.id === id) || { nom: '?', couleur: C.muted };
+  if (!recent.length) return null;
+  return (
+    <View style={{ marginBottom: 18 }}>
+      <Text style={{ color: C.ink, fontSize: 19, fontWeight: '900', marginBottom: 10 }}>{title}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 14 }}>
+        {recent.map((c) => {
+          const m = matOf(c.matiereId), mast = mastery(c), ds = c.ds ? dsInfo(c.ds) : null;
+          if (C.skin === 'cartes') return <ChapCard key={c.id} ch={c} />;
+          return (
+            <Pressable key={c.id} onPress={() => go({ name: 'ch', id: c.id, tab: 'cours' })} style={({ pressed }) => ({ width: 160, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <View style={{ backgroundColor: C.card, borderRadius: 18, padding: 12, minHeight: 118, borderLeftWidth: 5, borderLeftColor: m.couleur, borderWidth: C.dark ? 1 : 0, borderColor: C.line }}>
+                <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800' }} numberOfLines={1}>{m.nom.toUpperCase()}</Text>
+                <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15, marginTop: 4 }} numberOfLines={2}>{c.titre}</Text>
+                <View style={{ flex: 1 }} />
+                <Progress value={mast} color={m.couleur} height={5} />
+                <Text style={{ color: C.muted, fontSize: 11 }}>{mast} %{ds ? ' · ' + ds.label : ago(lastAct(c)) ? ' · ' + ago(lastAct(c)) : ''}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 export function Courses() {
   const { C, go, setModal } = useApp();
   const [showEmpty, setShowEmpty] = useState(false);
@@ -27,36 +59,13 @@ export function Courses() {
   const count = (mid) => chs.filter((c) => c.matiereId === mid).length;
   const full = mats.filter((m) => count(m.id)).sort((a, b) => matAct(b.id) - matAct(a.id));
   const empty = mats.filter((m) => !count(m.id));
-  const recent = [...chs].sort((a, b) => lastAct(b) - lastAct(a)).slice(0, 4);
-  const matOf = (id) => mats.find((m) => m.id === id) || { nom: '?', couleur: C.muted };
   return (
     <View style={{ marginBottom: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10, marginLeft: 2 }}>
-        <Text style={{ flex: 1, color: C.ink, fontSize: 19, fontWeight: '900' }}>📚 Mes cours</Text>
+        <Text style={{ flex: 1, color: C.ink, fontSize: 19, fontWeight: '900' }}>Mes matières</Text>
         <Pressable onPress={() => setModal(<AddMenu />)} hitSlop={8}><Text style={{ color: C.pri, fontWeight: '800', fontSize: 15 }}>＋ Ajouter</Text></Pressable>
       </View>
 
-      {recent.length > 0 && (
-        <View style={{ marginBottom: 12 }}>
-          <Text style={{ color: C.muted, fontSize: 12, fontWeight: '800', marginBottom: 8, marginLeft: 2 }}>REPRENDRE</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 6 }}>
-            {recent.map((c) => {
-              const m = matOf(c.matiereId), mast = mastery(c), ds = c.ds ? dsInfo(c.ds) : null;
-              return (
-                <Pressable key={c.id} onPress={() => go({ name: 'ch', id: c.id, tab: 'cours' })} style={({ pressed }) => ({ width: 160, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-                  <View style={{ backgroundColor: C.card, borderRadius: 18, padding: 12, minHeight: 118, borderLeftWidth: 5, borderLeftColor: m.couleur, borderWidth: C.dark ? 1 : 0, borderColor: C.line }}>
-                    <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800' }} numberOfLines={1}>{m.nom.toUpperCase()}</Text>
-                    <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15, marginTop: 4 }} numberOfLines={2}>{c.titre}</Text>
-                    <View style={{ flex: 1 }} />
-                    <Progress value={mast} color={m.couleur} height={5} />
-                    <Text style={{ color: C.muted, fontSize: 11 }}>{mast} %{ds ? ' · ' + ds.label : ago(lastAct(c)) ? ' · ' + ago(lastAct(c)) : ''}</Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      )}
 
       {full.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
@@ -137,7 +146,7 @@ export function MatiereSheet({ mid }) {
         <Text style={{ flex: 1, color: C.ink, fontSize: 22, fontWeight: '900' }}>{m.nom}</Text>
         <Btn small kind="ghost" label="✏️" onPress={() => setModal(<MatiereForm id={m.id} />)} />
       </View>
-      {list.length ? list.map((c) => (
+      {list.length && C.skin === 'cartes' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 6 }}>{list.map((c) => <ChapCard key={c.id} ch={c} width={148} onPress={() => open(c)} />)}</View> : list.length ? list.map((c) => (
         <Pressable key={c.id} onPress={() => open(c)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderTopWidth: 1, borderColor: C.line, opacity: pressed ? 0.6 : 1 })}>
           <View style={{ flex: 1 }}>
             <Txt bold>{c.titre}</Txt>

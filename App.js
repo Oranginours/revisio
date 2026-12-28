@@ -8,7 +8,11 @@ import { settleStreak } from './src/streak';
 import { reschedule } from './src/notifs';
 import { checkClipboard } from './src/share';
 import { silentRefresh, Edt, Notes } from './src/school';
-import { Home, Session, sessionTitle, Chapter, Settings } from './src/screens';
+import { Home, Cours, Session, sessionTitle, Chapter, Settings, RUB } from './src/screens';
+import { Quetes, SegBar } from './src/quetes';
+import { Perso } from './src/perso';
+import { Px } from './src/avatar';
+import { chestReady, weekChestReady } from './src/streak';
 import { Train, Tool, TOOL_TITLES } from './src/tools';
 import './src/progress';
 import { Progres } from './src/progres-screen';
@@ -22,9 +26,11 @@ import { resumeJobs, retryWaiting } from './src/jobs';
 import { fetchEntHomework } from './src/skolengo';
 import { syncClass } from './src/classe';
 
-// Dans le navigateur, pas de Pronote : on cache l'emploi du temps et les notes
-const NAV = [['home', '🏠', 'Accueil'], ['edt', '📅', 'EDT'], ['devoirs', '📝', 'Devoirs'], ['notes', '📊', 'Notes'], ['train', '🧠', "S'entraîner"]].filter((n) => !isWeb || (n[0] !== 'edt' && n[0] !== 'notes'));
-const TOP = NAV.map((n) => n[0]);
+// Cinq onglets. « Cours » et « École » regroupent plusieurs écrans.
+const NAV = [['home', 'home', 'Accueil'], ['cours', 'book', 'Cours'], ['quetes', 'flag', 'Quêtes'], ['ecole', 'cal', isWeb ? 'Devoirs' : 'École'], ['perso', 'me', 'Perso']];
+const SUBS = { cours: [['cours', 'Mes cours'], ['train', "S'entraîner"]], ecole: isWeb ? [['devoirs', 'Devoirs']] : [['edt', 'Emploi du temps'], ['devoirs', 'Devoirs'], ['notes', 'Notes']] };
+const tabOf = (n) => (['edt', 'devoirs', 'notes'].includes(n) ? 'ecole' : n === 'train' ? 'cours' : n);
+const TOP = ['home', 'cours', 'train', 'quetes', 'edt', 'devoirs', 'notes', 'perso'];
 const addDaysStr = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
 export default function App() {
@@ -33,7 +39,7 @@ export default function App() {
   const [pulling, setPulling] = useState(false);
   const kb = useKeyboard(); // hauteur du clavier : l'écran se réduit pour que le texte reste visible
   const themePref = S.settings.theme || 'auto';
-  const C = makeTheme(themePref === 'dark' || (themePref !== 'light' && scheme === 'dark'), S.settings.accent);
+  const C = makeTheme(themePref === 'dark' || (themePref !== 'light' && scheme === 'dark'), S.settings.accent, S.settings);
   const topPad = Platform.OS === 'android' ? (RNStatusBar.currentHeight || 24) : isWeb ? 8 : 50;
   const [, setTick] = useState(0);
   const [view, setView] = useState({ name: 'home' });
@@ -83,17 +89,20 @@ export default function App() {
   if (v.name === 'ch' && !S.chs[v.id]) v = { name: 'home' };
   let title = null, screen = null;
   if (v.name === 'home') screen = <Home />;
-  if (v.name === 'edt') { title = 'Emploi du temps'; screen = <Edt />; }
-  if (v.name === 'notes') { title = 'Mes notes'; screen = <Notes />; }
-  if (v.name === 'devoirs') { title = 'Devoirs'; screen = <Devoirs />; }
+  if (v.name === 'cours') { title = 'Cours'; screen = <Cours />; }
+  if (v.name === 'quetes') { title = 'Quêtes'; screen = <Quetes seg={v.seg} setSeg={(seg) => setView({ ...v, seg })} />; }
+  if (v.name === 'perso') { title = 'Perso'; screen = <Perso slot={v.slot} />; }
+  if (v.name === 'edt') { title = 'École'; screen = <Edt />; }
+  if (v.name === 'notes') { title = 'École'; screen = <Notes />; }
+  if (v.name === 'devoirs') { title = isWeb ? 'Devoirs' : 'École'; screen = <Devoirs />; }
   if (v.name === 'defi') { title = '⚔️ Défi'; screen = <DefiPlay id={v.id} />; }
-  if (v.name === 'train') { title = "S'entraîner"; screen = <Train />; }
+  if (v.name === 'train') { title = 'Cours'; screen = <Train />; }
   if (v.name === 'session') { title = v.mode === 'chapitre' && S.chs[v.chId] ? '🎯 ' + S.chs[v.chId].titre : sessionTitle(v.mode); screen = <Session mode={v.mode} mats={v.mats} chId={v.chId} />; }
   if (v.name === 'tool') { title = TOOL_TITLES[v.tool] || 'Outil'; screen = <Tool tool={v.tool} mats={v.mats} />; }
   if (v.name === 'ch') { title = S.chs[v.id].titre; screen = <Chapter id={v.id} tab={v.tab} setTab={(t) => setView({ ...v, tab: t })} />; }
   if (v.name === 'photos' && S.chs[v.id]) { title = '🖼️ ' + S.chs[v.id].titre; screen = <PhotosScreen id={v.id} />; }
   if (v.name === 'news') { title = '🆕 Nouveautés'; screen = <News />; }
-  if (v.name === 'settings') { title = 'Réglages'; screen = <Settings />; }
+  if (v.name === 'settings') { title = (RUB.find((x) => x[0] === v.sec) || [0, 'Réglages'])[1]; screen = <Settings sec={v.sec} back={v.back} />; }
   if (v.name === 'progres') { title = 'Mes progrès'; screen = <Progres />; }
   if (v.name === 'search') { title = 'Rechercher'; screen = <Search />; }
   const isTop = TOP.includes(v.name);
@@ -114,24 +123,26 @@ export default function App() {
           {isTop && <Pressable onPress={() => go({ name: 'search', back: v.name })} hitSlop={10} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line }}><Text style={{ fontSize: 17 }}>🔍</Text></Pressable>}
           {isTop && <Pressable onPress={() => go({ name: 'settings', back: v.name })} hitSlop={10} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line }}><Text style={{ fontSize: 18 }}>⚙️</Text></Pressable>}
         </View>
-        <KScroll kb={modal ? 0 : kb} key={v.name + (v.id || '') + (v.tool || '') + (v.mode || '')} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 40 }}
+        <KScroll kb={modal ? 0 : kb} key={v.name + (v.id || '') + (v.tool || '') + (v.mode || '') + (v.sec || '') + (v.seg || '')} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 40 }}
           refreshControl={(v.name === 'edt' || v.name === 'notes' || v.name === 'devoirs') ? <RefreshControl refreshing={pulling} colors={[C.pri]} tintColor={C.pri}
             onRefresh={async () => { if (!pull.fn) return; setPulling(true); try { await pull.fn(); } finally { setPulling(false); } }} /> : undefined}>
-          <Guard key={v.name + (v.id || '') + (v.tool || '')} C={C} onHome={() => setView({ name: 'home' })}>{screen}</Guard>
+          {SUBS[tabOf(v.name)] && SUBS[tabOf(v.name)].length > 1 && <SegBar options={SUBS[tabOf(v.name)]} value={v.name} onChange={(k) => { S.settings['sub_' + tabOf(k)] = k; go({ name: k }); }} />}
+          <Guard key={v.name + (v.id || '') + (v.tool || '') + (v.sec || '')} C={C} onHome={() => setView({ name: 'home' })}>{screen}</Guard>
         </KScroll>
         {isTop && !kb && (
           <View style={{ paddingHorizontal: 12, paddingTop: 2, paddingBottom: Platform.OS === 'android' ? 24 : isWeb ? 10 : 22, backgroundColor: C.bg }}>
             <View style={{ flexDirection: 'row', backgroundColor: C.card, borderRadius: 20, padding: 4, borderWidth: 1, borderColor: C.line,
               shadowColor: '#000', shadowOpacity: C.dark ? 0.35 : 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}>
               {NAV.map(([k, icon, label]) => {
-                const on = v.name === k;
-                const badge = k === 'devoirs' ? todoCount(addDaysStr(1)) : 0;
+                const on = tabOf(v.name) === k;
+                const badge = k === 'ecole' ? todoCount(addDaysStr(1)) : k === 'quetes' && (chestReady() || weekChestReady()) ? '!' : 0;
+                const dest = k === 'ecole' ? S.settings.sub_ecole || (isWeb ? 'devoirs' : 'edt') : k === 'cours' ? S.settings.sub_cours || 'cours' : k;
                 return (
-                  <Pressable key={k} onPress={() => go({ name: k })}
+                  <Pressable key={k} onPress={() => go({ name: dest })}
                     style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 4, borderRadius: 16, backgroundColor: on ? C.priSoft : 'transparent', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-                    <Text style={{ fontSize: 17, opacity: on ? 1 : 0.55 }}>{icon}</Text>
-                    <Text numberOfLines={1} style={{ fontSize: 10, color: on ? C.priInk : C.muted, fontWeight: on ? '800' : '600' }}>{label}</Text>
-                    {badge > 0 && <View style={{ position: 'absolute', top: 1, right: '22%', minWidth: 16, height: 16, borderRadius: 8, backgroundColor: C.bad, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}>
+                    <Px name={icon} size={24} tint={on ? C.priInk : C.muted} style={{ marginTop: 3, marginBottom: 3 }} />
+                    <Text numberOfLines={1} style={{ fontSize: 11.5, color: on ? C.priInk : C.muted, fontWeight: on ? '800' : '600' }}>{label}</Text>
+                    {!!badge && <View style={{ position: 'absolute', top: 1, right: '22%', minWidth: 16, height: 16, borderRadius: 8, backgroundColor: C.bad, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}>
                       <Text style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{badge}</Text>
                     </View>}
                   </Pressable>

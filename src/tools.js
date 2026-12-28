@@ -219,7 +219,7 @@ function Exam({ mats }) {
   const order = React.useMemo(() => (qs[i] && qs[i].t === 'q' ? shuffle(qs[i].x.choix.map((_, k) => k)) : []), [qs, i]);
   const finished = !!ch && qs.length > 0 && i >= qs.length;
   const note = finished ? Math.round((res.filter((r) => r.ok).length / qs.length) * 40) / 2 : 0;
-  useEffect(() => { if (finished) { ch.exams = [...(ch.exams || []), { date: today(), note }].slice(-10); commit(); } }, [finished]);
+  useEffect(() => { if (finished) { questEvent('examen'); ch.exams = [...(ch.exams || []), { date: today(), note }].slice(-10); commit(); } }, [finished]);
   const begin = (c) => {
     const sk = c.skip || {};
     const q = shuffle(c.pack.qcm.map((x, k) => ({ t: 'q', x, id: 'q' + k })).filter((o) => !sk[o.id]));
@@ -294,7 +294,7 @@ function Pomodoro() {
   useEffect(() => {
     if (POMO.phase !== 'idle' && left === 0 && !POMO.finished) {
       POMO.finished = true;
-      if (POMO.phase === 'work') { S.profil.pomo[day] = (S.profil.pomo[day] || 0) + 1; commit(); }
+      if (POMO.phase === 'work') { S.profil.pomo[day] = (S.profil.pomo[day] || 0) + 1; questEvent('pomodoro'); commit(); }
     }
   }, [left]);
   const start = async (phase, min) => {

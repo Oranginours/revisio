@@ -1,7 +1,9 @@
-// ✨ Juice : dessins faits main (coffre, gemme, flamme, glaçon, pièce x2, étoile, médaille)
+// ✨ Juice : objets en pixels (voir pixel.js)
 // et animations (rayons, confettis, compteurs, secousses). Uniquement des View + Animated :
 // aucun module natif, ça marche partout (téléphone et navigateur).
 import React, { useEffect, useRef, useState } from 'react';
+import { Px } from './avatar';
+import { ItemArt } from './item-art';
 import { View, Text, Animated, Easing, Pressable, Modal, Platform, Dimensions } from 'react-native';
 
 const ND = Platform.OS !== 'web';
@@ -10,138 +12,34 @@ const loop = (anim) => Animated.loop(anim);
 
 /* =================== dessins =================== */
 
-// 💎 Gemme taillée : losange, facettes claires/sombres, reflet
-export function Gem({ size = 48, color = '#22D3EE', dark = '#0E7490', light = '#A5F3FC', shine = true }) {
-  const s = size * 0.70;
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: s, height: s, transform: [{ rotate: '45deg' }], backgroundColor: color, borderRadius: s * 0.12, overflow: 'hidden', borderWidth: Math.max(1.5, size * 0.035), borderColor: dark }}>
-        <View style={{ position: 'absolute', left: 0, top: 0, width: s * 0.55, height: s * 0.55, backgroundColor: light, opacity: 0.85 }} />
-        <View style={{ position: 'absolute', right: 0, bottom: 0, width: s * 0.5, height: s * 0.5, backgroundColor: dark, opacity: 0.45 }} />
-        <View style={{ position: 'absolute', left: s * 0.25, top: s * 0.25, width: s * 0.42, height: s * 0.42, backgroundColor: color, borderRadius: s * 0.05 }} />
-      </View>
-      {shine && <View style={{ position: 'absolute', left: size * 0.36, top: size * 0.26, width: size * 0.11, height: size * 0.11, borderRadius: size, backgroundColor: '#fff', opacity: 0.95 }} />}
-    </View>
-  );
-}
-
-// 🔥 Flamme : trois gouttes superposées qui ondulent
-export function FlameArt({ size = 60, lit = true, flicker = true }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!flicker || !lit) return;
-    const a = loop(Animated.sequence([
-      Animated.timing(v, { toValue: 1, duration: 420, easing: Easing.inOut(Easing.sin), useNativeDriver: ND }),
-      Animated.timing(v, { toValue: 0, duration: 380, easing: Easing.inOut(Easing.sin), useNativeDriver: ND }),
-    ]));
-    a.start(); return () => a.stop();
-  }, [flicker, lit]);
-  const drop = (k, col) => {
-    const s = size * k;
-    return <View style={{ position: 'absolute', bottom: size * 0.08, width: s, height: s, backgroundColor: col, borderRadius: s / 2, borderTopRightRadius: s * 0.08, transform: [{ rotate: '-45deg' }] }} />;
-  };
-  const cols = lit ? ['#FF5A1F', '#FF9F1C', '#FFE27A'] : ['#9CA3AF', '#C4C8CE', '#E5E7EB'];
-  return (
-    <Animated.View style={{ width: size, height: size * 1.1, alignItems: 'center', justifyContent: 'flex-end', transform: [{ scaleY: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }, { rotate: v.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '2deg'] }) }] }}>
-      {drop(0.72, cols[0])}
-      <View style={{ position: 'absolute', bottom: size * 0.02, alignItems: 'center', width: size }}>{drop(0.5, cols[1])}</View>
-      <View style={{ position: 'absolute', bottom: -size * 0.03, alignItems: 'center', width: size }}>{drop(0.28, cols[2])}</View>
-    </Animated.View>
-  );
-}
-
-// 🧊 Glaçon : cube bleuté avec reflets
-export function IceArt({ size = 60 }) {
-  const s = size * 0.78;
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: s, height: s, borderRadius: s * 0.22, backgroundColor: '#7DD3FC', borderWidth: size * 0.04, borderColor: '#38BDF8', transform: [{ rotate: '-8deg' }], overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: s * 0.38, backgroundColor: '#E0F2FE', opacity: 0.9 }} />
-        <View style={{ position: 'absolute', top: s * 0.14, left: s * 0.14, width: s * 0.18, height: s * 0.42, borderRadius: s, backgroundColor: '#fff', opacity: 0.9 }} />
-        <View style={{ position: 'absolute', bottom: s * 0.12, right: s * 0.12, width: s * 0.14, height: s * 0.14, borderRadius: s, backgroundColor: '#fff', opacity: 0.7 }} />
-      </View>
-    </View>
-  );
-}
-
-// 🪙 Pièce dorée (x2, niveaux…)
-export function Coin({ size = 60, label = 'x2', color = '#FBBF24', rim = '#D97706' }) {
-  return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: rim, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: size * 0.84, height: size * 0.84, borderRadius: size, backgroundColor: color, alignItems: 'center', justifyContent: 'center', borderWidth: size * 0.04, borderColor: '#FDE68A', overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', top: -size * 0.2, left: -size * 0.1, width: size * 0.5, height: size * 1.2, backgroundColor: '#fff', opacity: 0.25, transform: [{ rotate: '25deg' }] }} />
-        <Text style={{ color: '#92400E', fontWeight: '900', fontSize: size * 0.34, letterSpacing: -1 }}>{label}</Text>
-      </View>
-    </View>
-  );
-}
-
-// ⭐ Étoile à 8 branches (niveau)
-export function StarBurst({ size = 60, label, color = '#A78BFA', dark = '#6D28D9' }) {
-  const s = size * 0.72;
-  const sq = (r) => <View style={{ position: 'absolute', width: s, height: s, borderRadius: s * 0.06, backgroundColor: color, borderWidth: size * 0.035, borderColor: dark, transform: [{ rotate: r }] }} />;
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {sq('0deg')}{sq('45deg')}
-      <View style={{ width: s * 0.74, height: s * 0.74, borderRadius: s, backgroundColor: color, borderWidth: size * 0.025, borderColor: '#ffffff55', alignItems: 'center', justifyContent: 'center' }}>
-        {label != null && <Text style={{ color: '#fff', fontWeight: '900', fontSize: size * 0.32 }}>{label}</Text>}
-      </View>
-    </View>
-  );
-}
-
-// 🏅 Médaille avec rubans
-export function Medal({ size = 56, color = '#F59E0B', ring = '#FCD34D', children }) {
-  return (
-    <View style={{ width: size, height: size * 1.15, alignItems: 'center' }}>
-      <View style={{ position: 'absolute', top: size * 0.62, left: size * 0.22, width: size * 0.2, height: size * 0.5, backgroundColor: '#EF4444', transform: [{ rotate: '18deg' }], borderBottomLeftRadius: 3 }} />
-      <View style={{ position: 'absolute', top: size * 0.62, right: size * 0.22, width: size * 0.2, height: size * 0.5, backgroundColor: '#3B82F6', transform: [{ rotate: '-18deg' }], borderBottomRightRadius: 3 }} />
-      <View style={{ width: size * 0.86, height: size * 0.86, borderRadius: size, backgroundColor: ring, alignItems: 'center', justifyContent: 'center', borderWidth: size * 0.05, borderColor: color }}>
-        <View style={{ width: size * 0.62, height: size * 0.62, borderRadius: size, backgroundColor: '#FFFBEB', alignItems: 'center', justifyContent: 'center' }}>{children}</View>
-      </View>
-    </View>
-  );
-}
-
-// ✔ Médaille de quête
-export const QuestMedal = ({ size = 48 }) => (
-  <Medal size={size} color="#10B981" ring="#6EE7B7"><Text style={{ color: '#059669', fontWeight: '900', fontSize: size * 0.36 }}>✓</Text></Medal>
+export const Gem = ({ size = 48 }) => <Px name="gem" size={size} />;
+export const IceArt = ({ size = 60 }) => <Px name="ice" size={size} />;
+export const Coin = ({ size = 60 }) => <Px name="coin" size={size} />;
+export const QuestMedal = ({ size = 48 }) => <Px name="check" size={size} />;
+export const StarBurst = ({ size = 60, label }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <Px name="star" size={size} style={{ position: 'absolute' }} />
+    {label != null && <Text style={{ color: '#5E3218', fontWeight: '900', fontSize: size * 0.27, marginTop: size * 0.06 }}>{label}</Text>}
+  </View>
 );
-
-// 🎁 Coffre : corps en bois, bandes dorées, serrure ; couvercle animable
-export function ChestArt({ size = 160, lid, glow }) {
-  const w = size, h = size * 0.56, lh = size * 0.34;
-  const band = '#F5B83D', bandDark = '#B7791F';
-  const lidStyle = lid ? {
-    transform: [
-      { translateY: lid.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.3] }) },
-      { translateX: lid.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.62] }) },
-      { rotate: lid.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-62deg'] }) },
-    ],
-  } : null;
+export const Medal = ({ size = 56 }) => <Px name="medal" size={size} />;
+// 🔥 Flamme : deux images par battement, comme dans un jeu
+export function FlameArt({ size = 60, lit = true, flicker = true }) {
+  const [f, setF] = useState(false);
+  useEffect(() => { if (!flicker || !lit) return undefined; const t = setInterval(() => setF((x) => !x), 260); return () => clearInterval(t); }, [flicker, lit]);
+  return <View style={{ width: size, height: size * 1.05, alignItems: 'center', justifyContent: 'flex-end' }}><Px name="flame" size={size} style={{ opacity: lit ? 1 : 0.4, transform: [{ scaleX: f ? -1 : 1 }, { scaleY: f ? 1.04 : 1 }] }} /></View>;
+}
+// 🎁 Coffre : corps et couvercle séparés, le couvercle s'ouvre
+export function ChestArt({ size = 160, lid }) {
+  const u = size / 24, st = lid ? { transform: [
+    { translateY: lid.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.34] }) },
+    { translateX: lid.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.6] }) },
+    { rotate: lid.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-62deg'] }) }] } : null;
   return (
-    <View style={{ width: w, height: h + lh, alignItems: 'center', justifyContent: 'flex-end' }}>
-      {glow}
-      {/* corps */}
-      <View style={{ width: w, height: h, backgroundColor: '#8B4A22', borderRadius: size * 0.06, borderBottomLeftRadius: size * 0.1, borderBottomRightRadius: size * 0.1, borderWidth: size * 0.025, borderColor: '#5B2E12', overflow: 'hidden' }}>
-        {[0.25, 0.5, 0.75].map((y) => <View key={y} style={{ position: 'absolute', left: 0, right: 0, top: h * y, height: 2, backgroundColor: '#6E3818', opacity: 0.6 }} />)}
-        <View style={{ position: 'absolute', left: w * 0.1, top: 0, bottom: 0, width: w * 0.1, backgroundColor: band, borderLeftWidth: 2, borderRightWidth: 2, borderColor: bandDark }} />
-        <View style={{ position: 'absolute', right: w * 0.1, top: 0, bottom: 0, width: w * 0.1, backgroundColor: band, borderLeftWidth: 2, borderRightWidth: 2, borderColor: bandDark }} />
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: h * 0.14, backgroundColor: band, borderBottomWidth: 2, borderColor: bandDark }} />
-      </View>
-      {lid && <Animated.View pointerEvents="none" style={{ position: 'absolute', bottom: h - size * 0.1, width: w * 0.86, height: size * 0.2, borderRadius: size, backgroundColor: '#FFF3B0', opacity: lid.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 0.9] }), transform: [{ scaleY: lid.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) }] }} />}
-      {/* serrure */}
-      <View style={{ position: 'absolute', bottom: h - size * 0.13, width: size * 0.2, height: size * 0.22, backgroundColor: '#FCD34D', borderRadius: size * 0.04, borderWidth: 2, borderColor: bandDark, alignItems: 'center', paddingTop: size * 0.045 }}>
-        <View style={{ width: size * 0.06, height: size * 0.06, borderRadius: size, backgroundColor: '#3F2207' }} />
-        <View style={{ width: size * 0.028, height: size * 0.06, backgroundColor: '#3F2207', marginTop: -2 }} />
-      </View>
-      {/* couvercle */}
-      <Animated.View style={[{ position: 'absolute', bottom: h - 2, width: w, height: lh, backgroundColor: '#A55A2A', borderTopLeftRadius: size * 0.3, borderTopRightRadius: size * 0.3, borderWidth: size * 0.025, borderColor: '#5B2E12', overflow: 'hidden' }, lidStyle]}>
-        <View style={{ position: 'absolute', left: w * 0.1, top: 0, bottom: 0, width: w * 0.1, backgroundColor: band, borderLeftWidth: 2, borderRightWidth: 2, borderColor: bandDark }} />
-        <View style={{ position: 'absolute', right: w * 0.1, top: 0, bottom: 0, width: w * 0.1, backgroundColor: band, borderLeftWidth: 2, borderRightWidth: 2, borderColor: bandDark }} />
-        <View style={{ position: 'absolute', left: w * 0.2, top: lh * 0.18, width: w * 0.35, height: lh * 0.16, borderRadius: 99, backgroundColor: '#fff', opacity: 0.18 }} />
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: lh * 0.2, backgroundColor: band, borderTopWidth: 2, borderColor: bandDark }} />
-      </Animated.View>
+    <View style={{ width: size, height: u * 21 }}>
+      {lid && <Animated.View style={{ position: 'absolute', left: u * 3, right: u * 3, top: u * 7, height: u * 4, backgroundColor: '#FFF3B8', opacity: lid }} />}
+      <Px name="chest" size={size} style={{ position: 'absolute', left: 0, top: u * 9 }} />
+      <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, st]}><Px name="lid" size={size} /></Animated.View>
     </View>
   );
 }
@@ -262,20 +160,21 @@ export function FloatUp({ trigger, children, style }) {
 
 /* =================== 🎁 ouverture du coffre =================== */
 const REWARD_ART = {
+  item: (s, r) => <ItemArt g={r.g} k={r.k} size={s * 1.3} />,
   gems: (s) => <Gem size={s} />,
   jackpot: (s) => (
-    <View style={{ width: s * 1.5, height: s, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'absolute', left: 0, top: s * 0.25 }}><Gem size={s * 0.62} color="#A78BFA" dark="#6D28D9" light="#DDD6FE" /></View>
-      <View style={{ position: 'absolute', right: 0, top: s * 0.25 }}><Gem size={s * 0.62} color="#F472B6" dark="#BE185D" light="#FBCFE8" /></View>
+    <View style={{ width: s * 1.6, height: s, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', left: 0, bottom: 0 }}><Gem size={s * 0.6} /></View>
+      <View style={{ position: 'absolute', right: 0, bottom: 0 }}><Gem size={s * 0.6} /></View>
       <Gem size={s} />
     </View>
   ),
   gel: (s) => <IceArt size={s} />,
   boost: (s) => <Coin size={s} label="x2" />,
 };
-const RAY = { gems: '#A5F3FC', jackpot: '#FDE047', gel: '#BAE6FD', boost: '#FDE68A' };
+const RAY = { item: '#C4B5FD', gems: '#A5F3FC', jackpot: '#FDE047', gel: '#BAE6FD', boost: '#FDE68A' };
 
-export function ChestOpening({ visible, onOpen, onClose }) {
+export function ChestOpening({ visible, onOpen, onClose, title = 'COFFRE DU JOUR' }) {
   const [stage, setStage] = useState('idle'); // idle → shake → open
   const [res, setRes] = useState(null);
   const bob = useRef(new Animated.Value(0)).current;
@@ -318,7 +217,7 @@ export function ChestOpening({ visible, onOpen, onClose }) {
       <Animated.View style={{ flex: 1, backgroundColor: '#130B2E', opacity: bg, alignItems: 'center', justifyContent: 'center' }}>
         {/* fond étoilé */}
         {[...Array(26)].map((_, i) => <View key={i} style={{ position: 'absolute', left: ((i * 137) % 100) + '%', top: ((i * 71) % 100) + '%', width: 2 + (i % 3), height: 2 + (i % 3), borderRadius: 4, backgroundColor: '#fff', opacity: 0.15 + (i % 4) * 0.12 }} />)}
-        <Text style={{ position: 'absolute', top: SH * 0.1, color: '#C4B5FD', fontWeight: '900', fontSize: 14, letterSpacing: 3 }}>COFFRE DU JOUR</Text>
+        <Text style={{ position: 'absolute', top: SH * 0.1, color: '#C4B5FD', fontWeight: '900', fontSize: 14, letterSpacing: 3 }}>{title}</Text>
 
         <View style={{ alignItems: 'center', justifyContent: 'center', width: SW, height: size * 2.6 }}>
           {stage === 'open' && <Rays size={size * 3.2} color={RAY[kind]} opacity={0.35} />}
@@ -337,7 +236,7 @@ export function ChestOpening({ visible, onOpen, onClose }) {
           {stage === 'open' && (
             <Animated.View style={{ position: 'absolute', alignItems: 'center', opacity: item, transform: [{ translateY: item.interpolate({ inputRange: [0, 1], outputRange: [size * 0.45, -size * 0.55] }) }, { scale: item.interpolate({ inputRange: [0, 1], outputRange: [0.1, 1] }) }] }}>
               <Sparkles size={size * 1.4} />
-              {REWARD_ART[kind](size * 0.62)}
+              {REWARD_ART[kind](size * 0.62, res)}
             </Animated.View>
           )}
         </View>

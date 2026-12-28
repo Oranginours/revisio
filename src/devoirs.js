@@ -4,6 +4,7 @@ import { View, Text, Pressable, ScrollView } from 'react-native';
 import * as pronote from './pawnote';
 import { useApp, Card, H2, Txt, Btn, Row, Label, Input, Err, Dot, toast, ask, pull, isWeb } from './ui';
 import { uid, dstr, today, addDays, diffDays, fmtDate, parseFr, stripTags } from './logic';
+import { questEvent, questHooks } from './streak';
 import { S, commit } from './store';
 import { withSession, matiereFor } from './school';
 import { reschedule } from './notifs';
@@ -59,7 +60,10 @@ export function allHomework() {
 }
 export const todoCount = (day) => allHomework().filter((h) => !h.done && (day ? h.due === day : h.due >= today())).length;
 
+questHooks.todo = () => allHomework().filter((h) => !h.done && h.due >= today()).length;
+
 function toggle(h) {
+  questEvent('devoirs', h.done ? -1 : 1);
   const d = D();
   if (h.src === 'moi') { const x = d.manual.find((y) => y.id === h.id); if (x) x.done = !x.done; }
   else if (h.src === 'ent') { d.doneE = d.doneE || {}; d.doneE[h.id] = !h.done; setEntDone(h.id, !h.done).catch(() => {}); }

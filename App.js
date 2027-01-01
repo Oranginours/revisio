@@ -12,6 +12,8 @@ import { Edt, Notes } from './src/school';
 import { check, tip, startWatch } from './src/veille';
 import { onOpenNotif } from './src/notifs';
 import { BubbleHost, Bell, Boite } from './src/bulles';
+import { Guide } from './src/guide';
+import { screenMusic } from './src/musique';
 import { Hop, buzz } from './src/juice';
 import { Home, Cours, Session, sessionTitle, Chapter, Settings, RUB } from './src/screens';
 import { Quetes, SegBar } from './src/quetes';
@@ -84,6 +86,8 @@ export default function App() {
     return () => h.remove();
   }, [view, modal, busy]);
 
+  useEffect(() => { if (ready) screenMusic(view.name); }, [view.name, ready]);
+
   const runAI = async (title, fn, sub) => {
     setBusy({ title, sub });
     try { return await fn(); } finally { setBusy(null); }
@@ -93,7 +97,7 @@ export default function App() {
   if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={C.pri} size="large" /></View>;
 
   let v = view;
-  if (v.name === 'ch' && !S.chs[v.id]) v = { name: 'home' };
+  if ((v.name === 'ch' || v.name === 'guide') && !S.chs[v.id]) v = { name: 'home' };
   let title = null, screen = null;
   if (v.name === 'home') screen = <Home />;
   if (v.name === 'cours') { title = 'Cours'; screen = <Cours />; }
@@ -108,6 +112,7 @@ export default function App() {
   if (v.name === 'tool') { title = TOOL_TITLES[v.tool] || 'Outil'; screen = <Tool tool={v.tool} mats={v.mats} />; }
   if (v.name === 'ch') { title = S.chs[v.id].titre; screen = <Chapter id={v.id} tab={v.tab} setTab={(t) => setView({ ...v, tab: t })} />; }
   if (v.name === 'photos' && S.chs[v.id]) { title = '🖼️ ' + S.chs[v.id].titre; screen = <PhotosScreen id={v.id} />; }
+  if (v.name === 'guide' && S.chs[v.id]) { title = S.chs[v.id].titre; screen = <Guide id={v.id} />; }
   if (v.name === 'boite') { title = 'Notifications'; screen = <Boite />; }
   if (v.name === 'news') { title = '🆕 Nouveautés'; screen = <News />; }
   if (v.name === 'settings') { title = (RUB.find((x) => x[0] === v.sec) || [0, 'Réglages'])[1]; screen = <Settings sec={v.sec} back={v.back} />; }
@@ -161,7 +166,7 @@ export default function App() {
             </View>
           </View>
         )}
-        <BubbleHost hold={!!modal || !!busy || !!kb || ['session', 'tool', 'defi'].includes(v.name)} bottom={isTop ? (Platform.OS === 'android' ? 104 : 92) : 24} />
+        <BubbleHost hold={!!modal || !!busy || !!kb || ['session', 'tool', 'defi', 'guide'].includes(v.name)} bottom={isTop ? (Platform.OS === 'android' ? 104 : 92) : 24} />
       </View>
       </View>
       <Modal visible={!!modal} transparent animationType="slide" onRequestClose={() => setModal(null)}>

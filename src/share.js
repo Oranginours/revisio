@@ -11,6 +11,7 @@ import { reschedule } from './notifs';
 import { S, commit, matOf } from './store';
 import { importDefi, isDefiText, createDefi, canDefi } from './defi';
 import { flag } from './progress';
+import { migrateKnown } from './apprendre';
 
 /* ---------- fichiers : téléphone (partage) ou navigateur (téléchargement) ---------- */
 async function saveFile(name, text, title) {
@@ -182,7 +183,7 @@ export async function importBackup() {
       { text: 'Annuler', style: 'cancel' },
       { text: 'Restaurer', style: 'destructive', onPress: () => {
         const { apiKey: key, apiKeys, keys } = S.settings; // tes clés IA restent celles de ce téléphone
-        Object.assign(S.profil, d.profil || {}); S.chs = d.chs; if (d.devoirs) S.devoirs = d.devoirs; Object.assign(S.settings, d.settings || {}, { apiKey: key, apiKeys, keys });
+        Object.assign(S.profil, d.profil || {}); S.chs = d.chs; if (!(d.settings || {}).gate) migrateKnown(S.chs); if (d.devoirs) S.devoirs = d.devoirs; Object.assign(S.settings, d.settings || {}, { apiKey: key, apiKeys, keys });
         commit(); reschedule(S); toast('Sauvegarde restaurée ✅');
       } },
     ]);

@@ -11,6 +11,7 @@ import { S, commit, matOf, activeChs } from './store';
 import { scheduleTimer, cancelTimer } from './notifs';
 import { addXp } from './progress';
 import { questEvent } from './streak';
+import { partsOf, learnPct } from './apprendre';
 
 export const TIPS = [
   ['🧠 Teste-toi au lieu de relire', "Relire donne l'impression de savoir, mais on oublie vite. Chercher la réponse dans sa tête (quiz, fiches) fait beaucoup mieux retenir : c'est le « rappel actif »."],
@@ -34,6 +35,7 @@ export function Train() {
   const [mats, setMats] = useState([]);
   const chs = selChs(mats);
   const nErr = errorItems(chs).length;
+  const toRead = chs.filter((c) => partsOf(c).length).sort((a, b) => learnPct(a) - learnPct(b) || (b.created || 0) - (a.created || 0));
   const toggle = (id) => setMats(mats.includes(id) ? mats.filter((x) => x !== id) : [...mats, id]);
   const T = ({ icon, title, sub, onPress, disabled }) => (
     <Pressable onPress={disabled ? undefined : onPress} style={({ pressed }) => ({ width: '48%', backgroundColor: C.card, borderWidth: C.px ? 2 : C.shadow ? 0 : 1, borderBottomWidth: C.px ? 5 : C.shadow ? 0 : 1, borderColor: C.px ? C.edge : C.line, borderRadius: rad(20), padding: 16, opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.96 : 1 }],
@@ -53,6 +55,7 @@ export function Train() {
         </View>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between' }}>
+        <T icon="📖" title="Lecture guidée" disabled={!toRead.length} sub={`Apprendre un cours pas à pas`} onPress={() => setModal(<PickCourse list={toRead} />)} />
         <T icon="🧮" title="Exos de maths" sub={`5 niveaux : Noob → God${S.profil.maths ? ` · ${S.profil.maths.done} faits` : ''}`} onPress={() => go({ name: 'tool', tool: 'maths', back: 'train' })} />
         <T icon="⚡" title="Mode rapide" disabled={noMat} sub="20 questions en vrac" onPress={() => go({ name: 'session', mode: 'rapide', mats, back: 'train' })} />
         <T icon="⏱️" title="Défi 60 s" disabled={noMat} sub={`Record : ${S.profil.best.eclair || 0}`} onPress={() => go({ name: 'tool', tool: 'eclair', mats, back: 'train' })} />
@@ -67,6 +70,16 @@ export function Train() {
         <T icon="💡" title="Bien apprendre" sub="10 conseils qui marchent" onPress={() => go({ name: 'tool', tool: 'conseils', back: 'train' })} />
       </View>
       <DefiList />
+    </View>
+  );
+}
+
+function PickCourse({ list }) {
+  const { C, go, setModal } = useApp();
+  return (
+    <View>
+      <H2>Quel cours veux-tu apprendre ?</H2>
+      {list.slice(0, 20).map((c) => <Pressable key={c.id} onPress={() => { setModal(null); go({ name: 'guide', id: c.id, back: 'train' }); }} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: C.line }}><Txt bold>{c.titre}</Txt><Txt muted>{matOf(c).nom}, {learnPct(c) >= 100 ? 'déjà appris, à relire' : learnPct(c) ? `appris à ${learnPct(c)} %` : 'à découvrir'}</Txt></Pressable>)}
     </View>
   );
 }

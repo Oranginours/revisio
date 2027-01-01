@@ -53,6 +53,8 @@ export const JOUR = [
   ['j57', 'Matinée active', 'Réponds à 8 questions avant midi', 'matin', 8, 2, 15, 'Énergie matinale bien canalisée.'],
   ['j58', 'Trace reprise', 'Réussis 3 questions que tu avais ratées', 'erreurs', 3, 1, 10, 'Tu as levé le doute.'],
   ['j59', 'Rattrapage net', 'Réussis 5 questions que tu avais ratées', 'erreurs', 5, 2, 15, 'Cinq erreurs effacées.'],
+  ['j60', 'Première lecture', 'Apprends 1 partie avec la lecture guidée', 'guide', 1, 1, 10, 'Une partie de plus dans la tête.'],
+  ['j61', 'Lecture posée', 'Apprends 2 parties avec la lecture guidée', 'guide', 2, 2, 15, 'Comprendre d\'abord, c\'est la bonne méthode.'],
 ];
 export const SEMAINE = [
   ['s01', 'Régime de croisière', 'Gagne 400 XP', 'xp', 400, 1, 50, '400 XP, la semaine est lancée.'],
@@ -86,6 +88,7 @@ export const SEMAINE = [
   ['s29', 'Presque parfait', 'Atteins ton objectif 6 jours', 'jours', 6, 2, 70, 'Six jours sur sept.'],
   ['s30', 'Conditions réelles', 'Termine 1 examen blanc', 'examen', 1, 2, 70, 'Le vrai contrôle fera moins peur.'],
   ['s31', 'Première version', 'Fais corriger 1 rédaction', 'redaction', 1, 2, 70, 'Relis les remarques, puis réécris.'],
+  ['s40', 'Cours en main', 'Apprends 5 parties avec la lecture guidée', 'guide', 5, 2, 70, 'Ton cours est bien installé.'],
 ];
 export const LONGUES = [
   ['l01', 'Cinq mille', 'Gagne 5000 XP', 'xp', 5000, 1, 200, 'Le compteur ne ment pas.'],

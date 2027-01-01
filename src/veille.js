@@ -11,6 +11,7 @@ import { chestReady, weekChestReady, qw } from './streak';
 import { activeChs } from './store';
 import { mastery, today, addDays, diffDays } from './logic';
 import { lastSeen, catOn } from './plan-notifs';
+import { learned } from './apprendre';
 
 const TASK = 'revisio-veille';
 const web = Platform.OS === 'web';
@@ -61,7 +62,7 @@ export async function tip() {
   if (!web && S.settings.notifOn && !(await granted())) out.push({ k: 'perm', title: 'Je peux te prévenir', body: 'Une nouvelle note, un devoir, un DS : active les notifications ici.', to: { name: 'settings', sec: 'rappels', back: 'home' } });
   if (catOn(S, 'devoirs') && hw) out.push({ k: 'hw', cat: 'devoirs', title: `${hw} devoir${hw > 1 ? 's' : ''} pour demain`, body: 'Touche pour voir la liste.', to: { name: 'devoirs' } });
   const ds = chs.filter((c) => c.ds && diffDays(t, c.ds) >= 0 && diffDays(t, c.ds) <= 5 && mastery(c) < 70).sort((a, b) => (a.ds < b.ds ? -1 : 1))[0];
-  if (catOn(S, 'ds') && ds) { const n = diffDays(t, ds.ds); out.push({ k: 'ds' + ds.id, cat: 'ds', title: n === 0 ? "DS aujourd'hui" : `DS dans ${n} jour${n > 1 ? 's' : ''}`, body: `« ${ds.titre} » est à ${mastery(ds)} %. On le travaille ?`, to: { name: 'ch', id: ds.id, tab: 'cours' } }); }
+  if (catOn(S, 'ds') && ds) { const n = diffDays(t, ds.ds); const todo = !learned(ds); out.push({ k: 'ds' + ds.id, cat: 'ds', title: n === 0 ? "DS aujourd'hui" : `DS dans ${n} jour${n > 1 ? 's' : ''}`, body: todo ? `« ${ds.titre} » n'est pas encore appris. On lit le cours ensemble ?` : `« ${ds.titre} » est à ${mastery(ds)} %. On le travaille ?`, to: todo ? { name: 'guide', id: ds.id } : { name: 'ch', id: ds.id, tab: 'cours' } }); }
   if (catOn(S, 'coffre') && weekChestReady()) out.push({ k: 'wk', cat: 'coffre', title: 'Coffre de la semaine prêt', body: 'Il t\'attend dans Quêtes.', to: { name: 'quetes', seg: 'semaine' } });
   const old = chs.filter((c) => !(c.ds && c.ds < t) && lastSeen(c) && Date.now() - lastSeen(c) > 7 * 864e5 && mastery(c) < 85).sort((a, b) => lastSeen(a) - lastSeen(b))[0];
   if (catOn(S, 'oubli') && old) out.push({ k: 'old' + old.id, cat: 'oubli', title: 'Un chapitre s\'efface', body: `« ${old.titre} » n'a pas été revu depuis ${Math.round((Date.now() - lastSeen(old)) / 864e5)} jours.`, to: { name: 'ch', id: old.id, tab: 'cours' } });

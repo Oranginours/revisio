@@ -9,6 +9,17 @@ import { flag } from './progress';
 // La plus récente en premier. Ajouter une entrée ici à chaque mise à jour.
 export const VERSIONS = [
   {
+    v: '5.0', date: '1 janvier 2027', titre: 'Apprendre avant de se tester',
+    items: [
+      ['📖', 'Lecture guidée : ton personnage traverse un décor par partie du cours et t\'aide à deviner, lire, imaginer, raconter et retenir.'],
+      ['🧩', 'L\'IA est plus libre pour écrire le cours : schémas découpés dans tes photos, tableaux, frises, enchaînements, cartes d\'idées.'],
+      ['🧭', 'Chaque partie indique comment l\'apprendre : par cœur, à expliquer ou à refaire.'],
+      ['🔓', 'Les questions portent seulement sur les parties déjà apprises.'],
+      ['✨', '« Améliorer ce cours » complète tes anciens chapitres sans toucher aux questions.'],
+      ['🎵', 'Musique qui change selon l\'écran (Réglages, Révision). Sur téléphone, il faut la prochaine APK.'],
+    ],
+  },
+  {
     v: '4.3', date: '28 décembre 2026', titre: 'Notifications et bulles',
     items: [
       ['⭐', 'Nouvelle note : ton personnage te prévient, et tu la découvres en retournant une carte.'],

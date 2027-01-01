@@ -74,12 +74,38 @@ export async function addPhotoB64(ch, b64, src) {
   commit();
   return pid;
 }
+/* ---------- Schémas découpés dans les photos ---------- */
+const imgSize = (uri) => new Promise((res, rej) => Image.getSize(uri, (w, h) => res({ w, h }), rej));
+// Pour chaque schéma trouvé par l'IA : découpe la photo (avec un peu de marge) et recalcule la place des légendes
+export async function cutSchemas(parts, pids) {
+  for (const r of parts) for (const b of r.blocs || []) {
+    if (b.type !== 'schema' || b.img || !b.box) continue;
+    const pid = pids[(b.photo || 1) - 1];
+    if (!pid) { delete b.box; continue; }
+    try {
+      const uri = (await photoUri(pid, 'ai')) || (await photoUri(pid));
+      const { w, h } = await imgSize(uri);
+      const all = [b.box, ...b.legendes.map((l) => l.box).filter(Boolean)]; // le cadre doit contenir toutes les légendes
+      const y0 = Math.max(0, Math.min(...all.map((x) => x[0])) - 15), x0 = Math.max(0, Math.min(...all.map((x) => x[1])) - 15), y1 = Math.min(1000, Math.max(...all.map((x) => x[2])) + 15), x1 = Math.min(1000, Math.max(...all.map((x) => x[3])) + 15);
+      const crop = { originX: Math.round((x0 / 1000) * w), originY: Math.round((y0 / 1000) * h), width: Math.floor(((x1 - x0) / 1000) * w) - 1, height: Math.floor(((y1 - y0) / 1000) * h) - 1 };
+      const o = await manipulate(uri, [{ crop }]);
+      const id = 's' + uid();
+      await writeB64(id, '', o.base64);
+      b.img = id; b.pid = pid; b.w = crop.width; b.h = crop.height;
+      b.legendes.forEach((l) => { if (l.box) { l.rel = [(l.box[1] - x0) / (x1 - x0), (l.box[0] - y0) / (y1 - y0), (l.box[3] - l.box[1]) / (x1 - x0), (l.box[2] - l.box[0]) / (y1 - y0)]; delete l.box; } });
+      delete b.box;
+    } catch (e) { b.pid = pid; delete b.box; } // découpe impossible : la photo entière reste consultable
+  }
+}
+export const schemaImgs = (resume) => (resume || []).flatMap((r) => (r.blocs || []).filter((b) => b.img).map((b) => b.img));
+export const dropSchemas = (ids) => Promise.all(ids.map((id) => delFile(id, '')));
+
 export async function deletePhoto(ch, pid) {
   await Promise.all(['', 'o', 'ai'].map((v) => delFile(pid, v)));
   ch.photos = photosOf(ch).filter((p) => p.id !== pid);
   commit();
 }
-export async function deleteChapterPhotos(ch) { for (const p of photosOf(ch)) await Promise.all(['', 'o', 'ai'].map((v) => delFile(p.id, v))); }
+export async function deleteChapterPhotos(ch) { await dropSchemas(schemaImgs(ch.pack && ch.pack.resume).concat(schemaImgs(ch.oldCours))); for (const p of photosOf(ch)) await Promise.all(['', 'o', 'ai'].map((v) => delFile(p.id, v))); }
 async function manipulate(uri, ops) {
   try {
     if (ImageManipulator.ImageManipulator && ImageManipulator.ImageManipulator.manipulate) {
@@ -145,11 +171,11 @@ async function burn(p, viewRef, natW) {
 
 // Photos d'un chapitre prêtes pour l'IA + consignes pour les zones (si elles n'ont pas pu être dessinées)
 export async function photosForAI(ch) {
-  const out = [], notes = [];
+  const out = [], notes = [], ids = [];
   for (const p of photosOf(ch).filter((x) => !x.off)) {
     const b = (p.ai && (await photoB64(p.id, 'ai'))) || (await photoB64(p.id));
     if (!b) continue;
-    out.push(b);
+    out.push(b); ids.push(p.id);
     if (p.marks.length && !p.ai) {
       const z = p.marks.filter((m) => m.k === 'mask').map((m) => `de ${Math.round(m.x * 100)} à ${Math.round((m.x + m.w) * 100)} % de la largeur et de ${Math.round(m.y * 100)} à ${Math.round((m.y + m.h) * 100)} % de la hauteur`);
       const t = p.marks.filter((m) => m.k === 'txt').map((m) => `« ${m.t} »`);
@@ -157,7 +183,7 @@ export async function photosForAI(ch) {
       if (t.length) notes.push(`Photo ${out.length} : annotations de l'élève : ${t.join(', ')}.`);
     }
   }
-  return { images: out, notes: notes.join('\n') };
+  return { images: out, ids, notes: notes.join('\n') };
 }
 
 /* ---------- Écran : les photos d'un chapitre ---------- */

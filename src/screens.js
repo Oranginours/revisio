@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, Alert, Switch, Linking, ScrollView } from 'react-native';
 import * as Updates from 'expo-updates';
 import { useApp, Card, H2, Txt, Btn, Row, Chip, Dot, DsBadge, Progress, Label, Input, Err, IconBtn, FadeIn, Pop, toast, ACCENTS, makeTheme, ask, isWeb } from './ui';
-import { planFor, today, addDays, diffDays, fmtDate, longDate, dayLetter, isArchived, items, mastery, grade, buildSession, randomItems, errorItems, dsInfo, normPack, mergePack, promptMore, promptVariants, applyVariants } from './logic';
+import { planFor, today, addDays, diffDays, fmtDate, longDate, dayLetter, isArchived, items, askable, mastery, grade, buildSession, randomItems, errorItems, dsInfo, normPack, mergePack, promptMore, promptVariants, applyVariants } from './logic';
 import { NewsBanner, LATEST } from './changelog';
 import { ReviewBanner, QualitySettings, AnswerSettings } from './quality';
 import { gemini, PROVIDERS, providerOf, keyList, syncKeys } from './ai';
@@ -23,6 +23,8 @@ import { setInSession, takeRewards } from './rewards';
 import { SessionEnd } from './session-end';
 import { FlameArt, FloatUp, PixBurst, SpringIn, buzz } from './juice';
 import { Avatar } from './avatar';
+import { learned, learnPct, partsOf, partDone, setKnown } from './apprendre';
+import { combo as heat, canPlay, toggleMusic, refreshMusic, playing } from './musique';
 import { MatiereForm, ChapitreForm, AddNotesForm, ChSettings, loadExamples } from './forms';
 import { ImportForm, ShareChoice, exportBackup, importBackup } from './share';
 import { DsDetected, QrLogin, logoutPronote, firstName, NextLesson } from './school';
@@ -74,14 +76,18 @@ export function Home() {
     </Pressable>
   );
   const link = (label, onPress) => <Pressable onPress={onPress} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}><Text style={{ color: C.skin === 'affiche' ? C.i2 : '#fff', fontWeight: '800', fontSize: 15 }}>{label}</Text></Pressable>;
-  const hero = !chs.length ? { title: 'Crée ton premier chapitre', sub: 'Avec ou sans photos de tes cours.', actions: <View>{btn('Chapitre express, sans photos', () => setModal(<ExpressChapter />))}{link('Avec mes cours en photo', () => setModal(<ChapitreForm />))}</View> }
+  // Un cours encore jamais lu passe avant les questions (DS proche, chapitre récent, ou rien d'autre à faire)
+  const fresh = chs.filter((c) => c.pack && !learned(c) && ((c.ds && diffDays(t, c.ds) >= 0 && diffDays(t, c.ds) <= 14) || Date.now() - (c.created || 0) < 7 * 864e5 || !sess.length))
+    .sort((a, b) => { const x = a.ds && a.ds >= t ? a.ds : '9', y = b.ds && b.ds >= t ? b.ds : '9'; return x < y ? -1 : x > y ? 1 : (b.created || 0) - (a.created || 0); })[0];
+  const hero = fresh ? { title: learnPct(fresh) ? 'On continue le cours ?' : 'Un cours à découvrir', sub: `${fresh.titre}${fresh.ds && fresh.ds >= t ? ', ' + dsInfo(fresh.ds).label : ''}`, actions: <View>{btn(learnPct(fresh) ? 'Reprendre la lecture' : 'Apprendre le cours', () => go({ name: 'guide', id: fresh.id, back: 'home' }))}{sess.length > 0 && link(`Réviser ${sess.length} questions`, () => setModal(<SessionSetup />))}</View> }
+    : !chs.length ? { title: 'Crée ton premier chapitre', sub: 'Avec ou sans photos de tes cours.', actions: <View>{btn('Chapitre express, sans photos', () => setModal(<ExpressChapter />))}{link('Avec mes cours en photo', () => setModal(<ChapitreForm />))}</View> }
     : !sess.length ? { title: 'Tout est à jour', sub: ds || 'Rien à revoir aujourd\'hui.', actions: btn('S\'entraîner', () => go({ name: 'train' })) }
       : { title: done ? 'Série prolongée' : `${sess.length} questions aujourd'hui`, sub: [done ? `${sess.length} questions en bonus` : `Environ ${min} minutes`, ds].filter(Boolean).join(', '), actions: <View>{btn(done ? 'Continuer' : 'Commencer', () => setModal(<SessionSetup />))}{!done && link('Seulement 5 questions', () => go({ name: 'session', mode: 'mini' }))}</View> };
   return (
     <View>
       <NewsBanner />
       <StreakNotices />
-      <Hero {...hero} bar={chs.length > 0} ch={first} />
+      <Hero {...hero} bar={chs.length > 0} ch={fresh || first} />
       <JobBanner />
       <GettingStarted />
       <HomeQuests />
@@ -230,7 +236,7 @@ export function Session({ mode, mats, chId }) {
   const [ended, setEnded] = useState(false);
   const rw = React.useRef(null);
   React.useEffect(() => { setInSession(true); return () => setInSession(false); }, []);
-  if (!st.list.length) return <Card><Txt>Rien à revoir pour l'instant 🎉</Txt><Btn label="Retour" style={{ marginTop: 10 }} onPress={() => go({ name: 'home' })} /></Card>;
+  if (!st.list.length) return <Card><Txt>{activeChs().some((c) => !learned(c)) ? 'Aucune question pour l\'instant : apprends d\'abord le cours avec la lecture guidée.' : 'Rien à revoir pour l\'instant 🎉'}</Txt><Btn label="Retour" style={{ marginTop: 10 }} onPress={() => go({ name: 'home' })} /></Card>;
   const finish = () => {
     const P = S.profil, t = today(); P.hist = P.hist || {};
     P.hist[t] = (P.hist[t] || 0) + st.list.length;
@@ -269,7 +275,7 @@ export function Session({ mode, mats, chId }) {
             onGrade={(ok, half) => {
               grade(it.ch, it.id, ok, half); commit();
               if (ok) { st.ok++; st.combo++; st.pops++; st.best = Math.max(st.best, st.combo); buzz(st.combo % 5 === 0 ? [0, 20, 60, 35] : 14); } else { st.combo = 0; st.miss++; buzz([0, 35, 70, 35]); if (!st.again[it.id]) { st.again[it.id] = 1; st.list.push(it); } }
-              setSt({ ...st });
+              heat(st.combo); setSt({ ...st });
             }}
             onNext={next}
             onSkip={() => { skipItem(it.ch, it.id); st.list = st.list.filter((x, k) => k <= st.i || x.id !== it.id || x.ch !== it.ch); next(); }} />
@@ -302,7 +308,7 @@ export function Chapter({ id, tab, setTab }) {
   };
   const Tab = { cours: TCours, fiches: TFiches, defs: TPractice, quiz: TPractice, vf: TPractice, ordre: TOrdre, exos: TExos, redac: TRedac, bilan: TBilan }[cur];
   const size = items(ch, true).length + p.exercices.length;
-  const mast = mastery(ch);
+  const mast = mastery(ch), toLearn = !learned(ch), nAsk = askable(ch).length;
   return (
     <View>
       <JobBanner chId={ch.id} />
@@ -325,7 +331,13 @@ export function Chapter({ id, tab, setTab }) {
           <Text style={{ color: C.ink, ...T9() }}>{mast} %</Text>
         </View>
         <Text style={{ color: C.muted, fontSize: 12 }}>maîtrisé</Text>
-        {items(ch).length > 0 && <Btn label="🎯 Réviser ce chapitre" style={{ marginTop: 14 }} onPress={() => go({ name: 'session', mode: 'chapitre', chId: id, back: { name: 'ch', id, tab: cur } })} />}
+        {toLearn && <View style={{ marginTop: 14 }}>
+          <Btn label={learnPct(ch) ? 'Continuer la lecture guidée' : 'Apprendre ce cours'} onPress={() => go({ name: 'guide', id, back: { name: 'ch', id, tab: cur } })} />
+          <Txt muted style={{ fontSize: 13, marginTop: 6 }}>{learnPct(ch) ? `${partsOf(ch).filter((o) => partDone(ch, o.i)).length} partie(s) apprise(s) sur ${partsOf(ch).length}. Les questions portent seulement sur celles-là.` : 'Les questions arriveront après la lecture, partie par partie.'}</Txt>
+        </View>}
+        {nAsk > 0 && <Btn label="🎯 Réviser ce chapitre" kind={toLearn ? 'sec' : 'pri'} style={{ marginTop: 14 }} onPress={() => go({ name: 'session', mode: 'chapitre', chId: id, back: { name: 'ch', id, tab: cur } })} />}
+        {!toLearn && p.resume.length > 0 && <Btn small kind="ghost" label="Relire avec la lecture guidée" style={{ marginTop: 10 }} onPress={() => go({ name: 'guide', id, back: { name: 'ch', id, tab: cur } })} />}
+        {toLearn && <Btn small kind="ghost" label="Je connais déjà ce cours" style={{ marginTop: 10 }} onPress={() => { setKnown(ch); commit(); toast('Tu peux être interrogé sur tout le chapitre.'); }} />}
         <View style={{ flexDirection: 'row', marginTop: 14 }}>
           <IconBtn icon="📷" label="Notes" onPress={() => setModal(<AddNotesForm id={id} />)} />
           <IconBtn icon="✨" label="Questions" onPress={() => more('q')} />
@@ -366,7 +378,7 @@ function Seg({ options, value, onChange }) {
 export const RUB = [
   ['profil', 'Profil et apparence', 'Prénom, thème clair ou sombre, couleur, sac', ['Ton prénom', 'Thème clair ou sombre', 'Couleur de l\'appli', 'Mes classeurs et cahiers', 'Personnage']],
   ['ecole', 'École', isWeb ? 'Classe' : 'Pronote, ENT, classe, bus et réveil', isWeb ? ['Ma classe'] : ['Connexion à Pronote', 'ENT', 'Ma classe', 'Bus', 'Réveil', 'Trajet']],
-  ['revision', 'Révision', 'Questions par jour, type de réponses', ['Questions par jour', 'Réponses écrites ou à choix', 'Nouvelles questions chaque jour', ...(isWeb ? [] : ['Vibrations'])]],
+  ['revision', 'Révision', 'Questions par jour, type de réponses', ['Questions par jour', 'Réponses écrites ou à choix', 'Nouvelles questions chaque jour', 'Musique', ...(isWeb ? [] : ['Vibrations'])]],
   ...(isWeb ? [] : [['rappels', 'Notifications', 'Notes, devoirs, contrôles, rappels', ['Rappel de réviser', 'Heure du rappel', 'Rappel de 21 h 30', 'Nouvelles notes', 'Devoirs', 'Cours annulés', 'Nombre par jour', 'Cacher la note', 'Tester une notification']]]),
   ['ia', 'Intelligence artificielle', 'Clés, modèle, vérification', ['Mes clés IA', 'Clé Gemini', 'Modèle utilisé', 'Vérification des questions', 'Qualité']],
   ['donnees', 'Sauvegarde et appli', 'Copie de tes données, mises à jour', ['Sauvegarder', 'Restaurer', 'Rechercher une mise à jour', 'Nouveautés', 'Chapitres d\'exemple']],
@@ -490,6 +502,13 @@ export function Settings({ sec, back }) {
           <Switch value={st.vib !== false} onValueChange={(v) => { set('vib', v); if (v) buzz(30); }} trackColor={{ true: C.pri }} />
         </Row>
       </Card>}
+      <Card>
+        <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+          <View style={{ flex: 1 }}><Txt bold>Musique</Txt><Txt muted style={{ fontSize: 13 }}>{canPlay ? 'Elle change selon l\'écran : lecture du cours, questions, accueil.' : 'Il faut la prochaine APK pour entendre la musique.'}</Txt></View>
+          <Switch disabled={!canPlay} value={playing()} onValueChange={(v) => { toggleMusic(v); commit(); }} trackColor={{ true: C.pri }} />
+        </Row>
+        {playing() && <View style={{ marginTop: 10 }}><Seg options={[['doux', 'Douce'], ['normal', 'Normale'], ['fort', 'Forte']]} value={st.musicVol || 'normal'} onChange={(v) => { set('musicVol', v); refreshMusic(); }} /></View>}
+      </Card>
       <Card><AnswerSettings /></Card>
       <Card>
         <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap', marginTop: 0 }}>

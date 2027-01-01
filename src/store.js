@@ -1,4 +1,5 @@
 // Toutes les données de l'appli, enregistrées sur le téléphone (marche hors ligne).
+import { migrateKnown } from './apprendre';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_MODEL } from './ai';
 import { isArchived, bindStore } from './logic';
@@ -38,6 +39,8 @@ async function readAll() {
     S.jobs = Array.isArray(o.jobs) ? o.jobs : [];
     if (o.cls) S.cls = o.cls;
     if (o.sko) S.sko = o.sko; // connexion à l'ENT Skolengo
+    // Chapitres déjà travaillés avant la lecture guidée : leur cours compte comme appris
+    if (!S.settings.gate) { S.settings.gate = 1; migrateKnown(S.chs); }
     disk.ok = true;
   } catch (e) {}
 }

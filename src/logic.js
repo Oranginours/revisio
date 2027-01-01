@@ -1,4 +1,5 @@
 // Logique partagée : dates, révision espacée, format des chapitres, prompts pour l'IA.
+import { ready, learned, partsOf, normBlocs, normHow, blocText } from './apprendre';
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 const pad = (n) => String(n).padStart(2, '0');
@@ -34,7 +35,7 @@ export const COLORS = ['#2563eb', '#c2410c', '#15803d', '#7c3aed', '#be185d', '#
 export const SCHEMA = `{
  "titre": "titre court du chapitre",
  "alertes": ["point des notes qui semble faux, incomplet ou illisible, à vérifier"],
- "resume": [{"titre":"titre de la partie (suivre le plan du cours)","intro":"une phrase qui situe la partie","points":["idée clé courte (20 mots max) avec les <b>mots importants</b> en gras","..."],"retenir":"LA phrase à savoir par cœur pour cette partie","exemple":"exemple ou cas concret donné dans le cours (facultatif)"}],
+ "resume": [{"titre":"titre de la partie (suivre le plan du cours)","intro":"une phrase qui situe la partie","points":["idée clé courte avec les <b>mots importants</b> en gras","..."],"retenir":"LA phrase à savoir par cœur pour cette partie","exemple":"exemple ou cas concret donné dans le cours (facultatif)","apprendre":{"type":"coeur | comprendre | refaire","comment":"comment apprendre CETTE partie, concrètement"},"blocs":[ ...blocs au choix, voir la règle 5... ]}],
  "formules": [{"nom":"...","formule":"...","note":"unités, conditions d'utilisation"}],
  "vocab": [{"terme":"...","def":"définition des notes","src":"court extrait des notes"}],
  "defs": [{"q":"Qu'est-ce que … ? / Définis … / Explique …","rep":"réponse modèle complète en 1 à 3 phrases","mots":[["mot-clé 1","synonyme accepté","abréviation"],["mot-clé 2"],["mot-clé 3","équivalent"]],"min":2,"niv":1,"src":"court extrait des notes"}],
@@ -70,6 +71,21 @@ const DIFF = {
   normal: 'Niveau demandé : NORMAL. Environ 35 % de niveau 1, 45 % de niveau 2, 20 % de niveau 3. QCM à 4 choix, avec environ 1 QCM sur 4 à plusieurs bonnes réponses.',
   exigeant: 'Niveau demandé : EXIGEANT (niveau contrôle difficile). Environ 20 % de niveau 1, 45 % de niveau 2, 35 % de niveau 3. QCM à 5 choix très proches, avec environ 1 QCM sur 3 à plusieurs bonnes réponses ; pièges classiques ; questions « pourquoi » et applications à des cas nouveaux.',
 };
+// Règle du cours : l'IA choisit librement la forme de chaque partie (schéma, tableau, frise…)
+export const RESUME_RULE = `5. "resume" : le COURS, que l'élève va lire pour APPRENDRE avant d'être interrogé. Il doit suffire à comprendre et à retenir le chapitre, même sans les notes.
+- TOUT ce qui est à savoir dans les notes doit y être : textes, mais aussi schémas, tableaux, frises, cartes mentales, encadrés, méthodes. Ne laisse rien de côté parce que c'est un dessin. Suis le plan des notes, autant de parties que nécessaire (1 à 12), une idée principale par partie.
+- "points" : 1 à 8 idées courtes, dans un ordre logique, chacune compréhensible seule. Explique le lien entre elles (« donc », « parce que »). Mots importants en <b>gras</b>.
+- Tu es LIBRE de la forme : pour chaque partie, ajoute dans "blocs" (0 à 5) ce qui aide le mieux à comprendre. Choisis selon le contenu, pas pour décorer :
+  {"type":"schema","titre":"...","photo":1,"box":[ymin,xmin,ymax,xmax],"legendes":[{"n":"nom exact de la légende","role":"à quoi ça sert ou ce que c'est","box":[ymin,xmin,ymax,xmax]}],"explication":"comment lire ce schéma, étape par étape"} = un schéma ou un dessin PRÉSENT sur une photo. OBLIGATOIRE pour chaque schéma à connaître. "photo" = numéro de la photo jointe (à partir de 1). "box" = cadre du schéma entier avec ses légendes, et pour chaque légende le cadre de son TEXTE, en coordonnées de 0 à 1000 par rapport à la photo entière telle qu'elle est jointe. Sans photo jointe, n'utilise pas ce type : décris avec "chaine", "carte" ou "tableau" ;
+  {"type":"tableau","titre":"...","colonnes":["...","..."],"lignes":[["...","..."]]} = comparaison, classement ;
+  {"type":"frise","titre":"...","etapes":[{"t":"événement","d":"date"}]} = chronologie ;
+  {"type":"chaine","titre":"...","etapes":[{"t":"étape","d":"précision"}],"boucle":false} = mécanisme, cause → conséquence, cycle ("boucle": true) ;
+  {"type":"carte","centre":"notion","branches":[{"t":"idée","l":["détail","..."]}]} = idées reliées à une notion ;
+  {"type":"methode","titre":"...","etapes":["..."]} = savoir-faire, étape par étape ;
+  {"type":"texte","titre":"...","t":"..."} = explication plus longue quand une idée est difficile ;
+  {"type":"attention","t":"confusion ou erreur fréquente"} ; {"type":"analogie","t":"comparaison simple avec la vie courante"} ; {"type":"astuce","t":"moyen de mémoriser : phrase, sigle, image mentale"}.
+- Les FAITS viennent des notes. Tu peux en revanche ajouter de toi-même des explications, analogies et astuces pour faire comprendre, tant qu'elles sont justes et n'ajoutent pas de notion à apprendre.
+- "apprendre" : dis à l'élève comment s'y prendre pour CETTE partie. "type" : "coeur" (à savoir par cœur), "comprendre" (à savoir expliquer) ou "refaire" (à savoir refaire : schéma, calcul, méthode). "comment" : 1 ou 2 phrases précises sur ce contenu (par exemple, pour un schéma : le redessiner de mémoire en commençant par telle structure, puis placer les légendes dans tel ordre). Jamais un conseil vague comme « relis bien ».`;
 export const RULES = `Règles :
 - Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, au format ci-dessous.
 - Français correct, clair et neutre (pas de familiarités, pas d'émojis dans le contenu), au niveau de l'élève.
@@ -90,7 +106,7 @@ export const RULES = `Règles :
 
 4. DIFFICULTÉ VARIÉE ("niv") : 1 = restituer (définition, date), 2 = comprendre (expliquer, relier, « pourquoi »), 3 = appliquer (cas nouveau, piège, raisonnement en plusieurs étapes).
 
-5. "resume" : une fiche de cours claire, qui suit le plan des notes, en 2 à 8 parties. Pour chaque partie : 2 à 6 "points" COURTS (pas de paragraphe), les mots importants en <b>gras</b>, une phrase "retenir", un "exemple" s'il y en a un dans les notes.
+${RESUME_RULE}
 
 6. "defs" : une question par définition ou notion importante (« Qu'est-ce que… ? », « Définis… », « Explique… »). "mots" = 2 à 6 groupes de mots-clés qu'une bonne réponse DOIT contenir ; chaque groupe = liste d'équivalents acceptés (synonymes, abréviations, formules : ["CO2","dioxyde de carbone"], ["eau","H2O"]). Mots-clés courts (1 à 3 mots), sans balises. "min" = nombre de groupes exigés (en général tous, ou tous sauf un s'il y en a 4 ou plus).
 
@@ -137,11 +153,14 @@ export function normPack(p) {
   return {
     titre: s(p.titre),
     alertes: A('alertes').map(s).filter(Boolean),
-    resume: A('resume').filter((x) => x && (x.texte || (Array.isArray(x.points) && x.points.length))).map((x) => {
+    resume: A('resume').filter((x) => x && (x.texte || (Array.isArray(x.points) && x.points.length) || normBlocs(x.blocs).length)).map((x) => {
       const o = { titre: s(x.titre), texte: s(x.texte) };
-      if (Array.isArray(x.points)) o.points = x.points.map(s).filter(Boolean).slice(0, 10);
+      if (Array.isArray(x.points)) o.points = x.points.map(s).filter(Boolean).slice(0, 14);
+      const bl = normBlocs(x.blocs), how = normHow(x.apprendre);
+      if (bl.length) o.blocs = bl;
+      if (how) o.apprendre = how;
       ['intro', 'retenir', 'exemple'].forEach((k) => { if (x[k]) o[k] = s(x[k]); });
-      if (!o.texte) o.texte = [o.intro, ...(o.points || []), o.retenir].filter(Boolean).join('\n'); // pour la recherche et les textes à trous
+      if (!o.texte) o.texte = [o.intro, ...(o.points || []), o.retenir, ...(o.blocs || []).map(blocText)].filter(Boolean).join('\n'); // pour la recherche et les textes à trous
       return o;
     }),
     formules: A('formules').filter((x) => x && x.formule).map((x) => ({ nom: s(x.nom), formule: s(x.formule), note: s(x.note) })),
@@ -211,9 +230,9 @@ export const labelOf = (it) => stripTags(it.t === 'v' ? it.x.terme : it.t === 'q
 let S_ = { profil: {}, settings: {} }; // branché par store.js (évite un import circulaire)
 export const bindStore = (S) => { S_ = S; };
 const QTY = {
-  min: 'resume 2-6 parties, vocab 0-15, defs 3-10, qcm 6-12, vf 4-8, ordres 0-2, exercices 0-8, ouvertes 1-3, competences 3-6',
-  normal: 'resume 3-8 parties, vocab 0-25, defs 4-15, qcm 8-20, vf 6-12, ordres 0-4, exercices 0-15 (8 à 15 dès que le cours a des calculs ou des méthodes), ouvertes 2-5, competences 3-8',
-  max: 'resume 3-10 parties, vocab 0-40, defs 6-25, qcm 12-30, vf 8-20, ordres 0-5, exercices 0-20 (10 à 20 dès que le cours a des calculs ou des méthodes), ouvertes 2-6, competences 3-10',
+  min: 'resume 2-8 parties, vocab 0-15, defs 3-10, qcm 6-12, vf 4-8, ordres 0-2, exercices 0-8, ouvertes 1-3, competences 3-6',
+  normal: 'resume 2-12 parties, vocab 0-25, defs 4-15, qcm 8-20, vf 6-12, ordres 0-4, exercices 0-15 (8 à 15 dès que le cours a des calculs ou des méthodes), ouvertes 2-5, competences 3-8',
+  max: 'resume 3-14 parties, vocab 0-40, defs 6-25, qcm 12-30, vf 8-20, ordres 0-5, exercices 0-20 (10 à 20 dès que le cours a des calculs ou des méthodes), ouvertes 2-6, competences 3-10',
 };
 const classe = () => (S_.profil && S_.profil.classe ? `en ${S_.profil.classe}` : 'au collège ou au lycée');
 export function promptNotes({ matiere, titre, text, nImages, existing, ch }) {
@@ -265,14 +284,23 @@ ${ctxRules(ch)}${RULES}
 Format :
 ${SCHEMA}`;
 }
-// Remet le cours d'un ancien chapitre en fiche claire (parties courtes, points, « à retenir »)
-export function promptRestructure(ch, matiere) {
-  return `Tu es un excellent professeur de ${matiere}. Voici le cours d'un élève ${classe()} (chapitre « ${ch.titre} ») : ${JSON.stringify(ch.pack.resume).slice(0, 24000)}
-Réécris-le en fiche de révision claire, SANS rien ajouter ni enlever d'important (pas d'information nouvelle) :
-- garde le plan et l'ordre des parties ;
-- pour chaque partie : "intro" (une phrase), 2 à 6 "points" COURTS (20 mots max, mots importants en <b>gras</b>), "retenir" (la phrase à savoir par cœur), "exemple" s'il y en a un.
-Seules balises permises : <sub>, <sup>, <b>. Français correct et neutre.
-Réponds UNIQUEMENT en JSON : {"resume":[{"titre":"...","intro":"...","points":["..."],"retenir":"...","exemple":""}]}`;
+// Réécrit seulement le cours (pas les questions) : plus complet, avec les schémas des photos et la façon d'apprendre
+export function promptCours({ ch, matiere, nImages = 0, part = 0, parts = 1, titres = [] }) {
+  return `Tu es un excellent professeur de ${matiere}. Tu réécris le COURS d'un élève ${classe()} (chapitre « ${ch.titre} ») pour qu'il puisse l'apprendre vraiment, y compris les schémas.
+Cours actuel de l'élève : ${JSON.stringify({ resume: ch.pack.resume.map(({ titre, intro, points, retenir, exemple, texte }) => (points ? { titre, intro, points, retenir, exemple } : { titre, texte })), formules: ch.pack.formules }).slice(0, 24000)}
+${nImages ? `${nImages} photo(s) de ses notes sont jointes : repars d'elles, et récupère TOUT ce qui manque dans le cours actuel, en premier les schémas, tableaux et encadrés. Ignore les zones noircies ou barrées.` : "Aucune photo n'est jointe : ne crée pas de bloc \"schema\" et reste dans ce que dit le cours actuel."}
+${parts > 1 ? `Le travail est fait en ${parts} fois, ceci est la partie ${part + 1}. N'écris que ce qui correspond aux photos jointes${part === parts - 1 ? ', plus les parties du cours actuel qui ne sont pas encore couvertes' : ''}. Déjà écrit, à ne pas répéter : ${JSON.stringify(titres)}.` : 'Garde toutes les informations du cours actuel.'}
+Conseils pour cette matière : ${guideFor(matiere)}
+${ctxRules(ch)}Français correct, clair et neutre, sans émojis. Seules balises permises : <sub>, <sup>, <b>.
+${RESUME_RULE.replace(/^5\. /, '')}
+Réponds UNIQUEMENT avec un objet JSON valide : {"resume":[{"titre":"titre de la partie (suivre le plan du cours)","intro":"une phrase qui situe la partie","points":["idée clé courte avec les <b>mots importants</b> en gras","..."],"retenir":"LA phrase à savoir par cœur pour cette partie","exemple":"exemple ou cas concret donné dans le cours (facultatif)","apprendre":{"type":"coeur | comprendre | refaire","comment":"comment apprendre CETTE partie, concrètement"},"blocs":[ ...blocs au choix, voir plus haut... ]}]}`;
+}
+// Expliquer autrement un point resté flou
+export function promptAutrement(ch, matiere, titre, t) {
+  return `Un élève ${classe()} lit son cours de ${matiere} (chapitre « ${ch.titre} », partie « ${stripTags(titre)} »). Il n'a pas compris : « ${stripTags(t)} ».
+Contexte du cours : ${JSON.stringify(ch.pack.resume.map((r) => [r.titre, r.texte])).slice(0, 9000)}
+Explique-lui autrement, en 2 à 4 phrases simples : commence par l'idée de base, puis une comparaison avec la vie courante. Tutoie-le, ton chaleureux et neutre, sans familiarité ni émoji. Rien de faux, aucune notion nouvelle.
+Réponds UNIQUEMENT en JSON : {"explication":"..."}`;
 }
 
 /* ---------- 🛡️ Contrôle qualité de ce que l'IA a créé ---------- */
@@ -605,6 +633,8 @@ export function items(ch, all) {
   (p.vf || []).forEach((x, i) => a.push({ id: 'f' + i, t: 'f', x }));
   return all ? a : a.filter((i) => !skip[i.id]);
 }
+// Questions qu'on peut poser : seulement sur les parties du cours déjà apprises
+export const askable = (ch) => { const a = items(ch); return learned(ch) ? a : a.filter((i) => ready(ch, i)); };
 export function mastery(ch) {
   const it = items(ch); if (!it.length) return 0; const s = ch.srs || {};
   return Math.round((it.filter((i) => ((s[i.id] && s[i.id].b) || 0) >= 3).length / it.length) * 100);
@@ -632,7 +662,7 @@ export function buildSession(chs, goal = 15) {
   const N = urgent(chs) ? goal + 5 : goal, t = today();
   const cand = chs.map((c) => {
     const s = c.srs || {}; const d = c.ds ? diffDays(t, c.ds) : 99;
-    const its = items(c).map((i) => {
+    const its = askable(c).map((i) => {
       const st = s[i.id]; let pr;
       if (!st && i.x && i.x.nv === t) pr = 7 + Math.random(); // question du jour : toujours dans la session
       else if (!st) pr = 2 + Math.random();
@@ -660,7 +690,7 @@ export function dsInfo(ds) {
 /* ---------- modes d'entraînement ---------- */
 // Questions au hasard (mode rapide, défi éclair)
 export function randomItems(chs, n, types = ['v', 'd', 'q', 'f']) {
-  return shuffle(chs.flatMap((c) => items(c).filter((i) => types.includes(i.t)).map((i) => ({ ...i, ch: c })))).slice(0, n);
+  return shuffle(chs.flatMap((c) => askable(c).filter((i) => types.includes(i.t)).map((i) => ({ ...i, ch: c })))).slice(0, n);
 }
 // Questions ratées récemment ou plusieurs fois
 export function errorItems(chs) {
@@ -781,6 +811,7 @@ export function planFor(ch, from = today()) {
     return ['🃏', 'Fiches du chapitre (glisse-les toutes)'];
   };
   const out = [];
-  for (let d = Math.min(n, 7); d >= 0; d--) out.push({ date: addDays(ch.ds, -d), d, icon: task(d)[0], text: task(d)[1] });
+  const top = Math.min(n, 7), todo = partsOf(ch).length && !learned(ch);
+  for (let d = top; d >= 0; d--) { const x = todo && d === top && d > 0 ? ['📖', 'Apprends le cours avec la lecture guidée'] : task(d); out.push({ date: addDays(ch.ds, -d), d, icon: x[0], text: x[1] }); }
   return out;
 }

@@ -4,9 +4,12 @@ import { rad, T9 } from './look';
 import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, PanResponder, ScrollView } from 'react-native';
 import { useApp, Card, H2, Txt, Rich, Btn, Row, Note, Input, FadeIn, ask, toast } from './ui';
-import { S, commit, matOf } from './store';
-import { gemini } from './ai';
-import { stripTags, checkKeywords, normPack, promptRestructure } from './logic';
+import { S, commit } from './store';
+import { hasAI } from './ai';
+import { addJob, jobFor } from './jobs';
+import { learned, setKnown } from './apprendre';
+import { Bloc, How } from './blocs';
+import { stripTags, checkKeywords } from './logic';
 import { EditItem } from './quality';
 import { VocabAdd } from './vocab';
 
@@ -29,7 +32,7 @@ function keysOf(r) {
 }
 
 export function TCours({ ch }) {
-  const { C, setModal, runAI } = useApp();
+  const { C, setModal } = useApp();
   const p = ch.pack;
   const sk = ch.skip || {};
   const parts = p.resume.map((r, i) => ({ r, i })).filter((o) => !sk['r' + o.i]);
@@ -44,17 +47,15 @@ export function TCours({ ch }) {
     onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 30 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
     onPanResponderRelease: (_, g) => { if (g.dx < -60) go(kRef.current + 1); else if (g.dx > 60) go(kRef.current - 1); },
   })).current;
-  const old = p.resume.length > 0 && !p.resume.some((r) => r.points && r.points.length);
-  const restructure = async () => {
-    if (!S.settings.apiKey) return toast("Ajoute d'abord une clé IA dans ⚙️ Réglages.", 'bad');
-    try {
-      const r = await runAI('Mise en forme du cours', () => gemini({ apiKey: S.settings.apiKey, model: S.settings.model, prompt: promptRestructure(ch, matOf(ch).nom) }), 'Parties courtes, points clés, « À retenir »');
-      const res = normPack({ resume: r && r.resume }).resume;
-      if (res.length < Math.max(1, Math.floor(p.resume.length / 2))) throw new Error("La mise en forme n'a pas abouti. Réessaie.");
-      ch.pack.resume = res; ch.skip = Object.fromEntries(Object.entries(ch.skip || {}).filter(([id]) => id[0] !== 'r'));
-      commit(); go(0); toast('✨ Cours mis en forme');
-    } catch (e) { toast(e.message, 'bad'); }
+  const rich = p.resume.some((r) => (r.blocs && r.blocs.length) || r.apprendre);
+  const nPh = (ch.photos || []).filter((x) => !x.off).length, working = jobFor(ch.id);
+  const improve = () => {
+    if (!hasAI()) return toast("Ajoute d'abord une clé IA dans Réglages.", 'bad');
+    if (working) return toast("L'IA travaille déjà sur ce chapitre, patience…", 'info');
+    addJob({ kind: 'cours', chId: ch.id, fromPhotos: true });
+    toast('Le cours est réécrit en arrière-plan. Tes questions ne changent pas.');
   };
+  const restore = () => ask('Revenir à l\'ancien cours ?', 'Le cours amélioré sera remplacé par la version d\'avant.', [{ text: 'Annuler', style: 'cancel' }, { text: 'Revenir', onPress: () => { const was = learned(ch), cur = ch.pack.resume; ch.pack.resume = ch.oldCours; ch.oldCours = cur; delete ch.guide; ch.known = 0; if (was) setKnown(ch); ch.skip = Object.fromEntries(Object.entries(ch.skip || {}).filter(([id]) => id[0] !== 'r')); commit(); go(0); } }]);
   const askPart = (i, name) => {
     ch.skip = ch.skip || {};
     if (ch.skip['r' + i]) ask('Remettre cette partie ?', `« ${name} » sera de nouveau à apprendre.`, [{ text: 'Annuler', style: 'cancel' }, { text: 'Remettre', onPress: () => { delete ch.skip['r' + i]; commit(); } }]);
@@ -77,6 +78,7 @@ export function TCours({ ch }) {
             <Rich style={{ flex: 1, fontSize: 16, lineHeight: 24 }}>{t}</Rich>
           </View>
         ))}
+        {(r.blocs || []).map((b, j) => <Bloc key={'b' + j} b={b} style={{ marginTop: 14 }} />)}
         {r.retenir ? (
           <View style={{ backgroundColor: C.priSoft, borderLeftWidth: 4, borderLeftColor: C.pri, borderRadius: rad(12), padding: 12, marginTop: 10 }}>
             <Text style={{ color: C.priInk, ...T9(), fontSize: 12, letterSpacing: 0.6, marginBottom: 4 }}>📌 À RETENIR</Text>
@@ -89,6 +91,8 @@ export function TCours({ ch }) {
             <Rich style={{ fontSize: 15, lineHeight: 22 }}>{r.exemple}</Rich>
           </View>
         ) : null}
+        <How a={r.apprendre} style={{ marginTop: 10 }} />
+        {((ch.guide || {}).astuces || {})[o.i] ? <View style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.pri, borderRadius: rad(12), padding: 12, marginTop: 10 }}><Text style={{ color: C.priInk, ...T9(), fontSize: 15 }}>Mon astuce</Text><Txt>{ch.guide.astuces[o.i]}</Txt></View> : null}
       </View>
     );
   };
@@ -98,9 +102,10 @@ export function TCours({ ch }) {
       {ch.focus ? <Note><Txt bold>🎯 À apprendre seulement</Txt><Txt>{ch.focus}</Txt></Note> : null}
       {ch.consigne ? <Note><Txt bold>🚫 Hors programme</Txt><Txt>{ch.consigne}</Txt></Note> : null}
       {p.alertes.map((a, i) => <Note key={i}><Rich style={{ fontSize: 15 }}>{'⚠️ ' + a}</Rich></Note>)}
-      {old && <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Txt style={{ flex: 1, fontSize: 14 }}>Ce cours est en paragraphes. L'IA peut le remettre en fiche claire (points courts, « À retenir »), sans rien ajouter.</Txt>
-        <Btn small label="✨ Mettre en forme" onPress={restructure} />
+      {p.resume.length > 0 && !rich && !working && <Card>
+        <H2>Un cours plus complet</H2>
+        <Txt style={{ fontSize: 15 }}>{nPh ? `L'IA relit tes ${nPh} photo${nPh > 1 ? 's' : ''} et ajoute au cours les schémas, les tableaux et la façon d'apprendre chaque partie.` : 'L\'IA réorganise le cours avec des tableaux, des enchaînements et la façon d\'apprendre chaque partie. Pour les schémas, ajoute d\'abord tes photos.'} Tes questions et ta progression ne bougent pas.</Txt>
+        <Btn label="Améliorer ce cours" style={{ marginTop: 12 }} onPress={improve} />
       </Card>}
       {parts.length > 0 && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
@@ -133,6 +138,10 @@ export function TCours({ ch }) {
         </View>
       )}
       {all && parts.map((o, n) => <Card key={o.i}><Part o={o} n={n} /></Card>)}
+      {rich && !working && <Row style={{ justifyContent: 'center', marginBottom: 12 }}>
+        <Btn small kind="ghost" label="Réécrire le cours" onPress={() => ask('Réécrire le cours ?', `L'IA repart ${nPh ? 'de tes photos' : 'du cours actuel'}. Tes questions ne changent pas.`, [{ text: 'Annuler', style: 'cancel' }, { text: 'Réécrire', onPress: improve }])} />
+        {ch.oldCours && <Btn small kind="ghost" label="Revenir à l'ancien" onPress={restore} />}
+      </Row>}
       {p.formules.length > 0 && (
         <Card><H2>🧮 Formules</H2>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

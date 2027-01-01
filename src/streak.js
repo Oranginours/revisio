@@ -12,6 +12,7 @@ import { toast } from './ui';
 import { reward } from './rewards';
 import { reschedule } from './notifs';
 import { JOUR, SEMAINE, LONGUES, questHooks } from './quests-data';
+import { partsOf, partDone } from './apprendre';
 import { chestItem, give, fullName } from './shop';
 
 export const GOALS = [[30, '🌱 Tranquille', '≈ 3 bonnes réponses'], [50, '🙂 Normal', '≈ 5 questions'], [100, '💪 Sérieux', '≈ 10 questions'], [150, '🔥 Intense', '≈ 15 questions']];
@@ -154,6 +155,7 @@ const CAN = {
   erreurs: (n) => chs().reduce((a, c) => a + Object.values(c.srs || {}).filter((x) => x.l === 0 && x.m > 0).length, 0) >= Math.min(n, 10),
   devoirs: (n, week) => questHooks.todo() >= n && (!week || n <= 6),
   redaction: () => !!S.settings.apiKey,
+  guide: (n) => chs().reduce((a, c) => a + partsOf(c).filter((o) => !partDone(c, o.i)).length, 0) >= n,
 };
 const can = (q, week) => { try { return CAN[q[3]](q[4], week); } catch (e) { return false; } };
 // Tire une quête par difficulté voulue, sans répéter la même mesure ; le tirage dépend de la date

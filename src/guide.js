@@ -32,7 +32,15 @@ const SAY = {
   flou: ['Aucun problème : savoir ce qui est flou, c\'est déjà avancer. On y reviendra.'],
   schema: ['Regarde d\'abord l\'ensemble, puis touche chaque légende.', 'Suis le schéma du doigt, dans un ordre logique.'],
   place: ['À toi de placer les légendes. Ensuite, redessine-le sur une feuille.'],
-  bloc: ['Lis-le une fois en entier, puis cache-le et essaie de le retrouver.', 'Cherche ce qui change d\'une ligne à l\'autre.'],
+  tableau: ['Cherche ce qui change d\'une ligne à l\'autre, puis cache-le et retrouve-le.'],
+  carte: ['Pars du centre, puis retrouve chaque branche de mémoire.'],
+  chaine: ['Suis les étapes en disant « donc » entre chacune.'],
+  frise: ['Raconte-toi l\'histoire, d\'une date à la suivante.'],
+  methode: ['Repère la première étape : c\'est elle qui lance tout.'],
+  attention: ['L\'erreur classique. La connaître, c\'est déjà l\'éviter.'],
+  astuce: ['Un moyen simple de t\'en souvenir. Invente le tien s\'il te parle plus.'],
+  analogie: ['Comparer avec ce que tu connais aide à comprendre.'],
+  texte: ['Lis calmement, puis résume en une phrase.'],
   ordre: ['Remets les étapes dans l\'ordre, de tête.'],
   retenir: ['Voici la phrase à garder. Complète-la.', 'L\'essentiel de la partie tient dans cette phrase.'],
   image: ['Ferme les yeux. Plus l\'image est précise, mieux elle reste.'],
@@ -213,7 +221,7 @@ function Retenir({ r, c, next, cheer, miss }) {
     <View>
       <Text style={{ color: C.priInk, ...T9(), fontSize: 18, marginBottom: 10 }}>À retenir</Text>
       {gaps.length && !done ? (
-        <Text style={{ fontSize: 20, lineHeight: 34, color: C.ink, fontWeight: '600' }}>{c.tokens.map((t, k) => (!t.gap ? t.t : t.id < n ? <Text key={k} style={{ color: C.ok, fontWeight: '800' }}>{t.ans}</Text> : <Text key={k} style={{ color: t.id === n ? C.pri : C.muted, fontWeight: '800' }}>{t.id === n ? ' ______ ' : ' …… '}</Text>))}</Text>
+        <Text style={{ fontSize: 20, lineHeight: 34, color: C.ink, fontWeight: '600' }}>{c.tokens.map((t, k) => (!t.gap ? t.t : t.id < n ? <Text key={k} style={{ color: C.ok, fontWeight: '800' }}>{t.ans}</Text> : <Text key={k} style={{ color: t.id === n ? C.pri : C.muted, fontWeight: '800' }}>{t.id === n ? '______' : '……'}</Text>))}</Text>
       ) : <Rich style={{ fontSize: 20, lineHeight: 31, fontWeight: '600' }}>{r.retenir}</Rich>}
       {!done && <Row style={{ marginTop: 16 }}>{bank.map((w, k) => <Tile key={w + k} label={w} state={bad === w + k ? 'bad' : ''} onPress={() => tap(w, k)} />)}</Row>}
       {done && <FadeIn><Txt muted style={{ marginTop: 12 }}>Ferme les yeux et redis-la en entier. Recommence jusqu'à ne plus hésiter.</Txt><Btn label="Je l'ai redite" style={{ marginTop: 14 }} onPress={next} /></FadeIn>}
@@ -400,7 +408,7 @@ export function Guide({ id }) {
     const k2 = Math.min(k, steps2.length - 2);
     setSt({ ph: 'pas', o: o2, n, steps: steps2, k: k2 }); speak(steps2[k2], n); zone('lecture');
   };
-  const speak = (x, n) => { const a = SAY[x.t]; setSay(x.t === 'titre' ? (o || n ? `Étape ${n + 1} du voyage. On y va.` : 'On découvre la première partie ensemble.') : a ? pick(a, (x.j || 0) + n * 3) : ''); };
+  const speak = (x, n) => { const a = SAY[x.t === 'bloc' ? x.b.type : x.t]; setSay(x.t === 'titre' ? (o || n ? `Étape ${n + 1} du voyage. On y va.` : 'On découvre la première partie ensemble.') : a ? pick(a, (x.j || 0) + n * 3) : ''); };
   const cheer = (big) => { setJoy((x) => x + 1); buzz(big ? [0, 20, 50, 35] : 14); };
   const miss = () => { setSad((x) => x + 1); buzz([0, 30, 50, 30]); };
   const react = (k) => { if (k === 'clair') buzz(12); setSay(pick(SAY[k], Math.floor(Math.random() * 9))); };
@@ -421,7 +429,8 @@ export function Guide({ id }) {
   const todo = () => parts.find((x) => !run.done.some((y) => y.i === x.i) && !partDone(ch, x.i));
   const following = () => todo() || parts.find((x) => x.i > (o ? o.i : -1) && !run.done.some((y) => y.i === x.i));
   const stop = () => {
-    const f = Object.keys(G.flous).map((key) => { const [i, j] = key.split(':').map(Number), q = parts.find((x) => x.i === i), p = q && pointsOf(q.r)[j]; return p ? { key, o: q, p } : null; }).filter((x) => x && run.done.some((d) => d.i === x.o.i));
+    const f = Object.keys(G.flous).map((key) => { const [i, j] = key.split(':').map(Number), q = parts.find((x) => x.i === i), p = q && pointsOf(q.r)[j]; return p ? { key, o: q, p } : null; }).filter((x) => x && partDone(ch, x.o.i));
+    const q = takeRewards(); setInSession(false); q.forEach(reward); // les récompenses s'affichent sur le bilan, pas dans la session qui suit
     zone('fin'); setSay(''); setSt(f.length ? { ph: 'flous', f } : { ph: 'bilan' });
   };
 
